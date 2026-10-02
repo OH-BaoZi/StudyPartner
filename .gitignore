@@ -21,3 +21,6 @@ backend/src/main/resources/static/audio/**/*.mp3
 
 # Local nested Git metadata backup (keep outside submission)
 backend/.git_nested_backup_*/
+
+# Local Git rewrite backup
+.git-before-history-rewrite-*.bundle
