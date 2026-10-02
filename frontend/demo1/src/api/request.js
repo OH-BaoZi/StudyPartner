@@ -1,0 +1,52 @@
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+import { getToken, removeToken } from '@/utils/auth'
+import router from '@/router'
+
+const request = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || '',
+  timeout: 120000
+})
+
+// 请求拦截器
+request.interceptors.request.use(
+  config => {
+    const token = getToken()
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`
+    }
+    return config
+  },
+  error => Promise.reject(error)
+)
+
+// 响应拦截器
+request.interceptors.response.use(
+  response => {
+    const { code, message, data } = response.data
+    if (code === 200) {
+      return data
+    } else if (code === 401) {
+      removeToken()
+      router.push('/auth/login')
+      ElMessage.error('登录已过期，请重新登录')
+      return Promise.reject(new Error(message))
+    } else {
+      ElMessage.error(message || '请求失败')
+      return Promise.reject(new Error(message))
+    }
+  },
+  error => {
+    // 后端以 HTTP 401 拒绝（token 缺失/过期/伪造），axios 会走 error 分支而非上面的 code===401 分支
+    if (error.response?.status === 401) {
+      removeToken()
+      router.push('/auth/login')
+      ElMessage.error('登录已过期，请重新登录')
+    } else {
+      ElMessage.error(error.message || '网络错误')
+    }
+    return Promise.reject(error)
+  }
+)
+
+export default request

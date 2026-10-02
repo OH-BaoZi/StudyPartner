@@ -1,0 +1,44 @@
+# ===== 依赖 =====
+node_modules/
+
+# ===== 构建产物（不入库，由源码构建生成）=====
+dist/
+dist-ssr/
+unpackage/
+*.local
+
+# ===== 日志 =====
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ===== 编辑器与系统 =====
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.suo
+*.sw?
+
+# ===== 缓存 =====
+.eslintcache
+*.tsbuildinfo
+.vite/
+
+# ===== 测试 =====
+coverage/
+/cypress/videos/
+/cypress/screenshots/
+__screenshots__/
+
+# ===== 本地环境变量（可能含密钥，勿入库）=====
+.env.local
+.env.*.local
+
+# ===== AI 工具的个人配置（与项目无关，勿入库）=====
+.agents/
+skills-lock.json

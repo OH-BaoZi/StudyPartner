@@ -1,0 +1,139 @@
+/* ===== Meeko 极简设计体系变量 ===== */
+:root {
+  /* 主色调 - 经典蓝链接色 (Meeko 风格) */
+  --primary: #0000ee;
+  --primary-dark: #0000b8;
+  --primary-light: #3a3aff;
+  --primary-soft: #e3f2ff;       /* 淡蓝柔和色块 */
+  --accent-soft: #ffe7a9;        /* 淡黄柔和色块 */
+
+  /* 功能色 - 去饱和, 适配极简风 */
+  --success: #1a8348;
+  --warning: #b7791f;
+  --danger: #b91c1c;
+  --info: #555;
+
+  /* 中性色 - Meeko 黑白体系 */
+  --text-1: #1d1d1d;             /* 主文字 接近黑 */
+  --text-2: #4a4a4a;
+  --text-3: #8a8a8a;
+  --text-4: #cfcfcf;
+  --bg-page: #ffffff;            /* 纯白背景 */
+  --bg-card: #ffffff;
+  --bg-hover: #f6f6f6;
+  --bg-soft: #f4f4f4;
+  --border: #1d1d1d;             /* 主边框: 黑色细线 */
+  --border-light: #e6e6e6;
+  --border-dashed: #cfcfcf;
+
+  /* 圆角 - 极小或胶囊 */
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-full: 9999px;
+
+  /* 过渡 - 极简 */
+  --transition: all 0.18s ease;
+  --transition-fast: all 0.12s ease;
+
+  /* 字距 - 超大粗体标题紧字距 (Meeko 核心) */
+  --tracking-hero: -4.2px;       /* H1 84px */
+  --tracking-h2: -1.84px;        /* H2 46px */
+  --tracking-h3: -1.02px;        /* 卡片标题 34px */
+  --tracking-tight: -0.6px;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;
+  --tracking-eyebrow: 0.12em;    /* (01)/(02) 小字 */
+
+  /* 字号体系 */
+  --fs-hero: 84px;
+  --fs-h2: 46px;
+  --fs-card-title: 34px;
+  --fs-h4: 22px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --fs-link: 14px;
+  --fs-num: 12px;
+
+  /* 字重 */
+  --fw-heavy: 1000;
+  --fw-bold: 700;
+  --fw-medium: 500;
+  --fw-regular: 400;
+}
+
+/* ===== 字体声明 (路径保留) ===== */
+
+
+/* ===== 全局重置 ===== */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-1);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+ul, li { list-style: none; }
+a {
+  text-decoration: none;
+  color: var(--text-1);
+  transition: var(--transition-fast);
+}
+a:hover { text-decoration: underline; }
+img { display: block; max-width: 100%; }
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  outline: none;
+  border: none;
+  background: transparent;
+}
+
+button { cursor: pointer; }
+
+/* ===== 滚动条 - 极简 ===== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text-4); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* ===== 全局动画 - 精简 ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes blink {
+  0%, 80%, 100% { opacity: 0.3; }
+  40% { opacity: 1; }
+}
+
+.animate-fade-up { animation: fadeInUp 0.5s ease forwards; }
+.animate-fade { animation: fadeIn 0.4s ease forwards; }
+
+/* ===== 过渡 ===== */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.25s; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }

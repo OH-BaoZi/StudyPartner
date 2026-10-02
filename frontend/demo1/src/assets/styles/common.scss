@@ -1,0 +1,437 @@
+/* ===== Meeko 极简通用组件类 ===== */
+
+/* ===== 滚动上滑显示动画 (配合 v-reveal 指令) ===== */
+.reveal-init {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 行内文字逐字上滑 - 用于标题 */
+.reveal-text {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+
+  & > * {
+    display: inline-block;
+    transform: translateY(110%);
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  &.is-revealed > * {
+    transform: translateY(0);
+  }
+}
+
+
+/* 容器 */
+.meeko-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.meeko-section {
+  padding: 96px 24px;
+  background: var(--bg-page);
+
+  &.section-soft { background: var(--bg-soft); }
+}
+
+/* Eyebrow - 章节上方小字标签 */
+.meeko-eyebrow {
+  font-size: var(--fs-link);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: 16px;
+}
+
+/* 序号小字 (01)/(02) */
+.meeko-num {
+  font-size: var(--fs-num);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-eyebrow);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 链接 - 图二风格: 深色文字 + hover 下划线 */
+.meeko-link {
+  font-size: 14px;
+  font-weight: var(--fw-medium);
+  color: var(--text-1);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: var(--transition-fast);
+  position: relative;
+
+  &:hover {
+    color: var(--text-1);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &.link-blue {
+    color: var(--primary);
+    &:hover { color: var(--primary-dark); }
+  }
+
+  &.danger {
+    color: var(--danger);
+    &:hover { color: #7f1d1d; }
+  }
+}
+
+/* 胶囊标签 - 柔和色块背景 */
+.meeko-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-link);
+  font-weight: var(--fw-medium);
+  background: var(--primary-soft);
+  color: var(--text-1);
+
+  &.pill-blue { background: var(--primary-soft); }
+  &.pill-yellow { background: var(--accent-soft); }
+  &.pill-dark { background: var(--text-1); color: #fff; }
+  &.pill-outline {
+    background: transparent;
+    border: 1px solid var(--border-light);
+    color: var(--text-2);
+  }
+}
+
+/* 极简按钮 - 黑底白字 / 蓝色链接式 */
+.meeko-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  background: var(--text-1);
+  color: #fff;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1px solid var(--text-1);
+
+  &:hover {
+    background: #000;
+    border-color: #000;
+    text-decoration: none;
+  }
+
+  &.btn-outline {
+    background: transparent;
+    color: var(--text-1);
+    &:hover { background: var(--text-1); color: #fff; }
+  }
+
+  &.btn-link {
+    background: transparent;
+    color: var(--primary);
+    border: none;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    &:hover { color: var(--primary-dark); }
+  }
+}
+
+/* 极简卡片 - 无阴影, 黑色细边框 */
+.meeko-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 28px;
+  transition: var(--transition);
+
+  &:hover {
+    border-color: var(--text-1);
+  }
+}
+
+/* 标题层级 */
+.meeko-h1 {
+  font-size: var(--fs-hero);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--tracking-hero);
+  line-height: 1.05;
+  color: var(--text-1);
+}
+
+.meeko-h2 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--tracking-h2);
+  line-height: 1.1;
+  color: var(--text-1);
+}
+
+.meeko-card-title {
+  font-size: var(--fs-card-title);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--tracking-h3);
+  line-height: 1.15;
+  color: var(--text-1);
+}
+
+.meeko-h4 {
+  font-size: var(--fs-h4);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-1);
+}
+
+/* 页面通用 */
+.page-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 80px 24px;
+}
+
+.page-header {
+  margin-bottom: 64px;
+
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 16px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
+}
+
+/* ===== Element Plus 组件覆盖 - 极简化 ===== */
+
+/* 按钮: 去渐变去阴影 */
+.el-button {
+  border-radius: var(--radius-sm) !important;
+  font-weight: var(--fw-medium);
+  transition: var(--transition) !important;
+}
+
+.el-button--primary {
+  background: var(--text-1) !important;
+  border-color: var(--text-1) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+
+  &:hover, &:focus {
+    background: #000 !important;
+    border-color: #000 !important;
+    transform: none !important;
+  }
+}
+
+.el-button--success {
+  background: var(--success) !important;
+  border-color: var(--success) !important;
+  box-shadow: none !important;
+}
+
+.el-button--warning {
+  background: var(--warning) !important;
+  border-color: var(--warning) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.el-button--danger {
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
+  box-shadow: none !important;
+}
+
+.el-button--info {
+  background: var(--bg-soft) !important;
+  border-color: var(--border-light) !important;
+  color: var(--text-1) !important;
+  box-shadow: none !important;
+}
+
+.el-button.is-text {
+  color: var(--primary) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 卡片: 极简细边框, 无阴影 */
+.el-card {
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--border-light) !important;
+  box-shadow: none !important;
+  transition: var(--transition) !important;
+
+  &:hover {
+    border-color: var(--text-1) !important;
+    box-shadow: none !important;
+  }
+}
+
+.el-card__header {
+  background: var(--bg-page) !important;
+  border-bottom: 1px solid var(--border-light) !important;
+  padding: 16px 20px !important;
+}
+
+.el-card__body {
+  padding: 24px !important;
+}
+
+/* 输入框: 去圆角去阴影 */
+.el-input__wrapper {
+  border-radius: var(--radius-sm) !important;
+  box-shadow: 0 0 0 1px var(--border-light) inset !important;
+  transition: var(--transition) !important;
+  padding: 4px 12px !important;
+
+  &:hover {
+    box-shadow: 0 0 0 1px var(--text-3) inset !important;
+  }
+
+  &.is-focus {
+    box-shadow: 0 0 0 1px var(--text-1) inset !important;
+  }
+}
+
+.el-textarea__inner {
+  border-radius: var(--radius-sm) !important;
+  box-shadow: 0 0 0 1px var(--border-light) inset !important;
+
+  &:focus {
+    box-shadow: 0 0 0 1px var(--text-1) inset !important;
+  }
+}
+
+/* 标签 - 去圆角 */
+.el-tag {
+  border-radius: var(--radius-sm) !important;
+  font-weight: var(--fw-medium);
+  box-shadow: none !important;
+}
+
+.el-tag--small {
+  padding: 0 8px;
+  height: 22px;
+  line-height: 20px;
+}
+
+/* 进度条 */
+.el-progress-bar__outer {
+  border-radius: 0 !important;
+  background-color: var(--bg-soft) !important;
+}
+
+.el-progress-bar__inner {
+  border-radius: 0 !important;
+  background-color: var(--text-1) !important;
+}
+
+/* 对话框 */
+.el-dialog {
+  border-radius: var(--radius-lg) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-light) !important;
+  overflow: hidden;
+}
+
+.el-dialog__header {
+  padding: 24px 24px 16px !important;
+  margin-right: 0 !important;
+  border-bottom: 1px solid var(--border-light) !important;
+}
+
+.el-dialog__body {
+  padding: 24px !important;
+  color: var(--text-1) !important;
+}
+
+.el-dialog__footer {
+  padding: 16px 24px 24px !important;
+  border-top: 1px solid var(--border-light) !important;
+}
+
+/* 下拉菜单 */
+.el-dropdown-menu {
+  border-radius: var(--radius-sm) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--border-light) !important;
+  padding: 4px !important;
+}
+
+.el-dropdown-menu__item {
+  border-radius: var(--radius-sm) !important;
+  font-size: var(--fs-small) !important;
+}
+
+/* 头像 */
+.el-avatar {
+  border-radius: var(--radius-sm) !important;
+}
+
+/* 空状态 */
+.el-empty__description {
+  color: var(--text-3) !important;
+}
+
+/* 分割线 */
+.el-divider {
+  border-color: var(--border-light) !important;
+}
+
+.el-divider__text {
+  background: var(--bg-page) !important;
+  color: var(--text-3) !important;
+  font-size: var(--fs-small) !important;
+}
+
+/* 空状态 */
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+
+  h3 {
+    font-size: var(--fs-h4);
+    color: var(--text-1);
+    margin: 24px 0 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  p {
+    color: var(--text-3);
+    margin-bottom: 32px;
+    font-size: var(--fs-body);
+  }
+}
+
+/* 文本省略 */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

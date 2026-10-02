@@ -1,0 +1,93 @@
+import request from '../request'
+
+export const learningAPI = {
+  // 获取计划总览
+  getActivePlanOverview: (studentId) => request.get(`/api/learning/plan/${studentId}`),
+  
+  // 获取分区列表
+  getPlanSections: (planId) => request.get(`/api/learning/plan/${planId}/sections`),
+  
+  // 获取分区任务
+  getTasksBySection: (data) => request.get('/api/learning/section/tasks', { params: data }),
+  
+  // 获取任务详情
+  getTaskDetail: (taskId) => request.get(`/api/learning/task/${taskId}`),
+  
+  // 开始任务
+  startTask: (data) => request.post('/api/learning/start', data),
+  
+  // 提交任务
+  submitTask: (data) => request.post('/api/learning/submit', data),
+
+  // 提交口语评测结果（Web Speech API 识别后提交）
+  submitSpeech: (data) => request.post('/api/learning/speaking/submit', data),
+  
+  // 获取随机单词（无任务ID时直接训练用）
+  getRandomWords: (category = 'CET4', count = 10) => request.get('/api/learning/vocabulary/random', {
+    params: { category, count }
+  }),
+  
+  // 获取学习记录
+  getRecords: (studentId, limit) => request.get(`/api/learning/records/${studentId}`, {
+    params: { limit }
+  }),
+
+  // -------------------- 听力材料相关接口 --------------------
+
+  // 获取听力材料列表
+  getListeningMaterials: (category = 'CET4') => request.get('/api/learning/listening/materials', {
+    params: { category }
+  }),
+
+  // 获取听力材料可选年份
+  getListeningYears: () => request.get('/api/learning/listening/years'),
+
+  // 获取听力材料详情
+  getMaterialDetail: (id) => request.get(`/api/learning/listening/material/${id}`),
+
+  // -------------------- AI 听力题目生成与评估 --------------------
+
+  // AI 生成听力题目
+  generateListeningQuestions: (data) => request.post('/api/learning/listening/generate-questions', data),
+
+  // AI 评估听力答案
+  evaluateListeningAnswers: (data) => request.post('/api/learning/listening/evaluate-answers', data),
+
+  // 自由模式听力提交（生成题目 + 评估 + 保存记录 + 积分）
+  submitFreeListening: (data) => request.post('/api/learning/listening/submit-free', data),
+
+  // AI 生成语法题目
+  generateGrammarQuestions: (data) => request.post('/api/learning/grammar/generate-questions', data),
+
+  // 自由模式语法提交
+  submitFreeGrammar: (data) => request.post('/api/learning/grammar/submit-free', data),
+
+  // AI 生成阅读题目（自由模式）
+  generateReadingQuestions: (data) => request.post('/api/learning/reading/generate-questions', data),
+
+  // 自由模式阅读提交
+  submitFreeReading: (data) => request.post('/api/learning/reading/submit-free', data),
+
+  // AI 生成翻译题目
+  generateTranslationSource: (data) => request.post('/api/learning/translation/generate-source', data),
+
+  // -------------------- AI 口语评估 --------------------
+
+  // AI 生成口语话题（结合学情 + 任务名称）
+  getSpeakingTopic: (studentId, taskName) => request.get('/api/learning/speaking/topic', {
+    params: { studentId, taskName }
+  }),
+
+  // AI 评估口语
+  evaluateSpeaking: (data) => request.post('/api/learning/speaking/evaluate', data),
+
+  // -------------------- AI 写作题目生成 --------------------
+
+  // AI 生成写作题目（结合学情 + 考试类型）
+  generateWritingTopic: (studentId) => request.get('/api/learning/writing/generate-topic', {
+    params: { studentId }
+  }),
+
+  // -------------------- 学习统计 --------------------
+  getStats: (studentId) => request.get(`/api/learning/stats/${studentId}`)
+}

@@ -1,0 +1,20 @@
+﻿# Build outputs and dependencies
+**/node_modules/
+**/dist/
+**/target/
+**/.vite/
+**/.idea/
+**/.DS_Store
+
+# Local Git metadata
+**/.git/
+
+# Local secrets and runtime files
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Large local demo media
+听力文件/*.mp3
+backend/src/main/resources/static/audio/**/*.mp3

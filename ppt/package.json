@@ -1,0 +1,9 @@
+{
+  "name": "studyagent-defense-ppt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pptxgenjs": "^3.12.0"
+  }
+}
