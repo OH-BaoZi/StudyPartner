@@ -18,3 +18,6 @@
 # Large local demo media
 听力文件/*.mp3
 backend/src/main/resources/static/audio/**/*.mp3
+
+# Local nested Git metadata backup (keep outside submission)
+backend/.git_nested_backup_*/
