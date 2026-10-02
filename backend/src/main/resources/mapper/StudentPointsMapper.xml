@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudentPointsMapper">
+
+    <select id="selectByStudentId" resultType="demo16.backend.entity.StudentPoints">
+        SELECT * FROM student_points WHERE student_id = #{studentId}
+    </select>
+
+    <insert id="insert" parameterType="demo16.backend.entity.StudentPoints" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO student_points (student_id, total_points, current_streak, max_streak, last_study_date)
+        VALUES (#{studentId}, #{totalPoints}, #{currentStreak}, #{maxStreak}, #{lastStudyDate})
+    </insert>
+
+    <update id="updatePoints" parameterType="demo16.backend.entity.StudentPoints">
+        UPDATE student_points
+        SET total_points = #{totalPoints}, current_streak = #{currentStreak},
+            max_streak = #{maxStreak}, last_study_date = #{lastStudyDate}
+        WHERE student_id = #{studentId}
+    </update>
+
+    <insert id="upsertPoints" parameterType="demo16.backend.entity.StudentPoints">
+        INSERT INTO student_points (student_id, total_points, current_streak, max_streak, last_study_date)
+        VALUES (#{studentId}, #{totalPoints}, #{currentStreak}, #{maxStreak}, #{lastStudyDate})
+        ON DUPLICATE KEY UPDATE
+            total_points = VALUES(total_points),
+            current_streak = VALUES(current_streak),
+            max_streak = GREATEST(max_streak, VALUES(max_streak)),
+            last_study_date = VALUES(last_study_date)
+    </insert>
+</mapper>

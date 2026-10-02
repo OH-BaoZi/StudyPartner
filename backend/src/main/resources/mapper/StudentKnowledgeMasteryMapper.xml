@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudentKnowledgeMasteryMapper">
+
+    <select id="selectByStudent" resultType="demo16.backend.entity.StudentKnowledgeMastery">
+        select * from student_knowledge_mastery
+        where student_id = #{studentId}
+        order by updated_at desc
+    </select>
+
+    <select id="selectByStudentAndKnowledge" resultType="demo16.backend.entity.StudentKnowledgeMastery">
+        select * from student_knowledge_mastery
+        where student_id = #{studentId}
+          and knowledge_id = #{knowledgeId}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into student_knowledge_mastery
+            (student_id, knowledge_id, mastery_level, attempt_count, correct_count, last_practiced_at)
+        values (#{studentId}, #{knowledgeId}, #{masteryLevel}, #{attemptCount}, #{correctCount}, #{lastPracticedAt})
+    </insert>
+
+    <update id="update">
+        update student_knowledge_mastery
+        set mastery_level   = #{masteryLevel},
+            attempt_count   = #{attemptCount},
+            correct_count   = #{correctCount},
+            last_practiced_at = #{lastPracticedAt}
+        where student_id = #{studentId}
+          and knowledge_id = #{knowledgeId}
+    </update>
+
+</mapper>

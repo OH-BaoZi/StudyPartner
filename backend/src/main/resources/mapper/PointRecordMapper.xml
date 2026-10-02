@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.PointRecordMapper">
+
+    <insert id="insert" parameterType="demo16.backend.entity.PointRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO point_record (student_id, points, reason, reason_type, task_type, task_id, created_at)
+        VALUES (#{studentId}, #{points}, #{reason}, #{reasonType}, #{taskType}, #{taskId}, NOW())
+    </insert>
+
+    <select id="selectByStudent" resultType="demo16.backend.entity.PointRecord">
+        SELECT * FROM point_record
+        WHERE student_id = #{studentId}
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countTodayByStudent" resultType="int">
+        SELECT COUNT(*) FROM point_record
+        WHERE student_id = #{studentId} AND DATE(created_at) = CURDATE()
+    </select>
+</mapper>

@@ -1,0 +1,194 @@
+package demo16.backend.service.impl;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import demo16.backend.entity.KnowledgeGraph;
+import demo16.backend.entity.LearningRecord;
+import demo16.backend.entity.StudentKnowledgeMastery;
+import demo16.backend.entity.StudentProfile;
+import demo16.backend.mapper.LearningRecordMapper;
+import demo16.backend.mapper.PlanTaskMapper;
+import demo16.backend.entity.PlanTask;
+import demo16.backend.service.AI.AIService;
+import demo16.backend.service.DiagnosisService;
+import demo16.backend.service.KnowledgeGraphService;
+import demo16.backend.service.KnowledgeMasteryService;
+import demo16.backend.service.PlanReflectionService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+public class PlanReflectionServiceImpl implements PlanReflectionService {
+
+    /** 应用生命周期内已完成反思的计划，防止重复触发 */
+    private final Set<Long> reflectedPlans = Collections.synchronizedSet(new HashSet<>());
+
+    @Autowired
+    private PlanTaskMapper planTaskMapper;
+    @Autowired
+    private LearningRecordMapper learningRecordMapper;
+    @Autowired
+    private KnowledgeMasteryService masteryService;
+    @Autowired
+    private KnowledgeGraphService kgService;
+    @Autowired
+    private DiagnosisService diagnosisService;
+    @Autowired
+    private AIService aiService;
+
+    @Override
+    public void checkAndReflect(Long planId, String studentId) {
+        if (planId == null || studentId == null) return;
+
+        List<PlanTask> tasks = planTaskMapper.selectByPlanId(planId);
+        if (tasks.isEmpty() || reflectedPlans.contains(planId)) return;
+
+        boolean allCompleted = tasks.stream().allMatch(t -> "COMPLETED".equals(t.getStatus()));
+        if (!allCompleted) return;
+
+        log.info("学习计划 planId={} 已全部完成，触发自动重新诊断（反思）", planId);
+        try {
+            reflect(studentId, planId);
+            reflectedPlans.add(planId);
+        } catch (Exception e) {
+            log.error("计划反思失败 planId={}: {}", planId, e.getMessage(), e);
+        }
+    }
+
+    private void reflect(String studentId, Long planId) {
+        StudentProfile existing = diagnosisService.getStudentProfile(studentId);
+
+        String prompt = buildPrompt(studentId, existing);
+        Map<String, Object> aiResult = aiService.callChatAPI(prompt);
+        if (!Boolean.TRUE.equals(aiResult.get("success"))) {
+            log.warn("反思诊断 AI 调用失败，跳过学情更新");
+            return;
+        }
+
+        JSONObject parsed;
+        try {
+            parsed = JSON.parseObject(((String) aiResult.get("content"))
+                    .replace("```json", "").replace("```", "").trim());
+        } catch (Exception e) {
+            log.warn("反思诊断结果解析失败: {}", e.getMessage());
+            return;
+        }
+
+        StudentProfile profile = existing != null ? existing : new StudentProfile();
+        profile.setStudentId(studentId);
+        profile.setIsActive(true);
+
+        // AI 给出的维度才覆盖，其余保留旧值
+        applyIfPresent(parsed, "vocabularyScore", profile::getVocabularyScore, profile::setVocabularyScore);
+        applyIfPresent(parsed, "grammarScore", profile::getGrammarScore, profile::setGrammarScore);
+        applyIfPresent(parsed, "readingScore", profile::getReadingScore, profile::setReadingScore);
+        applyIfPresent(parsed, "listeningScore", profile::getListeningScore, profile::setListeningScore);
+        applyIfPresent(parsed, "writingScore", profile::getWritingScore, profile::setWritingScore);
+        applyIfPresent(parsed, "speakingScore", profile::getSpeakingScore, profile::setSpeakingScore);
+        if (parsed.get("weaknesses") != null) profile.setWeaknesses(parsed.get("weaknesses").toString());
+        if (parsed.get("strengths") != null) profile.setStrengths(parsed.get("strengths").toString());
+
+        diagnosisService.saveStudentProfile(profile, "REFLECTION");
+        log.info("计划反思完成 planId={} studentId={}，学情已更新。总结：{}", planId, studentId, parsed.getString("summary"));
+    }
+
+    private void applyIfPresent(JSONObject json, String key,
+                                java.util.function.Supplier<Integer> current,
+                                java.util.function.Consumer<Integer> setter) {
+        Integer v = json.getInteger(key);
+        if (v == null) {
+            Integer old = current.get();
+            if (old != null) setter.accept(old);
+            return;
+        }
+        setter.accept(Math.max(0, Math.min(100, v)));
+    }
+
+    private String buildPrompt(String studentId, StudentProfile existing) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("你是一名专业的英语学习诊断专家。学生刚刚完成了一个完整的学习计划，请根据其学习表现数据重新评估学情。\n\n");
+
+        sb.append("【原有学情（六维分数 0-100，- 表示未评估）】\n");
+        sb.append("词汇:").append(fmt(existing == null ? null : existing.getVocabularyScore()))
+                .append(" 语法:").append(fmt(existing == null ? null : existing.getGrammarScore()))
+                .append(" 阅读:").append(fmt(existing == null ? null : existing.getReadingScore()))
+                .append(" 听力:").append(fmt(existing == null ? null : existing.getListeningScore()))
+                .append(" 写作:").append(fmt(existing == null ? null : existing.getWritingScore()))
+                .append(" 口语:").append(fmt(existing == null ? null : existing.getSpeakingScore()))
+                .append("\n\n");
+
+        // 学习记录按任务类型统计
+        List<LearningRecord> records = learningRecordMapper.selectRecentByStudent(studentId, 30);
+        Map<String, List<LearningRecord>> byType = records.stream()
+                .filter(r -> r.getTaskType() != null && r.getScore() != null)
+                .collect(Collectors.groupingBy(LearningRecord::getTaskType));
+        sb.append("【学习计划期间的表现（按任务类型统计）】\n");
+        if (byType.isEmpty()) {
+            sb.append("暂无学习记录\n");
+        } else {
+            for (Map.Entry<String, List<LearningRecord>> e : byType.entrySet()) {
+                double avg = e.getValue().stream().mapToInt(LearningRecord::getScore).average().orElse(0);
+                sb.append("- ").append(typeLabel(e.getKey()))
+                        .append(String.format(": 平均分 %.0f（共 %d 次）", avg, e.getValue().size()))
+                        .append("\n");
+            }
+        }
+        sb.append("\n");
+
+        // 知识点掌握度
+        List<StudentKnowledgeMastery> masteries = masteryService.getMasteryList(studentId);
+        sb.append("【知识点掌握度】\n");
+        if (masteries.isEmpty()) {
+            sb.append("暂无知识点掌握度数据\n");
+        } else {
+            double avg = masteries.stream()
+                    .filter(m -> m.getMasteryLevel() != null)
+                    .mapToInt(StudentKnowledgeMastery::getMasteryLevel).average().orElse(0);
+            sb.append(String.format("平均掌握度: %.0f%%\n", avg));
+
+            Map<String, String> nameMap = kgService.getAll().stream()
+                    .filter(k -> k.getKnowledgeId() != null && k.getKnowledgeName() != null)
+                    .collect(Collectors.toMap(KnowledgeGraph::getKnowledgeId, KnowledgeGraph::getKnowledgeName, (a, b) -> a));
+            List<StudentKnowledgeMastery> weak = masteries.stream()
+                    .filter(m -> m.getMasteryLevel() != null && m.getMasteryLevel() < 60)
+                    .sorted(Comparator.comparingInt(StudentKnowledgeMastery::getMasteryLevel))
+                    .limit(8)
+                    .collect(Collectors.toList());
+            if (!weak.isEmpty()) {
+                sb.append("薄弱知识点: ").append(weak.stream()
+                        .map(m -> nameMap.getOrDefault(m.getKnowledgeId(), m.getKnowledgeId()) + "(" + m.getMasteryLevel() + "%)")
+                        .collect(Collectors.joining("、"))).append("\n");
+            }
+        }
+
+        sb.append("\n【要求】\n");
+        sb.append("1. 结合原有分数与学习表现给出更新后的六维分数（0-100 整数）：表现好的维度适度提升，薄弱的维持或下调，调整幅度应合理（一般 5-15 分）\n");
+        sb.append("2. weaknesses 给出更新后的薄弱点（中文字符串数组，最多5个）；strengths 给出优势（最多3个）\n");
+        sb.append("3. summary 用一句话中文总结本次学习效果与建议\n");
+        sb.append("4. 严格输出 JSON，不要任何额外文字\n\n");
+        sb.append("【输出格式】\n");
+        sb.append("{\"vocabularyScore\":78,\"grammarScore\":65,\"readingScore\":70,\"listeningScore\":72,\"writingScore\":68,\"speakingScore\":66,\"weaknesses\":[\"虚拟语气\"],\"strengths\":[\"词汇量\"],\"summary\":\"...\"}\n");
+        return sb.toString();
+    }
+
+    private String fmt(Integer v) {
+        return v == null ? "-" : String.valueOf(v);
+    }
+
+    private String typeLabel(String type) {
+        return switch (type == null ? "" : type) {
+            case "VOCABULARY" -> "词汇训练";
+            case "LISTENING" -> "听力训练";
+            case "SPEAKING" -> "口语训练";
+            case "READING" -> "阅读训练";
+            case "GRAMMAR" -> "语法训练";
+            case "WRITING" -> "写作训练";
+            default -> type;
+        };
+    }
+}

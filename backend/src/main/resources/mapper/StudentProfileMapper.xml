@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="demo16.backend.mapper.StudentProfileMapper">
+
+    <insert id="insertStudentProfile" parameterType="demo16.backend.entity.StudentProfile">
+        INSERT INTO student_profile (
+            student_id,
+            exam_type,
+            target_score,
+            deadline,
+            vocabulary_score,
+            grammar_score,
+            reading_score,
+            listening_score,
+            writing_score,
+            speaking_score,
+            vocabulary_count,
+            daily_minutes,
+            weekly_days,
+            weaknesses,
+            strengths,
+            learning_style,
+            profile_json,
+            is_active,
+            diagnosed_at
+        ) VALUES (
+            #{studentId},
+            #{examType},
+            #{targetScore},
+            #{deadline},
+            #{vocabularyScore},
+            #{grammarScore},
+            #{readingScore},
+            #{listeningScore},
+            #{writingScore},
+            #{speakingScore},
+            #{vocabularyCount},
+            #{dailyMinutes},
+            #{weeklyDays},
+            #{weaknesses},
+            #{strengths},
+            #{learningStyle},
+            #{profileJson},
+            #{isActive},
+            #{diagnosedAt}
+        )
+    </insert>
+
+    <select id="selectStudentProfileById" resultType="demo16.backend.entity.StudentProfile">
+        SELECT * FROM student_profile
+        WHERE student_id = #{studentId}
+        AND is_active = 1
+        LIMIT 1
+    </select>
+
+    <update id="updateStudentProfile" parameterType="demo16.backend.entity.StudentProfile">
+        UPDATE student_profile
+        SET
+            exam_type = #{examType},
+            target_score = #{targetScore},
+            deadline = #{deadline},
+            vocabulary_score = #{vocabularyScore},
+            grammar_score = #{grammarScore},
+            reading_score = #{readingScore},
+            listening_score = #{listeningScore},
+            writing_score = #{writingScore},
+            speaking_score = #{speakingScore},
+            vocabulary_count = #{vocabularyCount},
+            daily_minutes = #{dailyMinutes},
+            weekly_days = #{weeklyDays},
+            weaknesses = #{weaknesses},
+            strengths = #{strengths},
+            learning_style = #{learningStyle},
+            profile_json = #{profileJson},
+            is_active = #{isActive},
+            diagnosed_at = #{diagnosedAt}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

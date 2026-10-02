@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="demo16.backend.mapper.ChatHistoryMapper">
+
+    <select id="selectBySessionId" resultType="demo16.backend.entity.ChatHistory">
+        SELECT * FROM chat_history
+        WHERE session_id = #{sessionId}
+    </select>
+
+    <insert id="insert" parameterType="demo16.backend.entity.ChatHistory">
+        INSERT INTO chat_history (
+            student_id, session_id, role, content, intent, metadata, created_at
+        ) VALUES (
+            #{studentId}, #{sessionId}, #{role}, #{content}, #{intent}, #{metadata}, #{createdAt}
+        )
+    </insert>
+
+    <select id="selectSessionListByStudentId" resultType="demo16.backend.dto.SessionSummaryDTO">
+        SELECT
+            h.session_id AS sessionId,
+            (SELECT content FROM chat_history h2 
+             WHERE h2.session_id = h.session_id 
+             AND h2.role = 'user' 
+             ORDER BY h2.created_at ASC 
+             LIMIT 1) AS title,
+            MAX(h.created_at) AS updateTime,
+            COUNT(*) AS messageCount
+        FROM chat_history h
+        WHERE h.student_id = #{studentId}
+        GROUP BY h.session_id
+        ORDER BY updateTime DESC
+    </select>
+</mapper>

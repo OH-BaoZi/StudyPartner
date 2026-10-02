@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudyGroupMapper">
+
+    <select id="selectById" resultType="demo16.backend.entity.StudyGroup">
+        SELECT * FROM study_group WHERE id = #{id}
+    </select>
+
+    <select id="selectByInviteCode" resultType="demo16.backend.entity.StudyGroup">
+        SELECT * FROM study_group WHERE invite_code = #{inviteCode} AND is_active = 1
+    </select>
+
+    <select id="selectByStudentId" resultType="demo16.backend.entity.StudyGroup">
+        SELECT g.* FROM study_group g
+        INNER JOIN study_group_member m ON g.id = m.group_id
+        WHERE m.student_id = #{studentId} AND g.is_active = 1
+        ORDER BY g.updated_at DESC
+    </select>
+
+    <select id="selectActiveGroups" resultType="demo16.backend.entity.StudyGroup">
+        SELECT * FROM study_group WHERE is_active = 1 ORDER BY total_points DESC LIMIT #{limit}
+    </select>
+
+    <insert id="insert" parameterType="demo16.backend.entity.StudyGroup" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO study_group (name, description, creator_id, invite_code, max_members, current_members, total_points, group_streak)
+        VALUES (#{name}, #{description}, #{creatorId}, #{inviteCode}, #{maxMembers}, #{currentMembers}, #{totalPoints}, #{groupStreak})
+    </insert>
+
+    <update id="updateMemberCount">
+        UPDATE study_group SET current_members = current_members + #{delta} WHERE id = #{id}
+    </update>
+
+    <update id="updateGroupPoints">
+        UPDATE study_group SET total_points = total_points + #{points} WHERE id = #{id}
+    </update>
+
+    <update id="updateGroupStreak">
+        UPDATE study_group
+        SET group_streak = #{streak}, all_studied_today = #{allStudiedToday}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateAllStudiedStatus">
+        UPDATE study_group SET all_studied_today = #{allStudiedToday} WHERE id = #{id}
+    </update>
+</mapper>

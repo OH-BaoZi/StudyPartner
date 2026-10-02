@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="demo16.backend.mapper.LearningMaterialMapper">
+
+    <select id="searchByKeyword" resultType="demo16.backend.entity.LearningMaterial">
+        SELECT * FROM learning_material
+        WHERE is_published = 1
+          AND (title LIKE CONCAT('%', #{keyword}, '%')
+            OR content LIKE CONCAT('%', #{keyword}, '%')
+            OR topic LIKE CONCAT('%', #{keyword}, '%')
+            OR tags LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY usage_count DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPublishedTop" resultType="demo16.backend.entity.LearningMaterial">
+        SELECT * FROM learning_material
+        WHERE is_published = 1
+        ORDER BY usage_count DESC, view_count DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectByTypeAndDifficulty" resultType="demo16.backend.entity.LearningMaterial">
+        SELECT * FROM learning_material
+        WHERE is_published = 1
+          AND material_type = #{materialType}
+          AND difficulty = #{difficulty}
+        ORDER BY usage_count DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="incrementUsageCount">
+        UPDATE learning_material
+        SET usage_count = usage_count + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectBatchIds" resultType="demo16.backend.entity.LearningMaterial">
+        SELECT * FROM learning_material
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="selectByType" resultType="demo16.backend.entity.LearningMaterial">
+        SELECT * FROM learning_material
+        WHERE is_published = 1
+          AND material_type = #{materialType}
+        ORDER BY title ASC
+    </select>
+</mapper>

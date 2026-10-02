@@ -1,0 +1,312 @@
+package demo16.backend.service.impl;
+
+import demo16.backend.agent.FunctionDispatcher;
+import demo16.backend.dto.*;
+import demo16.backend.entity.LearningMaterial;
+import demo16.backend.entity.LearningPlan;
+import demo16.backend.entity.LearningRecord;
+import demo16.backend.entity.PlanTask;
+import demo16.backend.entity.StudentProfile;
+import demo16.backend.entity.Word;
+import demo16.backend.mapper.LearningMaterialMapper;
+import demo16.backend.mapper.LearningPlanMapper;
+import demo16.backend.mapper.LearningRecordMapper;
+import demo16.backend.mapper.PlanTaskMapper;
+import demo16.backend.mapper.WordMapper;
+import demo16.backend.service.KnowledgeMasteryService;
+import demo16.backend.service.LearningService;
+import demo16.backend.service.PlanReflectionService;
+import demo16.backend.service.cache.ProfileCacheService;
+import com.alibaba.fastjson2.JSON;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.apache.commons.lang3.math.NumberUtils.toInt;
+
+@Service
+@Slf4j
+public class LearningServiceImpl implements LearningService {
+
+
+    @Autowired
+    private PlanTaskMapper planTaskMapper;
+    @Autowired
+    private LearningRecordMapper learningRecordMapper;
+    @Autowired
+    private LearningPlanMapper learningPlanMapper;
+    @Autowired
+    private FunctionDispatcher functionDispatcher;
+    @Autowired
+    private WordMapper wordMapper;
+    @Autowired
+    private LearningMaterialMapper learningMaterialMapper;
+    @Autowired
+    private KnowledgeMasteryService knowledgeMasteryService;
+    @Autowired
+    private PlanReflectionService planReflectionService;
+    @Autowired
+    private ProfileCacheService profileCacheService;
+
+    //设置默认分类
+    private static final Map<String, String> SECTION_NAME = new HashMap<>();
+    static {
+        SECTION_NAME.put("VOCABULARY", "背单词");
+        SECTION_NAME.put("LISTENING", "听力训练");
+        SECTION_NAME.put("READING", "阅读理解");
+        SECTION_NAME.put("SPEAKING", "口语陪练");
+        SECTION_NAME.put("GRAMMAR", "语法练习");
+    }
+
+
+    public LearningServiceImpl(LearningPlanMapper learningPlanMapper, PlanTaskMapper planTaskMapper) {
+        this.learningPlanMapper = learningPlanMapper;
+        this.planTaskMapper = planTaskMapper;
+    }
+
+    //获取目前学生正在使用的学习计划
+    @Override
+    public PlanOverviewDTO getActivePlanOverview(String studentId) {
+        log.info("获取学生{}的活跃计划总览", studentId);
+
+        LearningPlan plan = learningPlanMapper.selectPlanByStudentId(studentId);
+        if (plan == null) {
+            log.warn("学生{}暂无使用中计划", studentId);
+            return null;
+        }
+
+        //构建学习计划总览
+        PlanOverviewDTO overview = new PlanOverviewDTO();
+        overview.setPlan(plan);
+        overview.setSections(getPlanSections(plan.getId()));
+
+        int total = 0, completed = 0;
+        //获取学习计划完成情况
+        for (PlanSectionDTO s : overview.getSections()) {
+            total += s.getTotalCount();
+            completed+= s.getCompletedCount();
+        }
+        overview.setTotalTasks(total);
+        overview.setCompletedTasks(completed);
+        //设置完成率
+        overview.setOverallProgress(total > 0 ? (int)(completed * 100.0 / total) : 0);
+        return overview;
+    }
+
+    //获取学习分区的统计
+    @Override
+    public List<PlanSectionDTO> getPlanSections(Long planId) {
+        log.info("获取计划 {} 的分区统计", planId);
+
+        List<Map<String, Object>> rows = planTaskMapper.countByPlanGroupByType(planId);
+        List<PlanSectionDTO> sections = new ArrayList<>();
+
+        for (Map<String, Object> row : rows) {
+            PlanSectionDTO s = new PlanSectionDTO();
+            String taskType = (String) row.get("taskType");
+            s.setTaskType(taskType);
+            s.setSectionName(SECTION_NAME.getOrDefault(taskType, taskType));
+
+            int total = toInt(row.get("total"));
+            int completed = toInt(row.get("completed"));
+            int inProgress = toInt(row.get("inProgress"));
+            int pending = toInt(row.get("pending"));
+
+            s.setTotalCount(total);
+            s.setCompletedCount(completed);
+            s.setInProgressCount(inProgress);
+            s.setPendingCount(pending);
+            s.setProgress(total > 0 ? (int)(completed * 100.0 / total) : 0);
+            sections.add(s);
+        }
+        return sections;
+    }
+
+    @Override
+    public List<PlanTask> getTasksBySection(TaskQueryDTO query) {
+        //查询学习计划分区任务
+        log.info("查询分区任务：planId={},taskType={}", query.getPlanId(), query.getTaskType());
+        return planTaskMapper.selectByPlanIdAndType(
+                query.getPlanId(),
+                query.getTaskType(),
+                query.getWeekNumber(),
+                query.getDayNumber(),
+                query.getStatus()
+        );
+    }
+
+    @Override
+    public Object getTaskDetail(Long taskId) {
+        PlanTask task = planTaskMapper.selectById(taskId);
+        if (task == null) throw new RuntimeException("任务不存在");
+        return task;
+    }
+
+    @Override
+    @Transactional
+    public TaskResultDTO startTask(StartTaskDTO dto) {
+        log.info("学生 {} 开始任务 {}", dto.getStudentId(), dto.getTaskId());
+
+        PlanTask task = planTaskMapper.selectById(dto.getTaskId());
+        if (task == null) throw new RuntimeException("任务不存在");
+        if (!task.getStudentId().equals(dto.getStudentId())) {
+            throw new RuntimeException("无权操作该任务");
+        }
+
+        planTaskMapper.updateTaskStatus(task.getId(), "IN_PROGRESS", null);
+
+        StudentProfile profile = null;
+        try {
+            profile = profileCacheService.getProfileWithCache(task.getStudentId());
+        } catch (Exception e) {
+            log.warn("获取学生学情失败，使用通用难度出题: {}", e.getMessage());
+        }
+        return functionDispatcher.dispatchPrepare(task, profile);
+    }
+
+    @Override
+    public LearningRecord submitTask(SubmitTaskDTO dto) {
+        log.info("学生 {} 提交任务 {}", dto.getStudentId(), dto.getTaskId());
+
+        PlanTask task = planTaskMapper.selectById(dto.getTaskId());
+        if (task == null) throw new RuntimeException("任务不存在");
+        if ("COMPLETED".equalsIgnoreCase(task.getStatus())) {
+            LearningRecord existing = learningRecordMapper.selectLatestByTaskAndStudent(
+                    dto.getTaskId(), dto.getStudentId());
+            if (existing != null) return existing;
+            throw new IllegalStateException("任务已完成但缺少学习记录，请执行数据修复");
+        }
+
+        Map<String, Object> evaluation = functionDispatcher.dispatchEvaluate(task, dto);
+
+        LearningRecord record = new LearningRecord();
+        record.setStudentId(dto.getStudentId());
+        record.setTaskId(dto.getTaskId());
+        record.setTaskType(task.getTaskType());
+        record.setContent(task.getTaskTitle());
+        record.setScore((Integer) evaluation.get("score"));
+        record.setDuration(dto.getDuration());
+        record.setCorrectCount((Integer) evaluation.get("correctCount"));
+        record.setTotalCount((Integer) evaluation.get("totalCount"));
+        record.setWeakPoints((String) evaluation.get("weakPoints"));
+        record.setAiFeedback((String) evaluation.get("aiFeedback"));
+        learningRecordMapper.insertRecord(record);
+
+        // 知识图谱掌握度更新：按评估返回的薄弱点文本匹配图谱节点
+        try {
+            String weakPointsJson = record.getWeakPoints();
+            if (weakPointsJson != null && !weakPointsJson.isBlank() && !"[]".equals(weakPointsJson.trim())) {
+                List<String> weakPoints = JSON.parseArray(weakPointsJson).toJavaList(String.class);
+                int correct = record.getCorrectCount() != null ? record.getCorrectCount() : 0;
+                int total = record.getTotalCount() != null ? record.getTotalCount() : 0;
+                knowledgeMasteryService.updateByWeakPoints(dto.getStudentId(), weakPoints, correct, total);
+            }
+        } catch (Exception e) {
+            log.warn("掌握度更新失败（不影响任务提交）: {}", e.getMessage());
+        }
+
+        planTaskMapper.updateTaskStatus(task.getId(), "COMPLETED", record.getScore());
+
+        // 反思闭环：若该计划全部任务已完成，自动基于学习表现重新诊断学情
+        try {
+            planReflectionService.checkAndReflect(task.getPlanId(), dto.getStudentId());
+        } catch (Exception e) {
+            log.warn("计划反思触发失败（不影响任务提交）: {}", e.getMessage());
+        }
+        return record;
+    }
+
+    //接受前端的语音并且记录
+    @Override
+    @Transactional
+    public LearningRecord submitSpeech(SpeechSubmissionDTO dto) {
+        log.info("学生{} 提交口语{}", dto.getStudentId(), dto.getTaskId());
+        //如果提供了taskId，更新任务状态
+        if (dto.getTaskId() != null){
+            PlanTask task = planTaskMapper.selectById(dto.getTaskId());
+            if (task != null){
+                planTaskMapper.updateTaskStatus(task.getId(), "COMPLETED", dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0);
+            }
+        }
+
+        LearningRecord record = new LearningRecord();
+        record.setStudentId(dto.getStudentId());
+        record.setTaskId(dto.getTaskId());
+        record.setTaskType("SPEAKING");
+        record.setContent(dto.getTranscript());
+        record.setScore(dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0);
+        record.setDuration(dto.getDurationSeconds() != null ? dto.getDurationSeconds() / 60 : 0);
+        record.setCorrectCount(dto.getWordCount() != null ? dto.getWordCount() : 0);
+        record.setTotalCount(dto.getWordCount() != null ? dto.getWordCount() : 0);
+        record.setAiFeedback(dto.getSuggestion());
+        learningRecordMapper.insertRecord(record);
+
+        return record;
+    }
+
+    @Override
+    public List<LearningRecord> getRecords(String studentId, Integer limit) {
+        if (limit == null || limit <= 0) limit = 20;
+        return learningRecordMapper.selectRecentByStudent(studentId, limit);
+    }
+
+    @Override
+    public List<Word> getRandomWords(String category, int count) {
+        log.info("获取随机单词: category={}, count={}", category, count);
+        if (category == null || category.trim().isEmpty()) {
+            category = "CET4";
+        }
+        if (count <= 0) count = 80;
+        if (count > 500) count = 500;
+        return wordMapper.selectRandomByCategory(category, count);
+    }
+
+    @Override
+    public List<LearningMaterial> getListeningMaterials(String category) {
+        log.info("获取听力材料列表: category={}", category);
+        List<LearningMaterial> all = learningMaterialMapper.selectByType("LISTENING");
+        if (category != null && !category.trim().isEmpty() && !"ALL".equalsIgnoreCase(category)) {
+            return all.stream()
+                    .filter(m -> category.equals(m.getCategory()))
+                    .collect(java.util.stream.Collectors.toList());
+        }
+        return all;
+    }
+
+    @Override
+    public List<String> getListeningYears() {
+        log.info("获取听力材料年份列表");
+        List<LearningMaterial> all = learningMaterialMapper.selectByType("LISTENING");
+        return all.stream()
+                .map(m -> {
+                    // 从标题中提取年份，如 "CET4 2023年12月 第1套 听力真题" -> "2023"
+                    String title = m.getTitle();
+                    java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("(\\d{4})年").matcher(title);
+                    return matcher.find() ? matcher.group(1) : null;
+                })
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .sorted((a, b) -> b.compareTo(a)) // 降序，最新年份在前
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public LearningMaterial getMaterialById(Long id) {
+        log.info("获取听力材料详情: id={}", id);
+        // 使用 selectBatchIds 查询单个
+        List<LearningMaterial> list = learningMaterialMapper.selectBatchIds(java.util.List.of(id));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private int toInt(Object o) {
+        if (o == null) return 0;
+        if (o instanceof Number) return ((Number) o).intValue();
+        try { return Integer.parseInt(o.toString()); } catch (Exception e) { return 0; }
+    }
+}

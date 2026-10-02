@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="demo16.backend.mapper.PlanTaskMapper">
+
+    <insert id="insertTask" parameterType="demo16.backend.entity.PlanTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO plan_task(
+            plan_id, student_id, task_type, task_title, task_desc, task_data,
+            week_number, day_number, estimated_minutes, priority, status, created_at, updated_at
+        ) VALUES (
+                     #{planId}, #{studentId}, #{taskType}, #{taskTitle}, #{taskDesc}, #{taskData},
+                     #{weekNumber}, #{dayNumber}, #{estimatedMinutes}, #{priority}, #{status}, NOW(), NOW()
+                 )
+    </insert>
+
+    <insert id="batchInsertTasks" parameterType="java.util.List">
+        INSERT INTO plan_task(
+            plan_id, student_id, task_type, task_title, task_desc, task_data,
+            week_number, day_number, estimated_minutes, priority, status, created_at, updated_at
+        ) VALUES
+        <foreach collection="tasks" item="t" separator=",">
+            <!--@demo16.backend.entity.PlanTask t-->
+            (#{t.planId}, #{t.studentId}, #{t.taskType}, #{t.taskTitle}, #{t.taskDesc}, #{t.taskData},
+             #{t.weekNumber}, #{t.dayNumber}, #{t.estimatedMinutes}, #{t.priority}, #{t.status}, NOW(), NOW())
+        </foreach>
+    </insert>
+
+    <select id="selectTodayTasks" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task
+        WHERE student_id = #{studentId}
+          AND week_number = #{weekNumber}
+          AND day_number = #{dayNumber}
+        ORDER BY priority DESC, id
+    </select>
+
+    <select id="selectById" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task WHERE id = #{id}
+    </select>
+
+    <update id="updateTaskStatus">
+        UPDATE plan_task
+        SET status = #{status},
+            score = #{score},
+            completed_at = IF(#{status} = 'COMPLETED', NOW(), completed_at),
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectByPlanId" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task
+        WHERE plan_id = #{planId}
+        ORDER BY week_number, day_number
+    </select>
+
+    <select id="selectByPlanIdAndType" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task
+        WHERE plan_id = #{planId}
+        AND task_type = #{taskType}
+        <if test="weekNumber != null">
+            AND week_number = #{weekNumber}
+        </if>
+        <if test="dayNumber != null">
+            AND day_number = #{dayNumber}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY week_number, day_number, priority DESC
+    </select>
+
+    <select id="countByPlanGroupByType" resultType="java.util.Map">
+        SELECT
+            task_type AS taskType,
+            COUNT(*) AS total,
+            SUM(IF(status = 'COMPLETED', 1, 0)) AS completed,
+            SUM(IF(status = 'IN_PROGRESS', 1, 0)) AS inProgress,
+            SUM(IF(status = 'PENDING', 1, 0)) AS pending
+        FROM plan_task
+        WHERE plan_id = #{planId}
+        GROUP BY task_type
+    </select>
+</mapper>

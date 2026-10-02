@@ -1,0 +1,138 @@
+spring:
+  application:
+    name: baonixuehui
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/StudyHelper?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+  data:
+    redis:
+      port: 6379
+      host: localhost
+      password:
+      database: 0
+      timeout: 5000
+      lettuce:
+        pool:
+          max-active: 50
+          max-idle: 8
+          min-idle: 0
+
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+# ============ 向量检索 ============
+# Milvus 向量数据库
+milvus:
+  host: localhost
+  port: 19530
+  database: default
+  # 启用向量库初始化。启动时会先探活 Embedding 服务；
+  # 若 Embedding 不可用（如未配置 embedding.api-key），将跳过初始化并保留关键词检索，
+  # 绝不写入随机向量。Milvus 未启动时初始化失败但不影响应用启动。
+  auto-init: false
+
+# 向量库实现：local 无需 Docker，适合评审演示；生产环境可切换为 milvus
+vector:
+  store: local
+  local:
+    auto-build: true
+
+# RAG 检索策略
+rag:
+  # 优先向量（语义）检索；未命中或不可用时自动回退关键词检索
+  vector-retrieval-enabled: true
+
+# 向量嵌入模型
+#
+# 方案一：云端（硅基流动）—— 需真实 Key，384 维
+#   EMBEDDING_API_URL=https://api.siliconflow.cn
+#   EMBEDDING_MODEL=BAAI/bge-small-zh-v1.5
+#   EMBEDDING_PATH=/v1/embeddings
+#   EMBEDDING_DIMENSION=384
+#
+# 方案二：本地 Ollama（免费、无需真实 Key）—— 512 维（已实测）
+#   EMBEDDING_API_URL=http://localhost:11434
+#   EMBEDDING_API_KEY=ollama                     # 本地不校验，但必须有值
+#   EMBEDDING_MODEL=qllama/bge-small-zh-v1.5
+#   EMBEDDING_PATH=/api/embed
+#   EMBEDDING_DIMENSION=512
+#
+# ⚠️ api-key 默认值是空串时，WebClientConfig 会拼出非法头 "Bearer "，
+#    请求返回 401。因此走本地时务必把 EMBEDDING_API_KEY 设为任意非空值。
+# ⚠️ 维度必须与 VectorService.VECTOR_DIM 一致，否则插入 Milvus 报维度不匹配。
+#    集合维度在创建时固化，切换模型后需删除集合重建：
+#      drop collection learning_materials   （重启后会自动重建）
+# ⚠️ bge-m3 是 1024 维，当前配置不兼容。
+embedding:
+  url: ${EMBEDDING_API_URL:https://api.siliconflow.cn}
+  api-key: ${EMBEDDING_API_KEY:}
+  model: ${EMBEDDING_MODEL:BAAI/bge-small-zh-v1.5}
+  # 接口路径：OpenAI 兼容用 /v1/embeddings；Ollama 原生用 /api/embed
+  path: ${EMBEDDING_PATH:/v1/embeddings}
+  # 必须与 VectorService.VECTOR_DIM 保持一致
+  dimension: ${EMBEDDING_DIMENSION:384}
+
+# ============ Agent（Function Calling）============
+agent:
+  # 对话是否走 Agent 自主工具调用路径；关闭则回退旧的意图分支逻辑
+  chat-enabled: true
+  # 仍由旧流程处理的意图（有状态多轮流程，交给 Agent 会中断）
+  chat-legacy-intents:
+  # 单次 Agent 运行的最大工具调用轮次
+  max-rounds: 5
+  # LLM 调用失败的重试次数（不含首次）
+  llm-retry: 1
+  # 是否允许把写操作工具暴露给模型（如调整学习计划）
+  allow-write-tools: false
+  # 是否注册诊断用探针工具
+  diagnostic-tools-enabled: true
+
+# ============ AI 模型与安全 ============
+ai:
+  safety:
+    # 是否启用输入检测与输出净化
+    enabled: true
+    # 命中违规内容时是否直接拒答（false 则仅记录并放行）
+    block-on-violation: true
+
+  deepseek:
+    url: https://api.deepseek.com
+    model: deepseek-v4-flash
+    api-key: ${DEEPSEEK_API_KEY:}
+    timeout: 30s
+    # 开启模型内部思考，前端只接收最终答案，不展示思维链
+    thinking-enabled: true
+
+  # 视觉模型（图片 OCR），DeepSeek 不支持图片，改用智谱 GLM-4.6V
+  vision:
+    url: ${GLM_API_URL:https://open.bigmodel.cn/api/paas/v4}
+    model: ${GLM_VISION_MODEL:glm-4.6v-flash}
+    api-key: ${ZHIPU_API_KEY:}
+
+# ============ 持久层 ============
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: assign_id
+  mapper-locations: classpath*:mapper/**/*.xml
+
+logging:
+  level:
+    demo16.backend: debug
+    com.baomidou.mybatisplus: debug
+
+jwt:
+  # 生产环境务必修改此密钥（HS256 要求 >= 32 字节）
+  secret: ${JWT_SECRET:}
+  # token 有效期（毫秒），默认 7 天
+  expiration: 604800000
+

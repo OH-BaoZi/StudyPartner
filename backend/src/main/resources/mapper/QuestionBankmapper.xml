@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="demo16.backend.mapper.QuestionBankMapper">
+
+    <select id="selectByRatio" resultType="demo16.backend.entity.QuestionBank">
+        (
+        select *
+         from question_bank
+         where tags LIKE CONCAT('%', #{examType}, '%')
+           AND difficulty in (1, 2)
+           AND is_published = 1
+         order by RAND()
+         LIMIT #{easyCount}
+        )
+        union all
+        (
+        select * from question_bank
+        where tags LIKE CONCAT('%', #{examType}, '%')
+          AND difficulty = 3
+          AND is_published = 1
+        order by RAND()
+        LIMIT #{mediumCount}
+        )
+        UNION all
+        (
+            select * from question_bank
+            where tags LIKE CONCAT('%', #{examType}, '%')
+              AND difficulty in (4,5)
+              AND is_published = 1
+            order by RAND()
+            LIMIT #{hardCount}
+        )
+    </select>
+
+    <select id="selectCorrect" resultType="demo16.backend.entity.QuestionBank">
+        select * from question_bank
+        where id = #{questionId}
+    </select>
+
+    <select id="selectAll" resultType="demo16.backend.entity.QuestionBank">
+        select * from question_bank
+        where knowledge_point is not null and knowledge_point != ''
+    </select>
+
+    <update id="updateKnowledgeGraphId">
+        update question_bank
+        set knowledge_graph_id = #{kgId}
+        where id = #{id}
+    </update>
+
+</mapper>

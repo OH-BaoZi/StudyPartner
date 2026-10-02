@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="demo16.backend.mapper.WordMapper">
+
+    <select id="selectRandomByCategory" resultType="demo16.backend.entity.Word">
+        SELECT * FROM word
+        WHERE category = #{category}
+        ORDER BY RAND()
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectById" resultType="demo16.backend.entity.Word">
+        SELECT * FROM word WHERE id = #{id}
+    </select>
+
+    <select id="selectByWord" resultType="demo16.backend.entity.Word">
+        SELECT * FROM word WHERE word = #{word} LIMIT 1
+    </select>
+</mapper>

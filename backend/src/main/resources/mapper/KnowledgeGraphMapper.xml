@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="demo16.backend.mapper.KnowledgeGraphMapper">
+    <insert id="insert" parameterType="demo16.backend.entity.KnowledgeGraph">
+        INSERT INTO knowledge_graph(
+            knowledge_id, knowledge_name, knowledge_type, parent_id,
+            prerequisites, successors, related, description,
+            difficulty, estimated_hours, recommended_order, created_at, updated_at
+        )VALUES(
+            #{knowledgeId}, #{knowledgeName}, #{knowledgeType}, #{parentId},
+            #{prerequisites}, #{successors}, #{related}, #{description},
+            #{difficulty}, #{estimatedHours}, #{recommendedOrder}, NOW(), NOW()
+        )
+    </insert>
+
+    <insert id="batchInsert">
+        INSERT INTO knowledge_graph (
+        knowledge_id, knowledge_name, knowledge_type, parent_id,
+        prerequisites, successors, related, description,
+        difficulty, estimated_hours, recommended_order, created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.knowledgeId}, #{item.knowledgeName}, #{item.knowledgeType}, #{item.parentId},
+            #{item.prerequisites}, #{item.successors}, #{item.related}, #{item.description},
+            #{item.difficulty}, #{item.estimatedHours}, #{item.recommendedOrder}, NOW(), NOW())
+        </foreach>
+    </insert>
+
+    <select id="selectByKnowledgeId" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph WHERE knowledge_id = #{knowledgeId}
+    </select>
+
+    <select id="selectByType" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph
+        WHERE knowledge_type = #{knowledgeType}
+        ORDER BY recommended_order ASC, difficulty ASC
+    </select>
+
+    <select id="selectByParentId" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph
+        WHERE parent_id = #{parentId}
+        ORDER BY recommended_order ASC
+    </select>
+
+    <select id="selectAll" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph
+        ORDER BY knowledge_type, recommended_order ASC
+    </select>
+
+    <select id="selectByDifficultyRange" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph
+        WHERE difficulty BETWEEN #{min} AND #{max}
+        ORDER BY difficulty ASC
+    </select>
+
+    <update id="update" parameterType="demo16.backend.entity.KnowledgeGraph">
+        UPDATE knowledge_graph SET
+                                   knowledge_name = #{knowledgeName},
+                                   knowledge_type = #{knowledgeType},
+                                   parent_id = #{parentId},
+                                   prerequisites = #{prerequisites},
+                                   successors = #{successors},
+                                   related = #{related},
+                                   description = #{description},
+                                   difficulty = #{difficulty},
+                                   estimated_hours = #{estimatedHours},
+                                   recommended_order = #{recommendedOrder},
+                                   updated_at = NOW()
+        WHERE knowledge_id = #{knowledgeId}
+    </update>
+
+    <delete id="deleteByKnowledgeId">
+        DELETE FROM knowledge_graph WHERE knowledge_id = #{knowledgeId}
+    </delete>
+
+    <select id="searchByKeyword" resultType="demo16.backend.entity.KnowledgeGraph">
+        SELECT * FROM knowledge_graph
+        WHERE knowledge_name LIKE CONCAT('%', #{keyword}, '%')
+           OR description LIKE CONCAT('%', #{keyword}, '%')
+           OR knowledge_id LIKE CONCAT('%', #{keyword}, '%')
+        ORDER BY difficulty ASC
+        LIMIT 50
+    </select>
+
+    <select id="countByType" resultType="java.util.Map">
+        SELECT knowledge_type AS type, COUNT(*) AS count
+        FROM knowledge_graph
+        GROUP BY knowledge_type
+    </select>
+
+</mapper>

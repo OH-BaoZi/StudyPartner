@@ -1,0 +1,178 @@
+package demo16.backend.ai.client;
+
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONObject;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+@Slf4j
+@Component
+public class DeepSeekAiModelClient implements AiModelClient {
+
+    private final WebClient webClient;
+
+    @Value("${ai.deepseek.model:deepseek-v4-flash}")
+    private String model;
+
+    @Value("${ai.deepseek.tool-timeout-seconds:60}")
+    private long timeoutSeconds;
+
+    @Value("${ai.deepseek.thinking-enabled:true}")
+    private boolean thinkingEnabled;
+
+    public DeepSeekAiModelClient(@Qualifier("aiWebClient") WebClient webClient) {
+        this.webClient = webClient;
+    }
+
+    @Override
+    public AiModelResponse chat(List<Map<String, Object>> messages,
+                                List<Map<String, Object>> tools,
+                                String toolChoice) {
+        Map<String, Object> body = baseBody(messages);
+        if (tools != null && !tools.isEmpty()) {
+            body.put("tools", tools);
+            body.put("tool_choice", toolChoice == null ? "auto" : toolChoice);
+        }
+        try {
+            String raw = webClient.post().uri("/v1/chat/completions")
+                    .bodyValue(body).retrieve().bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(timeoutSeconds)).block();
+            return parseResponse(raw);
+        } catch (Exception e) {
+            log.error("统一模型客户端调用失败：{}", e.getMessage(), e);
+            return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());
+        }
+    }    @Override
+    public AiModelResponse chat(List<Map<String, Object>> messages,
+                                List<Map<String, Object>> tools,
+                                String toolChoice,
+                                double temperature,
+                                boolean jsonMode) {
+        Map<String, Object> body = baseBody(messages);
+        body.put("temperature", temperature);
+        if (jsonMode) body.put("response_format", Map.of("type", "json_object"));
+        if (tools != null && !tools.isEmpty()) {
+            body.put("tools", tools);
+            body.put("tool_choice", toolChoice == null ? "auto" : toolChoice);
+        }
+        try {
+            String raw = webClient.post().uri("/v1/chat/completions")
+                    .bodyValue(body).retrieve().bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(timeoutSeconds)).block();
+            return parseResponse(raw);
+        } catch (Exception e) {
+            log.error("统一模型客户端结构化调用失败：{}", e.getMessage(), e);
+            return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());
+        }
+    }
+    @Override
+    public AiModelResponse chatStreaming(List<Map<String, Object>> messages,
+                                         Consumer<String> tokenConsumer) {
+        Map<String, Object> body = baseBody(messages);
+        body.put("stream", true);
+        StringBuilder content = new StringBuilder();
+        StringBuilder buffer = new StringBuilder();
+        try {
+            webClient.post().uri("/v1/chat/completions").bodyValue(body)
+                    .retrieve().bodyToFlux(String.class)
+                    .timeout(Duration.ofSeconds(timeoutSeconds))
+                    .doOnNext(chunk -> consumeChunk(chunk, buffer, content, tokenConsumer))
+                    .blockLast();
+            Map<String, Object> message = new LinkedHashMap<>();
+            message.put("role", "assistant");
+            message.put("content", content.toString());
+            return new AiModelResponse(true, "stop", content.toString(), message,
+                    List.of(), false, null);
+        } catch (Exception e) {
+            log.error("统一模型客户端流式调用失败：{}", e.getMessage(), e);
+            return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());
+        }
+    }
+
+    private Map<String, Object> baseBody(List<Map<String, Object>> messages) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("model", model);
+        body.put("messages", messages);
+        body.put("temperature", 0.7);
+        body.put("thinking", Map.of("type", thinkingEnabled ? "enabled" : "disabled"));
+        return body;
+    }
+
+    private void consumeChunk(String chunk, StringBuilder buffer, StringBuilder content,
+                              Consumer<String> tokenConsumer) {
+        if (chunk == null || chunk.isEmpty()) return;
+        buffer.append(chunk);
+        String[] lines = buffer.toString().split("\\r?\\n");
+        boolean completeLine = buffer.toString().endsWith("\\n");
+        int limit = completeLine ? lines.length : lines.length - 1;
+        for (int i = 0; i < limit; i++) {
+            String line = lines[i].trim();
+            if (!line.startsWith("data:")) continue;
+            String data = line.substring(5).trim();
+            if (data.isEmpty() || "[DONE]".equals(data)) continue;
+            try {
+                JSONObject json = JSON.parseObject(data);
+                JSONObject choice = json.getJSONArray("choices") == null || json.getJSONArray("choices").isEmpty()
+                        ? null : json.getJSONArray("choices").getJSONObject(0);
+                JSONObject delta = choice == null ? null : choice.getJSONObject("delta");
+                String token = delta == null ? null : delta.getString("content");
+                if (token != null && !token.isEmpty()) {
+                    content.append(token);
+                    if (tokenConsumer != null) tokenConsumer.accept(token);
+                }
+            } catch (Exception ignored) {
+                log.debug("忽略无法解析的模型流片段");
+            }
+        }
+        if (completeLine) buffer.setLength(0);
+        else if (limit > 0) {
+            String tail = lines[lines.length - 1];
+            buffer.setLength(0);
+            buffer.append(tail);
+        }
+    }
+
+    private AiModelResponse parseResponse(String raw) {
+        if (raw == null || raw.isBlank()) return AiModelResponse.failure("AI 返回为空");
+        try {
+            JSONObject json = JSON.parseObject(raw);
+            if (json.containsKey("error")) {
+                JSONObject error = json.getJSONObject("error");
+                return AiModelResponse.failure(error == null ? "AI 返回错误" : error.getString("message"));
+            }
+            if (json.getJSONArray("choices") == null || json.getJSONArray("choices").isEmpty()) {
+                return AiModelResponse.failure("AI 返回内容为空");
+            }
+            JSONObject choice = json.getJSONArray("choices").getJSONObject(0);
+            JSONObject message = choice.getJSONObject("message");
+            if (message == null) return AiModelResponse.failure("AI 返回缺少 message 字段");
+            List<AiToolCall> calls = new ArrayList<>();
+            Object rawCalls = message.get("tool_calls");
+            if (rawCalls != null) {
+                for (Object item : JSON.parseArray(JSON.toJSONString(rawCalls))) {
+                    JSONObject call = JSON.parseObject(JSON.toJSONString(item));
+                    JSONObject function = call.getJSONObject("function");
+                    calls.add(new AiToolCall(call.getString("id"),
+                            function == null ? null : function.getString("name"),
+                            function == null ? null : function.getString("arguments")));
+                }
+            }
+            String finishReason = choice.getString("finish_reason");
+            return new AiModelResponse(true, finishReason, message.getString("content"),
+                    new LinkedHashMap<>(message), calls,
+                    "tool_calls".equals(finishReason) && !calls.isEmpty(), null);
+        } catch (Exception e) {
+            return AiModelResponse.failure("AI 响应格式无法解析");
+        }
+    }
+}

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="demo16.backend.mapper.StudentMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="demo16.backend.entity.Student">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="nickname" property="nickname"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="status" property="status"/>
+        <result column="last_login_at" property="lastLoginAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, username, password, nickname, avatar_url, email, phone, status,
+        last_login_at, created_at, updated_at
+    </sql>
+
+    <!-- 插入学生 -->
+    <insert id="insert" parameterType="demo16.backend.entity.Student">
+        INSERT INTO student (
+            id, username, password, nickname, avatar_url, email, phone, status, created_at
+        ) VALUES (
+            #{id}, #{username}, #{password}, #{nickname}, #{avatarUrl}, #{email}, #{phone}, #{status}, #{createdAt}
+        )
+    </insert>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM student
+        WHERE id = #{id}
+    </select>
+
+    <!-- 根据用户名查询 -->
+    <select id="selectByUsername" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM student
+        WHERE username = #{username}
+    </select>
+
+    <!-- 根据手机号查询 -->
+    <select id="selectByPhone" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM student
+        WHERE phone = #{phone}
+    </select>
+
+    <!-- 根据邮箱查询 -->
+    <select id="selectByEmail" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM student
+        WHERE email = #{email}
+    </select>
+
+    <!-- 查询所有学生 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM student
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 更新学生信息 -->
+    <update id="update" parameterType="demo16.backend.entity.Student">
+        UPDATE student
+        <set>
+            <if test="nickname != null">nickname = #{nickname},</if>
+            <if test="avatarUrl != null">avatar_url = #{avatarUrl},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新最后登录时间 -->
+    <update id="updateLastLoginTime">
+        UPDATE student
+        SET last_login_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除学生 -->
+    <delete id="deleteById">
+        DELETE FROM student
+        WHERE id = #{id}
+    </delete>
+
+    <!-- 检查用户名是否存在 -->
+    <select id="existsByUsername" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM student
+        WHERE username = #{username}
+    </select>
+
+    <!-- 检查手机号是否存在 -->
+    <select id="existsByPhone" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM student
+        WHERE phone = #{phone}
+    </select>
+
+    <!-- 检查邮箱是否存在 -->
+    <select id="existsByEmail" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM student
+        WHERE email = #{email}
+    </select>
+
+</mapper>

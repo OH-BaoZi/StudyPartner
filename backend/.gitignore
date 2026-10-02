@@ -1,0 +1,50 @@
+# ===== 构建产物 =====
+target/
+*.class
+*.jar
+*.war
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# ===== 日志 =====
+*.log
+logs/
+
+# ===== 本地环境与敏感信息 =====
+# 注意：application.yml 当前被跟踪，内含 MySQL 密码。
+# 建议改为 application.yml.example，真实配置用 application-local.yml 并加入本文件。
+application-local.yml
+application-local.yaml
+*.local.yml
+
+# ===== 上传文件 / 运行数据 =====
+uploads/
+volumes/
+.uploads/
+
+# ===== 系统 =====
+.DS_Store
+Thumbs.db
+
+# ===== Maven =====
+.mvn/wrapper/maven-wrapper.jar
+
+# ===== 前端构建产物（由 frontend/demo1 构建后拷贝而来，不入库）=====
+# 首次部署请执行：cd frontend/demo1 && npm install && npm run build
+# 然后将其 dist 内容拷贝到 src/main/resources/static/
+src/main/resources/static/assets/
+src/main/resources/static/index.html
+src/main/resources/static/favicon.ico
+
+# ===== 听力音频素材（111MB，超出仓库合理体积，且为真题版权素材）=====
+# 本项目本地演示已包含完整 28 套音频；仓库不提供该数据集。
+# 自行准备时，将 mp3 按 static/audio/cet4/<年份套次>_听力.mp3 命名放入本目录即可。
+src/main/resources/static/audio/

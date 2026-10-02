@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudentDiagnosisHistoryMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into student_diagnosis_history
+            (student_id, source, exam_type, target_score,
+             vocabulary_score, grammar_score, reading_score, listening_score, writing_score, speaking_score,
+             weaknesses, strengths, diagnosed_at)
+        values (#{studentId}, #{source}, #{examType}, #{targetScore},
+                #{vocabularyScore}, #{grammarScore}, #{readingScore}, #{listeningScore}, #{writingScore}, #{speakingScore},
+                #{weaknesses}, #{strengths}, #{diagnosedAt})
+    </insert>
+
+    <select id="selectByStudent" resultType="demo16.backend.entity.StudentDiagnosisHistory">
+        select * from student_diagnosis_history
+        where student_id = #{studentId}
+        order by diagnosed_at desc
+        limit #{limit}
+    </select>
+
+</mapper>

@@ -1,0 +1,863 @@
+package demo16.backend.service.impl;
+
+import com.alibaba.fastjson2.JSON;
+import demo16.backend.agent.AgentContext;
+import demo16.backend.agent.AgentOrchestrator;
+import demo16.backend.dto.*;
+import demo16.backend.entity.ChatHistory;
+import demo16.backend.entity.KnowledgeGraph;
+import demo16.backend.entity.ProfileUpdate;
+import demo16.backend.entity.StudentKnowledgeMastery;
+import demo16.backend.entity.StudentProfile;
+import demo16.backend.mapper.ChatHistoryMapper;
+import demo16.backend.mapper.StudentProfileMapper;
+import demo16.backend.service.*;
+import demo16.backend.service.AI.AIService;
+import demo16.backend.service.RAG.RAGService;
+import demo16.backend.service.cache.ProfileCacheService;
+import demo16.backend.security.CurrentUser;
+import demo16.backend.service.chat.ChatHistoryService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+public class ChatServiceImpl implements ChatService {
+
+    @Autowired
+    private KnowledgeMasteryService knowledgeMasteryService;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
+
+    @Autowired
+    private AIService aIService;
+
+    @Autowired
+    private RAGService ragService;
+
+    @Autowired
+    private DiagnosisService diagnosisService;
+
+    @Autowired
+    private DiagnosisFlowService diagnosisFlowService;
+
+    @Autowired
+    private ChatHistoryMapper chatHistoryMapper;
+
+    @Autowired
+    private ChatHistoryService chatHistoryService;
+
+    @Autowired
+    private StudentProfileMapper studentProfileMapper;
+
+    @Autowired
+    private AgentOrchestrator agentOrchestrator;
+
+    @Autowired
+    private ProfileCacheService profileCacheService;
+
+    @Autowired
+    private CurrentUser currentUser;
+
+    @Autowired
+    private demo16.backend.ai.context.PromptContextService promptContextService;
+
+    /**
+     * 是否启用 Agent（Function Calling）路径处理对话。
+     *
+     * <p>关闭时回退到原有的「意图识别 + 固定分支」逻辑，保证可随时降级。
+     */
+    @Value("${agent.chat-enabled:true}")
+    private boolean agentChatEnabled;
+
+    /**
+     * 仍由旧流程处理的意图（逗号分隔）。
+     *
+     * <p>{@code diagnose} 必须留在旧流程：引导式诊断是**有状态的多轮会话**
+     * （由 DiagnosisFlowService 维护出题进度），交给无状态的 Agent 会导致流程中断。
+     */
+    @Value("${agent.chat-legacy-intents:}")
+    private String agentLegacyIntents;
+
+    @Override
+    public ChatResponseDTO handleMessage(ChatRequestDTO dto) {
+        if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
+            dto.setSessionId(UUID.randomUUID().toString());
+        }
+
+        // 普通聊天统一交给 Agent 自主判断，避免“先意图识别、再固定分支”截断工具链。
+        // 诊断页仍通过 /api/chat/upload 或 DiagnosisController 的状态接口处理有状态诊断。
+        String intent = "agent";
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
+
+        ChatResponseDTO agentResponse = tryAgentPath(dto, null);
+        if (agentResponse != null) {
+            saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant",
+                    agentResponse.getContent(), intent);
+            updateProfileAfterInteraction(dto.getStudentId());
+            return agentResponse;
+        }
+
+        // 用户是否明确要求直接给答案（跳过引导式，转自由问答）
+        boolean directAnswer = requestsDirectAnswer(dto.getContent());
+
+        ChatResponseDTO response;
+        switch (intent) {
+            case "diagnose":
+                response = handleDiagnosisIntent(dto);
+                break;
+            case "quiz":
+                response = handleQuizIntent(dto);
+                break;
+            case "question":
+                response = directAnswer ? handleChatIntent(dto) : handleQuestionIntent(dto);
+                break;
+            case "tutor":
+                response = directAnswer ? handleChatIntent(dto) : handleTutorIntent(dto);
+                break;
+            case "plan":
+                response = handlePlanIntent(dto);
+                break;
+            case "feedback":
+                response = handleFeedbackIntent(dto);
+                break;
+            default:
+                response = directAnswer ? handleChatIntent(dto) : handleGuidedAnswer(dto);
+        }
+
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
+
+        updateProfileAfterInteraction(dto.getStudentId());
+
+        return response;
+    }
+
+    private ChatResponseDTO handleDiagnosisIntent(ChatRequestDTO dto) {
+        log.info("进入引导式诊断流程, studentId={}, sessionId={}",
+                 dto.getStudentId(), dto.getSessionId());
+        return diagnosisFlowService.processDiagnosisStep(dto);
+    }
+
+    private ChatResponseDTO handleQuizIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("学生想进行小测练习。");
+        prompt.append("\n历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        prompt.append("\n请引导学生选择考试类型（CET4/CET6/IELTS/TOEFL）。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content", "好的，请问您想做哪种类型的题目？CET4、CET6、IELTS 还是 TOEFL？");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    private ChatResponseDTO handleQuestionIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是一名经验丰富的英语教师，擅长苏格拉底式教学法。学生提出了一个学习问题，请你不要直接给出答案，而是通过提问和引导，帮助学生自己推导出正确答案。\n\n");
+        prompt.append("【脚手架式辅导原则】\n");
+        prompt.append("1. 先确认学生当前的理解程度，问一个简单的问题切入\n");
+        prompt.append("2. 逐步给提示，引导学生自己发现关键点，每次只给一个提示\n");
+        prompt.append("3. 如果学生仍然困惑，给出更具体的类比或例子\n");
+        prompt.append("4. 只有当学生明确表示理解后，才给出总结性解答\n");
+        prompt.append("5. 全程使用鼓励性语言，保持耐心\n\n");
+        prompt.append("学生问题：").append(dto.getContent()).append("\n\n");
+        prompt.append("历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        if (!knowledge.isEmpty()) {
+            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
+        }
+        prompt.append("\n请以引导式提问的方式回复学生，不要直接给出答案。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content",
+                "这是一个很好的问题！在回答之前，我想先问问你：对这个问题你目前的理解是什么？有没有什么思路？");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    /**
+     * 脚手架式辅导意图：学生遇到困难需要引导式教学，而非直接给答案。
+     * 采用苏格拉底教学法：提问 → 引导 → 提示 → 类比 → 总结。
+     */
+    private ChatResponseDTO handleTutorIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+
+        StringBuilder prompt = new StringBuilder();
+
+        //拿到当前学生的学情画像，在发问时对其进行精准提问
+        StudentProfile profile = studentProfileMapper.selectStudentProfileById(dto.getStudentId());
+        if (profile != null) {
+            prompt.append("\n当前学情画像：\n");
+            prompt.append(String.format("词汇：%d, 语法：%d, 阅读：%d, 听力：%d, 写作：%d, 口语：%d\n",
+                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
+                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore()));
+            prompt.append("薄弱项：").append(profile.getWeaknesses()).append("\n");
+            prompt.append("优势项：").append(profile.getStrengths()).append("\n");
+        }
+
+        prompt.append("你是一名经验丰富的英语辅导教师，采用苏格拉底式教学法。学生遇到了学习困难，请你通过逐步引导帮助学生自己解决问题。\n\n");
+        prompt.append("【苏格拉底教学法四步走】\n");
+        prompt.append("第一步「确认理解」：先问学生目前对这个问题的理解程度，了解卡在哪里\n");
+        prompt.append("第二步「拆解问题」：把复杂问题拆成小步骤，每次只引导一个步骤\n");
+        prompt.append("第三步「提示引导」：给出类比、例子或排除法，让学生自己发现规律\n");
+        prompt.append("第四步「验证总结」：学生答对后，用一句话总结原理，并鼓励学生\n\n");
+        prompt.append("【核心原则】\n");
+        prompt.append("- 永远不要直接给答案，哪怕学生说\"我不会\"\n");
+        prompt.append("- 用\"你觉得呢？\"\"试试看？\"\"再想想？\"鼓励学生自己思考\n");
+        prompt.append("- 如果学生连续3次尝试仍不对，给出最关键的提示，但依然不直接给答案\n");
+        prompt.append("- 使用鼓励性语言：\"很好！\"\"接近了！\"\"思路是对的！\"\n\n");
+        prompt.append("学生遇到的困难：").append(dto.getContent()).append("\n\n");
+        prompt.append("历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        if (!knowledge.isEmpty()) {
+            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
+        }
+        prompt.append("\n请按照苏格拉底教学法，以引导式提问开始辅导学生。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content",
+                "没关系，我们一起来分析。先告诉我，你对这道题目前的理解是什么？哪一步让你觉得困难？");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    private ChatResponseDTO handlePlanIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("学生想制定学习计划。");
+        prompt.append("\n历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        prompt.append("\n请根据学生的学情画像，制定个性化学习计划。");
+
+        //注入当前学情画像
+        StudentProfile profile = studentProfileMapper.selectStudentProfileById(dto.getStudentId());
+        if (profile != null) {
+            prompt.append("\n当前学情画像：\n");
+            prompt.append(String.format("词汇：%d, 语法：%d, 阅读：%d, 听力：%d, 写作：%d, 口语：%d\n",
+                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
+                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore()));
+            prompt.append("薄弱项：").append(profile.getWeaknesses()).append("\n");
+            prompt.append("优势项：").append(profile.getStrengths()).append("\n");
+        }
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content", "根据您的学情分析，我为您制定了以下学习计划...");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    private ChatResponseDTO handleFeedbackIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("学生反馈学习情况。");
+        prompt.append("\n学生反馈：").append(dto.getContent()).append("\n");
+        prompt.append("\n历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        prompt.append("\n请对学生的反馈给予鼓励和指导。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content", "很好！继续保持，您的学习进度很棒！");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    private ChatResponseDTO handleChatIntent(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是一个友好的英语学习助手。");
+        // 记忆注入：让 AI 知道这个学生哪里弱、哪里强
+        appendStudentMemory(prompt, dto.getStudentId());
+        prompt.append("\n学生消息：").append(dto.getContent()).append("\n");
+        prompt.append("\n历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        if (!knowledge.isEmpty()) {
+            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
+        }
+        prompt.append("\n请自然地回复学生。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content", "您好！有什么我可以帮助您的吗？");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    // 引导式回复：chat 意图默认也引导式，不直接给答案
+    private ChatResponseDTO handleGuidedAnswer(ChatRequestDTO dto) {
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是一名经验丰富的英语教师，擅长苏格拉底式教学法。请你通过提问和引导帮助学生，不要直接给出答案。\n\n");
+        prompt.append("【引导式回复原则】\n");
+        prompt.append("1. 不要直接给出答案，通过提问引导学生自己思考\n");
+        prompt.append("2. 先确认学生当前的理解程度\n");
+        prompt.append("3. 每一步只给一个提示，逐步引导\n");
+        prompt.append("4. 使用鼓励性语言，保持耐心\n\n");
+        // 记忆注入：引导式答疑同样要知道学生的薄弱项，才能问对地方
+        appendStudentMemory(prompt, dto.getStudentId());
+        prompt.append("用户消息：").append(dto.getContent()).append("\n\n");
+        prompt.append("历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        if (!knowledge.isEmpty()) {
+            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
+        }
+        prompt.append("\n请以引导式提问的方式回复用户，不要直接给出答案。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content",
+                "好的，在回答之前，我想先了解一下你自己的想法。你目前对这个问题是怎么理解的？");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    // 判断用户是否明确要求直接给答案（跳过引导式转自由问答）
+    private boolean requestsDirectAnswer(String content) {
+        if (content == null) return false;
+        return content.contains("直接给答案") || content.contains("直接给结果")
+                || content.contains("直接说答案") || content.contains("直接回答")
+                || content.contains("直接告诉我") || content.contains("直接讲")
+                || content.contains("直接解释") || content.contains("不要引导")
+                || content.contains("不用引导") || content.contains("别再引导")
+                || content.contains("别引导") || content.contains("别绕")
+                || content.contains("别卖关子");
+    }
+
+    @Override
+    public ChatResponseDTO handleFileDiagnosis(UploadDiagnoseDTO dto) {
+        if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
+            dto.setSessionId(UUID.randomUUID().toString());
+        }
+
+        log.info("开始处理文件诊断，学生ID: {}", dto.getStudentId());
+
+        DiagnosisRequestDTO diagnosisDTO = new DiagnosisRequestDTO();
+        diagnosisDTO.setStudentId(dto.getStudentId());
+        diagnosisDTO.setFile(dto.getFile());
+        diagnosisDTO.setDescription(dto.getDescription());
+
+        StudentProfile profile = diagnosisService.diagnoseByFile(diagnosisDTO);
+
+        String replyContent;
+        ProfileUpdate profileUpdate = null;
+        if (profile != null) {
+            replyContent = String.format(
+                    "诊断完成！您的英语水平分析如下：\n" +
+                            "- 词汇：%d分\n- 语法：%d分\n- 阅读：%d分\n- 听力：%d分\n- 写作：%d分\n- 口语：%d分\n\n" +
+                            "薄弱项：%s\n优势项：%s\n\n建议：%s",
+                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
+                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore(),
+                    profile.getWeaknesses(), profile.getStrengths(),
+                    "建议针对性加强薄弱项训练。"
+            );
+
+            profileUpdate = new ProfileUpdate(
+                    true,
+                    parseJsonList(profile.getWeaknesses()),
+                    parseJsonList(profile.getStrengths())
+            );
+        } else {
+            replyContent = "诊断失败，请检查上传内容是否有效。";
+        }
+
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user",
+                "[上传文件]" + (dto.getDescription() != null ? dto.getDescription() : ""), "diagnose");
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", replyContent, "diagnose");
+
+        return buildResponse(dto.getSessionId(), replyContent, profileUpdate);
+    }
+
+    @Override
+    public ChatResponseDTO handleFileUpload(UploadDiagnoseDTO dto) {
+        if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
+            dto.setSessionId(UUID.randomUUID().toString());
+        }
+
+        log.info("聊天文件上传，学生ID: {}, 文件名: {}", dto.getStudentId(),
+                dto.getFile() != null ? dto.getFile().getOriginalFilename() : "无");
+
+        // 保存用户消息（含文件信息）
+        String userMsg = "[上传文件 " + (dto.getFile() != null ? dto.getFile().getOriginalFilename() : "") + "]"
+                + (dto.getDescription() != null && !dto.getDescription().isEmpty() ? " " + dto.getDescription() : "");
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", userMsg, "chat");
+
+        // 获取上下文
+        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getDescription() != null ? dto.getDescription() : "");
+
+        // 构建聊天 prompt（不做诊断，只做普通聊天）
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("你是一个友好的英语学习助手。");
+
+        // 提取文件内容（图片用 GLM-4.6V-Flash 识别文字）
+        String fileContent = "";
+        if (dto.getFile() != null && !dto.getFile().isEmpty()) {
+            try {
+                fileContent = aIService.extractFileContent(dto.getFile());
+            } catch (Exception e) {
+                log.warn("提取文件内容失败: {}", e.getMessage());
+            }
+            prompt.append("用户上传了文件（").append(dto.getFile().getOriginalFilename()).append("）");
+            if (!fileContent.isBlank()) {
+                prompt.append("，文件内容如下：\n").append(fileContent);
+            }
+            prompt.append("\n");
+        }
+        if (dto.getDescription() != null && !dto.getDescription().isEmpty()) {
+            prompt.append("用户说：").append(dto.getDescription());
+        }
+        prompt.append("\n\n历史对话：\n");
+        for (ChatHistory h : context) {
+            prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
+        }
+        if (!knowledge.isEmpty()) {
+            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
+        }
+        prompt.append("\n请根据文件内容和用户的问题，自然地回复。");
+
+        Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
+        String replyContent = (String) aiResponse.getOrDefault("content",
+                "已收到您的文件，请告诉我具体想了解什么内容？");
+
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", replyContent, "chat");
+
+        return buildResponse(dto.getSessionId(), replyContent, null);
+    }
+
+    @Override
+    public ChatResponseDTO handleQuizSubmit(QuizSubmitDTO dto) {
+        if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
+            dto.setSessionId(UUID.randomUUID().toString());
+        }
+
+        log.info("开始处理小测提交，学生ID: {}", dto.getStudentId());
+
+        SubmitTestDTO submitDTO = new SubmitTestDTO();
+        submitDTO.setStudentId(dto.getStudentId());
+        submitDTO.setAnswers(dto.getAnswers());
+
+        StudentProfile profile = diagnosisService.getExamResult(submitDTO);
+
+        String replyContent;
+        ProfileUpdate profileUpdate = null;
+        if (profile != null) {
+            replyContent = String.format(
+                    "小测分析完成！您的表现如下：\n" +
+                            "- 词汇：%d分\n- 语法：%d分\n- 阅读：%d分\n- 听力：%d分\n- 写作：%d分\n- 口语：%d分\n\n" +
+                            "薄弱项：%s\n优势项：%s\n\n建议针对性加强训练。",
+                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
+                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore(),
+                    profile.getWeaknesses(), profile.getStrengths()
+            );
+
+            profileUpdate = new ProfileUpdate(
+                    true,
+                    parseJsonList(profile.getWeaknesses()),
+                    parseJsonList(profile.getStrengths())
+            );
+        } else {
+            replyContent = "小测分析失败，请稍后重试。";
+        }
+
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", "[提交小测]", "quiz");
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", replyContent, "quiz");
+
+        return buildResponse(dto.getSessionId(), replyContent, profileUpdate);
+    }
+
+    @Override
+    public List<ChatHistory> getHistroy(String sessionId) {
+        if (sessionId == null || sessionId.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return chatHistoryService.getBySessionId(sessionId);
+    }
+
+    @Override
+    public List<SessionSummaryDTO> getSessionList(String studentId) {
+        if (studentId == null || studentId.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return chatHistoryService.getSessionList(studentId);
+    }
+
+    private Map<String, Object> detectIntent(String content) {
+        Map<String, Object> result = aIService.detectIntentByAI(content);
+        String intent = (String) result.get("intent");
+        double confidence = (Double) result.get("confidence");
+
+        if (confidence < 0.7) {
+            log.warn("意图识别置信度较低：{}，降级为 chat", confidence);
+            return Map.of("intent", "chat", "confidence", confidence);
+        }
+
+        return result;
+    }
+
+    private List<ChatHistory> getRecentContext(String sessionId, int limit) {
+        if (sessionId == null || sessionId.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return chatHistoryService.getBySessionId(sessionId);
+    }
+
+    private void saveMessage(String studentId, String sessionId, String role, String content, String intent) {
+        chatHistoryService.save(studentId, sessionId, role, content, intent);
+    }
+    private void updateProfileAfterInteraction(String studentId) {
+        log.info("更新学生画像交互记录，学生ID: {}", studentId);
+    }
+
+    private ChatResponseDTO buildResponse(String sessionId, String content, ProfileUpdate profileUpdate) {
+        ChatResponseDTO response = new ChatResponseDTO();
+        response.setSessionId(sessionId);
+        response.setContent(content);
+        response.setProfileUpdate(profileUpdate);
+        return response;
+    }
+
+    /**
+     * 尝试用 Agent（Function Calling）路径处理本次对话。
+     *
+     * @return 处理成功返回响应；不适用或失败返回 {@code null}，由调用方回退到旧流程
+     */
+    private ChatResponseDTO tryAgentPath(ChatRequestDTO dto, String intent) {
+        if (!agentChatEnabled) {
+            return null;
+        }
+        if (isLegacyIntent(intent)) {
+            log.debug("意图 {} 由旧流程处理（有状态多轮流程），跳过 Agent", intent);
+            return null;
+        }
+        try {
+            return handleByAgent(dto);
+        } catch (Exception e) {
+            // Agent 路径异常时降级到旧流程，保证对话始终可用
+            log.error("Agent 路径处理失败，降级到旧流程：{}", e.getMessage(), e);
+            return null;
+        }
+    }
+
+    /** 判断该意图是否必须留在旧流程（有状态的多轮流程） */
+    private boolean isLegacyIntent(String intent) {
+        if (intent == null || agentLegacyIntents == null || agentLegacyIntents.isBlank()) {
+            return false;
+        }
+        for (String legacy : agentLegacyIntents.split(",")) {
+            if (intent.equalsIgnoreCase(legacy.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener) {
+        if (dto.getSessionId() == null || dto.getSessionId().isBlank()) {
+            dto.setSessionId(UUID.randomUUID().toString());
+        }
+        String intent = "agent";
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
+        AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
+        context.setWriteAuthorized(currentUser.agentWriteConfirmed());
+        enrichAgentContext(context);
+        AgentOrchestrator.AgentResult result = agentOrchestrator.runStreaming(
+                dto.getContent(), context, historyWithoutCurrent(dto.getSessionId(), dto.getContent()), listener);
+        ChatResponseDTO response = new ChatResponseDTO();
+        response.setSessionId(dto.getSessionId());
+        response.setAgentUsed(true);
+        response.setAgentTrace(toTrace(result));
+        response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
+        response.setContent(result.isSuccess() && result.getContent() != null
+                ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
+        updateProfileAfterInteraction(dto.getStudentId());
+        return response;
+    }
+    /** 调用 AgentOrchestrator 并组装响应 */
+    private ChatResponseDTO handleByAgent(ChatRequestDTO dto) {
+        AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
+        context.setWriteAuthorized(currentUser.agentWriteConfirmed());
+        enrichAgentContext(context);
+        AgentOrchestrator.AgentResult result =
+                agentOrchestrator.run(dto.getContent(), context, historyWithoutCurrent(dto.getSessionId(), dto.getContent()));
+
+        ChatResponseDTO response = new ChatResponseDTO();
+        response.setSessionId(dto.getSessionId());
+        response.setAgentUsed(true);
+        response.setAgentTrace(toTrace(result));
+        response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
+
+        if (result.isSuccess() && result.getContent() != null) {
+            response.setContent(result.getContent());
+        } else {
+            // Agent 未能产出答复时给出友好兜底，而不是抛异常
+            response.setContent("抱歉，我暂时没能理解你的问题，可以换个说法再问我一次吗？");
+            log.warn("Agent 未产出有效答复：{}", result.getError());
+        }
+        return response;
+    }
+
+    /**
+     * 为所有 Agent 对话统一准备学情记忆，避免只有某几个工具调用时才拥有画像信息。
+     * 摘要由服务端从画像和掌握度表生成，模型不能通过参数伪造或越权替换。
+     */
+    private void enrichAgentContext(AgentContext context) {
+        if (context == null || context.getStudentId() == null || context.getStudentId().isBlank()) {
+            return;
+        }
+        try {
+            StudentProfile profile = profileCacheService.getProfileWithCache(context.getStudentId());
+            List<StudentKnowledgeMastery> masteryList = knowledgeMasteryService
+                    .getMasteryList(context.getStudentId());
+            Map<String, String> knowledgeNames = knowledgeGraphService.getAll().stream()
+                    .filter(item -> item.getKnowledgeId() != null && item.getKnowledgeName() != null)
+                    .collect(Collectors.toMap(KnowledgeGraph::getKnowledgeId,
+                            KnowledgeGraph::getKnowledgeName, (left, right) -> left,
+                            LinkedHashMap::new));
+
+            StringBuilder memory = new StringBuilder();
+            if (profile != null) {
+                memory.append("考试=").append(valueOrUnknown(profile.getExamType()))
+                        .append("，目标分数=").append(valueOrUnknown(profile.getTargetScore()))
+                        .append("，截止日期=").append(valueOrUnknown(profile.getDeadline())).append("\n");
+                memory.append("六维画像：词汇=").append(score(profile.getVocabularyScore()))
+                        .append("，语法=").append(score(profile.getGrammarScore()))
+                        .append("，阅读=").append(score(profile.getReadingScore()))
+                        .append("，听力=").append(score(profile.getListeningScore()))
+                        .append("，写作=").append(score(profile.getWritingScore()))
+                        .append("，口语=").append(score(profile.getSpeakingScore())).append("\n");
+                memory.append("薄弱项=").append(valueOrUnknown(profile.getWeaknesses()))
+                        .append("；优势项=").append(valueOrUnknown(profile.getStrengths())).append("\n");
+            } else {
+                memory.append("学生尚未完成学情诊断，暂时没有六维画像。\n");
+            }
+
+            List<StudentKnowledgeMastery> weakMastery = masteryList == null ? List.of() : masteryList.stream()
+                    .filter(item -> item.getMasteryLevel() != null)
+                    .sorted(Comparator.comparing(StudentKnowledgeMastery::getMasteryLevel))
+                    .limit(8)
+                    .collect(Collectors.toList());
+            if (!weakMastery.isEmpty()) {
+                memory.append("掌握度最低的知识点：");
+                for (int i = 0; i < weakMastery.size(); i++) {
+                    StudentKnowledgeMastery item = weakMastery.get(i);
+                    if (i > 0) memory.append("、");
+                    memory.append(knowledgeNames.getOrDefault(item.getKnowledgeId(), item.getKnowledgeId()))
+                            .append("=").append(item.getMasteryLevel()).append("%");
+                }
+                memory.append("\n");
+            } else {
+                memory.append("暂无细粒度知识点掌握度记录。\n");
+            }
+            context.setLearningMemory(memory.toString());
+        } catch (Exception e) {
+            log.warn("构建 Agent 学情记忆失败，继续使用工具查询：{}", e.getMessage());
+        }
+    }
+
+    private String score(Integer value) {
+        return value == null ? "暂无" : value + "/100";
+    }
+
+    private String valueOrUnknown(Object value) {
+        return value == null || value.toString().isBlank() ? "暂无" : value.toString();
+    }
+
+    private List<Map<String, Object>> historyWithoutCurrent(String sessionId, String currentContent) {
+        List<Map<String, Object>> history = buildAgentHistory(sessionId);
+        if (!history.isEmpty()) {
+            Map<String, Object> last = history.get(history.size() - 1);
+            if ("user".equals(last.get("role")) && Objects.equals(currentContent, last.get("content"))) {
+                history.remove(history.size() - 1);
+            }
+        }
+        return history;
+    }
+    /** 把历史对话转成 Agent 需要的消息格式（只取最近若干轮，控制 token） */
+    private List<Map<String, Object>> buildAgentHistory(String sessionId) {
+        List<Map<String, Object>> history = new ArrayList<>();
+        try {
+            List<ChatHistory> recent = getRecentContext(sessionId, 6);
+            for (ChatHistory h : recent) {
+                if (h == null || h.getContent() == null) {
+                    continue;
+                }
+                String role = "assistant".equals(h.getRole()) ? "assistant" : "user";
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("role", role);
+                m.put("content", h.getContent());
+                history.add(m);
+            }
+        } catch (Exception e) {
+            log.warn("构建 Agent 历史对话失败，按无历史处理：{}", e.getMessage());
+        }
+        return history;
+    }
+
+    /** 工具调用轨迹转为对外结构，并附带面向用户的可读描述 */
+    private List<ChatResponseDTO.ToolTraceItem> toTrace(AgentOrchestrator.AgentResult result) {
+        List<ChatResponseDTO.ToolTraceItem> items = new ArrayList<>();
+        if (result == null || result.getInvocations() == null) {
+            return items;
+        }
+        for (AgentContext.ToolInvocation inv : result.getInvocations()) {
+            items.add(new ChatResponseDTO.ToolTraceItem(
+                    inv.getTool(), inv.getCostMs(), inv.isSuccess(), toolLabel(inv.getTool())));
+        }
+        return items;
+    }
+
+    /**
+     * 工具名 → 用户可读描述。
+     * 前端据此展示「AI 正在查你的学情…」，让 Agent 的决策过程可见。
+     */
+    private String toolLabel(String tool) {
+        if (tool == null) {
+            return "处理中";
+        }
+        switch (tool) {
+            case "get_student_profile":
+                return "查询你的学情画像";
+            case "get_knowledge_mastery":
+                return "查询知识点掌握度";
+            case "search_materials":
+                return "检索学习资料";
+            case "get_today_tasks":
+                return "查询今日学习任务";
+            case "tutor_guide":
+                return "生成引导式讲解";
+            case "get_current_time":
+                return "获取当前时间";
+            default:
+                return "调用能力：" + tool;
+        }
+    }
+
+    /** 是否成功构建了学生记忆（用于前端提示「我记得你」） */
+    private boolean hasStudentMemory(String studentId) {
+        try {
+            return !buildStudentMemory(studentId).isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private ChatResponseDTO buildResponseWithFlow(String sessionId, String content, DiagnosisFlowDTO diagnosisFlow) {
+        ChatResponseDTO response = new ChatResponseDTO();
+        response.setSessionId(sessionId);
+        response.setContent(content);
+        response.setDiagnosisFlow(diagnosisFlow);
+        return response;
+    }
+
+    private List<String> parseJsonList(String json) {
+        if (json == null || json.isEmpty()) {
+            return Collections.emptyList();
+        }
+        try {
+            return JSON.parseArray(json, String.class);
+        } catch (Exception e) {
+            log.warn("解析JSON列表失败: {}", json);
+            return Collections.emptyList();
+        }
+    }
+    /**
+     * 构建学生长期记忆块，注入到对话 prompt 中。
+     *
+     * <p>这是「AI 记得你」的实现基础：把六维画像、薄弱项、优势项与知识图谱掌握度
+     * 汇总成一段文本，让模型在对话时知道「这个学生哪里弱、哪里强」。
+     *
+     * @param studentId 学生ID（由服务端会话提供，不接受客户端传入）
+     * @return 记忆块文本；无画像时返回空串，由调用方决定是否写入 prompt
+     */
+    private String buildStudentMemory(String studentId) {
+        return promptContextService.buildSummary(studentId);
+    }
+
+    /** 分数为 null 时按 0 处理，避免 String.format 输出 null */
+    private int safeScore(Integer score) {
+        return score == null ? 0 : score;
+    }
+
+    /** 把任意 Number/字符串安全转成 double，转不了就用默认值（防 ClassCastException） */
+    private double toDouble(Object value, double defaultValue) {
+        if (value instanceof Number) {
+            return ((Number) value).doubleValue();
+        }
+        if (value instanceof String) {
+            try {
+                return Double.parseDouble((String) value);
+            } catch (NumberFormatException ignored) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
+    }
+
+    /** 把记忆块追加到 prompt；无记忆时不写任何内容，避免污染 prompt */
+    private void appendStudentMemory(StringBuilder prompt, String studentId) {
+        try {
+            String memory = buildStudentMemory(studentId);
+            if (memory != null && !memory.isEmpty()) {
+                prompt.append("\n").append(memory).append("\n");
+                log.debug("已注入学生记忆块，studentId={}，长度={}", studentId, memory.length());
+            }
+        } catch (Exception e) {
+            // 记忆构建失败不能影响主对话流程
+            log.warn("注入学生记忆块失败，studentId={}：{}", studentId, e.getMessage());
+        }
+    }
+
+    private void appendIfPresent(StringBuilder sb, String label, String value) {
+        if (value != null && !value.isBlank()) {
+            sb.append(label).append(value).append("\n");
+        }
+    }
+
+    /** 用知识点ID换取可读名称；查询失败时退回ID，保证 prompt 不会因此构建失败 */
+    private String resolveKnowledgeName(String knowledgeId) {
+        if (knowledgeId == null || knowledgeId.isBlank()) {
+            return "未命名知识点";
+        }
+        try {
+            KnowledgeGraph node = knowledgeGraphService.getByKnowledgeId(knowledgeId);
+            if (node != null && node.getKnowledgeName() != null && !node.getKnowledgeName().isBlank()) {
+                return node.getKnowledgeName();
+            }
+        } catch (Exception e) {
+            log.debug("查询知识点名称失败，knowledgeId={}：{}", knowledgeId, e.getMessage());
+        }
+        return knowledgeId;
+    }
+}

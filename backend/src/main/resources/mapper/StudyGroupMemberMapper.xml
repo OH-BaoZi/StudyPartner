@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudyGroupMemberMapper">
+
+    <insert id="insert" parameterType="demo16.backend.entity.StudyGroupMember">
+        INSERT INTO study_group_member (group_id, student_id, contribution_points, studied_today, last_study_date)
+        VALUES (#{groupId}, #{studentId}, #{contributionPoints}, #{studiedToday}, #{lastStudyDate})
+    </insert>
+
+    <delete id="deleteByGroupAndStudent">
+        DELETE FROM study_group_member WHERE group_id = #{groupId} AND student_id = #{studentId}
+    </delete>
+
+    <select id="selectByGroupId" resultType="demo16.backend.entity.StudyGroupMember">
+        SELECT * FROM study_group_member WHERE group_id = #{groupId} ORDER BY contribution_points DESC
+    </select>
+
+    <select id="selectByStudentId" resultType="demo16.backend.entity.StudyGroupMember">
+        SELECT * FROM study_group_member WHERE student_id = #{studentId}
+    </select>
+
+    <update id="updateStudiedToday">
+        UPDATE study_group_member
+        SET studied_today = #{studiedToday}, last_study_date = #{studyDate}
+        WHERE group_id = #{groupId} AND student_id = #{studentId}
+    </update>
+
+    <update id="updateContribution">
+        UPDATE study_group_member
+        SET contribution_points = contribution_points + #{points}
+        WHERE group_id = #{groupId} AND student_id = #{studentId}
+    </update>
+
+    <select id="countByGroupId" resultType="int">
+        SELECT COUNT(*) FROM study_group_member WHERE group_id = #{groupId}
+    </select>
+
+    <select id="countStudiedToday" resultType="int">
+        SELECT COUNT(*) FROM study_group_member WHERE group_id = #{groupId} AND studied_today = 1
+    </select>
+
+    <update id="resetDailyStatus">
+        UPDATE study_group_member SET studied_today = 0 WHERE group_id = #{groupId}
+    </update>
+</mapper>
