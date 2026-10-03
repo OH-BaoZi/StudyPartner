@@ -1,6 +1,7 @@
 package demo16.backend.ai.client;
 
 import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -88,6 +89,10 @@ public class DeepSeekAiModelClient implements AiModelClient {
                     .timeout(Duration.ofSeconds(timeoutSeconds))
                     .doOnNext(chunk -> consumeChunk(chunk, buffer, content, tokenConsumer))
                     .blockLast();
+            // 冲刷缓冲区中残留的最后一个事件（无换行结尾时不会被行解析处理）
+            String residual = buffer.toString().trim();
+            buffer.setLength(0);
+            extractToken(residual, content, tokenConsumer);
             Map<String, Object> message = new LinkedHashMap<>();
             message.put("role", "assistant");
             message.put("content", content.toString());
@@ -112,33 +117,55 @@ public class DeepSeekAiModelClient implements AiModelClient {
                               Consumer<String> tokenConsumer) {
         if (chunk == null || chunk.isEmpty()) return;
         buffer.append(chunk);
-        String[] lines = buffer.toString().split("\\r?\\n");
-        boolean completeLine = buffer.toString().endsWith("\\n");
-        int limit = completeLine ? lines.length : lines.length - 1;
-        for (int i = 0; i < limit; i++) {
-            String line = lines[i].trim();
-            if (!line.startsWith("data:")) continue;
-            String data = line.substring(5).trim();
-            if (data.isEmpty() || "[DONE]".equals(data)) continue;
+        String text = buffer.toString();
+
+        if (text.contains("data:")) {
+            // 原始字节流模式：chunk 是任意切分的 SSE 文本，按行解析，末行可能是半行
+            String[] lines = text.split("\r?\n", -1);
+            int limit = text.endsWith("\n") ? lines.length : lines.length - 1;
+            for (int i = 0; i < limit; i++) {
+                extractToken(lines[i], content, tokenConsumer);
+            }
+            buffer.setLength(0);
+            if (limit < lines.length) {
+                buffer.append(lines[lines.length - 1]);
+            }
+        } else {
+            // Spring bodyToFlux 对 text/event-stream 自动解码：每个 chunk 就是一条事件的数据
+            // （无 data: 前缀）。直接解析；失败说明 JSON 未收完整，继续缓冲。
             try {
-                JSONObject json = JSON.parseObject(data);
-                JSONObject choice = json.getJSONArray("choices") == null || json.getJSONArray("choices").isEmpty()
-                        ? null : json.getJSONArray("choices").getJSONObject(0);
-                JSONObject delta = choice == null ? null : choice.getJSONObject("delta");
-                String token = delta == null ? null : delta.getString("content");
-                if (token != null && !token.isEmpty()) {
-                    content.append(token);
-                    if (tokenConsumer != null) tokenConsumer.accept(token);
-                }
+                JSONObject json = JSON.parseObject(text);
+                buffer.setLength(0);
+                extractDelta(json, content, tokenConsumer);
             } catch (Exception ignored) {
                 log.debug("忽略无法解析的模型流片段");
             }
         }
-        if (completeLine) buffer.setLength(0);
-        else if (limit > 0) {
-            String tail = lines[lines.length - 1];
-            buffer.setLength(0);
-            buffer.append(tail);
+    }
+
+    /** 解析单行：兼容 "data: {...}" 与裸 JSON 两种格式 */
+    private void extractToken(String line, StringBuilder content, Consumer<String> tokenConsumer) {
+        String data = line.trim();
+        if (data.isEmpty()) return;
+        if (data.startsWith("data:")) data = data.substring(5).trim();
+        if (data.isEmpty() || "[DONE]".equals(data)) return;
+        try {
+            extractDelta(JSON.parseObject(data), content, tokenConsumer);
+        } catch (Exception ignored) {
+            log.debug("忽略无法解析的模型流片段");
+        }
+    }
+
+    /** 从一条 OpenAI 风格的流式响应里提取增量 token（thinking 阶段的 reasoning_content 不下发） */
+    private void extractDelta(JSONObject json, StringBuilder content, Consumer<String> tokenConsumer) {
+        if (json == null) return;
+        JSONArray choices = json.getJSONArray("choices");
+        JSONObject choice = choices == null || choices.isEmpty() ? null : choices.getJSONObject(0);
+        JSONObject delta = choice == null ? null : choice.getJSONObject("delta");
+        String token = delta == null ? null : delta.getString("content");
+        if (token != null && !token.isEmpty()) {
+            content.append(token);
+            if (tokenConsumer != null) tokenConsumer.accept(token);
         }
     }
 

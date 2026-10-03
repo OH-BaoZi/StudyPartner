@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentOrchestrator;
 import demo16.backend.dto.*;
+import demo16.backend.dto.RagCitationDTO;
 import demo16.backend.entity.ChatHistory;
 import demo16.backend.entity.KnowledgeGraph;
 import demo16.backend.entity.ProfileUpdate;
@@ -14,6 +15,7 @@ import demo16.backend.mapper.StudentProfileMapper;
 import demo16.backend.service.*;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.service.RAG.RAGService;
+import demo16.backend.service.RAG.RetrievalResult;
 import demo16.backend.service.cache.ProfileCacheService;
 import demo16.backend.security.CurrentUser;
 import demo16.backend.service.chat.ChatHistoryService;
@@ -164,7 +166,7 @@ public class ChatServiceImpl implements ChatService {
 
     private ChatResponseDTO handleQuestionIntent(ChatRequestDTO dto) {
         List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
-        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+        RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名经验丰富的英语教师，擅长苏格拉底式教学法。学生提出了一个学习问题，请你不要直接给出答案，而是通过提问和引导，帮助学生自己推导出正确答案。\n\n");
@@ -179,16 +181,14 @@ public class ChatServiceImpl implements ChatService {
         for (ChatHistory h : context) {
             prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
         }
-        if (!knowledge.isEmpty()) {
-            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
-        }
+        appendKnowledgeBlock(prompt, retrieval);
         prompt.append("\n请以引导式提问的方式回复学生，不要直接给出答案。");
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
         String replyContent = (String) aiResponse.getOrDefault("content",
                 "这是一个很好的问题！在回答之前，我想先问问你：对这个问题你目前的理解是什么？有没有什么思路？");
 
-        return buildResponse(dto.getSessionId(), replyContent, null);
+        return buildResponse(dto.getSessionId(), replyContent, null, toCitationItems(retrieval));
     }
 
     /**
@@ -197,7 +197,7 @@ public class ChatServiceImpl implements ChatService {
      */
     private ChatResponseDTO handleTutorIntent(ChatRequestDTO dto) {
         List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
-        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+        RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
 
@@ -228,16 +228,14 @@ public class ChatServiceImpl implements ChatService {
         for (ChatHistory h : context) {
             prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
         }
-        if (!knowledge.isEmpty()) {
-            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
-        }
+        appendKnowledgeBlock(prompt, retrieval);
         prompt.append("\n请按照苏格拉底教学法，以引导式提问开始辅导学生。");
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
         String replyContent = (String) aiResponse.getOrDefault("content",
                 "没关系，我们一起来分析。先告诉我，你对这道题目前的理解是什么？哪一步让你觉得困难？");
 
-        return buildResponse(dto.getSessionId(), replyContent, null);
+        return buildResponse(dto.getSessionId(), replyContent, null, toCitationItems(retrieval));
     }
 
     private ChatResponseDTO handlePlanIntent(ChatRequestDTO dto) {
@@ -288,7 +286,7 @@ public class ChatServiceImpl implements ChatService {
 
     private ChatResponseDTO handleChatIntent(ChatRequestDTO dto) {
         List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
-        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+        RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一个友好的英语学习助手。");
@@ -299,21 +297,19 @@ public class ChatServiceImpl implements ChatService {
         for (ChatHistory h : context) {
             prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
         }
-        if (!knowledge.isEmpty()) {
-            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
-        }
+        appendKnowledgeBlock(prompt, retrieval);
         prompt.append("\n请自然地回复学生。");
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
         String replyContent = (String) aiResponse.getOrDefault("content", "您好！有什么我可以帮助您的吗？");
 
-        return buildResponse(dto.getSessionId(), replyContent, null);
+        return buildResponse(dto.getSessionId(), replyContent, null, toCitationItems(retrieval));
     }
 
     // 引导式回复：chat 意图默认也引导式，不直接给答案
     private ChatResponseDTO handleGuidedAnswer(ChatRequestDTO dto) {
         List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
-        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getContent());
+        RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名经验丰富的英语教师，擅长苏格拉底式教学法。请你通过提问和引导帮助学生，不要直接给出答案。\n\n");
@@ -329,16 +325,14 @@ public class ChatServiceImpl implements ChatService {
         for (ChatHistory h : context) {
             prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
         }
-        if (!knowledge.isEmpty()) {
-            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
-        }
+        appendKnowledgeBlock(prompt, retrieval);
         prompt.append("\n请以引导式提问的方式回复用户，不要直接给出答案。");
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
         String replyContent = (String) aiResponse.getOrDefault("content",
                 "好的，在回答之前，我想先了解一下你自己的想法。你目前对这个问题是怎么理解的？");
 
-        return buildResponse(dto.getSessionId(), replyContent, null);
+        return buildResponse(dto.getSessionId(), replyContent, null, toCitationItems(retrieval));
     }
 
     // 判断用户是否明确要求直接给答案（跳过引导式转自由问答）
@@ -413,7 +407,8 @@ public class ChatServiceImpl implements ChatService {
 
         // 获取上下文
         List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
-        List<String> knowledge = ragService.retrieveRelvantKnowledge(dto.getDescription() != null ? dto.getDescription() : "");
+        RetrievalResult retrieval = ragService.retrieveWithTrace(
+                dto.getDescription() != null ? dto.getDescription() : "", null);
 
         // 构建聊天 prompt（不做诊断，只做普通聊天）
         StringBuilder prompt = new StringBuilder();
@@ -440,9 +435,7 @@ public class ChatServiceImpl implements ChatService {
         for (ChatHistory h : context) {
             prompt.append(h.getRole()).append(": ").append(h.getContent()).append("\n");
         }
-        if (!knowledge.isEmpty()) {
-            prompt.append("\n相关知识：\n").append(String.join("\n", knowledge)).append("\n");
-        }
+        appendKnowledgeBlock(prompt, retrieval);
         prompt.append("\n请根据文件内容和用户的问题，自然地回复。");
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
@@ -451,7 +444,7 @@ public class ChatServiceImpl implements ChatService {
 
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", replyContent, "chat");
 
-        return buildResponse(dto.getSessionId(), replyContent, null);
+        return buildResponse(dto.getSessionId(), replyContent, null, toCitationItems(retrieval));
     }
 
     @Override
@@ -539,11 +532,122 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO buildResponse(String sessionId, String content, ProfileUpdate profileUpdate) {
+        return buildResponse(sessionId, content, profileUpdate, null);
+    }
+
+    /** 带 RAG 引用来源的响应构建；citations 为空时与旧版行为一致 */
+    private ChatResponseDTO buildResponse(String sessionId, String content, ProfileUpdate profileUpdate,
+                                          List<ChatResponseDTO.CitationItem> citations) {
         ChatResponseDTO response = new ChatResponseDTO();
         response.setSessionId(sessionId);
         response.setContent(content);
         response.setProfileUpdate(profileUpdate);
+        if (citations != null && !citations.isEmpty()) {
+            response.setCitations(citations);
+        }
         return response;
+    }
+
+    /**
+     * 把检索结果以「[编号] 标题（来源）+ 摘录」格式写入 prompt，并要求模型引用时标注编号。
+     * 与响应中的 citations 编号一一对应，前端据此把 [n] 渲染成可追溯的来源卡片。
+     */
+    private void appendKnowledgeBlock(StringBuilder prompt, RetrievalResult retrieval) {
+        if (retrieval == null || retrieval.isEmpty() || retrieval.getCitations().isEmpty()) {
+            return;
+        }
+        prompt.append("\n相关知识（编号在本次回答内唯一）：\n");
+        int index = 1;
+        for (RagCitationDTO c : retrieval.getCitations()) {
+            prompt.append("[").append(index++).append("] 【")
+                    .append(c.getTitle() == null || c.getTitle().isBlank() ? "未命名资料" : c.getTitle()).append("】");
+            if (c.getSource() != null && !c.getSource().isBlank()) {
+                prompt.append("（来源：").append(c.getSource()).append("）");
+            }
+            prompt.append("\n").append(c.getSnippet() == null ? "" : c.getSnippet()).append("\n");
+        }
+        prompt.append("引用以上资料时，请在对应句末标注 [编号]（如 [1]）；未列出的资料不得编造来源或编号。\n");
+    }
+
+    /** 旧路径引用转换：检索结果 → 对外引用条目（编号从 1 连续递增） */
+    private List<ChatResponseDTO.CitationItem> toCitationItems(RetrievalResult retrieval) {
+        List<ChatResponseDTO.CitationItem> items = new ArrayList<>();
+        if (retrieval == null || retrieval.getCitations() == null) {
+            return items;
+        }
+        for (RagCitationDTO c : retrieval.getCitations()) {
+            items.add(new ChatResponseDTO.CitationItem(
+                    items.size() + 1, c.getId(), c.getTitle(), c.getMaterialType(),
+                    c.getTopic(), c.getDifficulty(), c.getSource(), c.getSourceUrl(), c.getSnippet()));
+        }
+        return items;
+    }
+
+    /**
+     * 聚合一次 Agent 运行中所有 search_materials 调用命中的资料。
+     * 工具层用全局递增编号，这里按调用顺序拼接后编号自然连续，与模型回复中的 [n] 一致。
+     */
+    private List<ChatResponseDTO.CitationItem> aggregateCitations(AgentOrchestrator.AgentResult result) {
+        List<ChatResponseDTO.CitationItem> items = new ArrayList<>();
+        if (result == null || result.getInvocations() == null) {
+            return items;
+        }
+        Set<Long> seenIds = new HashSet<>();
+        for (AgentContext.ToolInvocation inv : result.getInvocations()) {
+            if (inv.getDetail() == null || inv.getDetail().get("citations") == null) {
+                continue;
+            }
+            Object raw = inv.getDetail().get("citations");
+            if (!(raw instanceof List)) {
+                continue;
+            }
+            for (Object o : (List<?>) raw) {
+                if (!(o instanceof Map)) {
+                    continue;
+                }
+                Map<?, ?> m = (Map<?, ?>) o;
+                Long id = toLong(m.get("id"));
+                if (id != null && !seenIds.add(id)) {
+                    continue; // 同一条资料被多次检索命中时只保留首个编号
+                }
+                items.add(new ChatResponseDTO.CitationItem(
+                        items.size() + 1,
+                        id,
+                        asString(m.get("title")),
+                        asString(m.get("type")),
+                        asString(m.get("topic")),
+                        toInteger(m.get("difficulty")),
+                        asString(m.get("source")),
+                        asString(m.get("sourceUrl")),
+                        asString(m.get("snippet"))));
+            }
+        }
+        return items;
+    }
+
+    private String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private Long toLong(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        if (value instanceof String && !((String) value).isBlank()) {
+            try {
+                return Long.parseLong((String) value);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private Integer toInteger(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        return null;
     }
 
     /**
@@ -582,14 +686,16 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
-    public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener) {
+    public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener,
+                                               boolean writeConfirmed) {
         if (dto.getSessionId() == null || dto.getSessionId().isBlank()) {
             dto.setSessionId(UUID.randomUUID().toString());
         }
         String intent = "agent";
         saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
         AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
-        context.setWriteAuthorized(currentUser.agentWriteConfirmed());
+        // 写确认标志由 Controller 在请求线程解析后传入；异步线程没有请求上下文，不能再读 Header
+        context.setWriteAuthorized(writeConfirmed);
         enrichAgentContext(context);
         AgentOrchestrator.AgentResult result = agentOrchestrator.runStreaming(
                 dto.getContent(), context, historyWithoutCurrent(dto.getSessionId(), dto.getContent()), listener);
@@ -597,6 +703,7 @@ public class ChatServiceImpl implements ChatService {
         response.setSessionId(dto.getSessionId());
         response.setAgentUsed(true);
         response.setAgentTrace(toTrace(result));
+        response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
         response.setContent(result.isSuccess() && result.getContent() != null
                 ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
@@ -616,6 +723,7 @@ public class ChatServiceImpl implements ChatService {
         response.setSessionId(dto.getSessionId());
         response.setAgentUsed(true);
         response.setAgentTrace(toTrace(result));
+        response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
 
         if (result.isSuccess() && result.getContent() != null) {
@@ -725,15 +833,16 @@ public class ChatServiceImpl implements ChatService {
         return history;
     }
 
-    /** 工具调用轨迹转为对外结构，并附带面向用户的可读描述 */
+    /** 工具调用轨迹转为对外结构，并附带面向用户的可读描述与过程详情 */
     private List<ChatResponseDTO.ToolTraceItem> toTrace(AgentOrchestrator.AgentResult result) {
         List<ChatResponseDTO.ToolTraceItem> items = new ArrayList<>();
         if (result == null || result.getInvocations() == null) {
             return items;
         }
         for (AgentContext.ToolInvocation inv : result.getInvocations()) {
-            items.add(new ChatResponseDTO.ToolTraceItem(
-                    inv.getTool(), inv.getCostMs(), inv.isSuccess(), toolLabel(inv.getTool())));
+            ChatResponseDTO.ToolTraceItem item = new ChatResponseDTO.ToolTraceItem(
+                    inv.getTool(), inv.getCostMs(), inv.isSuccess(), toolLabel(inv.getTool()), inv.getDetail());
+            items.add(item);
         }
         return items;
     }

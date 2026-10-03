@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 
 
 @Data
@@ -25,6 +26,9 @@ public class ChatResponseDTO {
      */
     private List<ToolTraceItem> agentTrace;
 
+    /** 本次回答引用的学习资料（含来源），前端渲染「参考来源」卡片，与正文 [编号] 对应 */
+    private List<CitationItem> citations;
+
     /** 本次回复是否由 Agent（Function Calling）路径产生 */
     private Boolean agentUsed;
 
@@ -41,5 +45,30 @@ public class ChatResponseDTO {
         private boolean success;
         /** 面向用户的可读描述，例如「查询你的学情画像」 */
         private String label;
+        /** 过程详情（可选）：检索类工具记录 query/检索模式/命中数 */
+        private Map<String, Object> detail;
+    }
+
+    /** 引用来源条目：可追溯到资料库中的具体材料 */
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class CitationItem {
+        /** 引用编号，与回答正文中的 [n] 一致，从 1 开始 */
+        private Integer index;
+        /** 资料ID */
+        private Long id;
+        private String title;
+        /** 资料类型：READING/LISTENING/GRAMMAR/TRANSCRIPT */
+        private String materialType;
+        private String topic;
+        /** 难度 1-5 */
+        private Integer difficulty;
+        /** 来源描述 */
+        private String source;
+        /** 来源链接 */
+        private String sourceUrl;
+        /** 内容摘录（截断），供前端折叠展示 */
+        private String snippet;
     }
 }

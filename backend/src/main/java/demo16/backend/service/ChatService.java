@@ -9,7 +9,14 @@ import java.util.List;
 public interface ChatService {
     ChatResponseDTO handleMessage(ChatRequestDTO dto);
 
-    ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener);
+    /**
+     * Agent 流式对话。
+     *
+     * @param writeConfirmed 请求线程上解析好的写操作确认标志。
+     *                       异步执行线程没有请求上下文，必须在进入异步前于请求线程取值。
+     */
+    ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener,
+                                        boolean writeConfirmed);
 
     ChatResponseDTO handleFileDiagnosis(UploadDiagnoseDTO dto);
 

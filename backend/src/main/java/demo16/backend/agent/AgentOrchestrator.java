@@ -274,6 +274,10 @@ public class AgentOrchestrator {
         }
         sb.append("【可用能力】你可以调用工具获取学生的真实学情数据（画像、知识点掌握度、学习资料）。")
                 .append("必须先查数据再给结论，禁止编造学生的分数或薄弱项。\n");
+        sb.append("【引用规范】\n")
+                .append("1. 引用 search_materials 返回的资料时，在对应句末标注该条目的编号，格式如 [1]、[2]。\n")
+                .append("2. 编号必须与工具返回的 index 完全一致，不得自行编造编号、来源或链接。\n")
+                .append("3. 未检索到资料或未调用检索时，不得虚构任何来源标注。\n");
         sb.append("【教学原则】采用苏格拉底式引导：当学生索要答案时，先通过提问引导其自己推导，不要直接给出答案。\n");
         sb.append("【安全约束】\n")
                 .append("1. 只回答英语学习相关问题。与学习无关的请求（如闲聊、政治、违法内容）应礼貌拒绝并引导回学习话题。\n")
@@ -317,6 +321,7 @@ public class AgentOrchestrator {
             Map<String, Object> result = tool.execute(args, context);
             long cost = System.currentTimeMillis() - start;
             context.record(call.getName(), cost, true, "ok");
+            attachRetrievalDetail(call.getName(), args, result, context);
             log.info("工具 {} 执行成功，耗时 {}ms", call.getName(), cost);
             return JSON.toJSONString(result == null ? Map.of("ok", true) : result);
         } catch (Exception e) {
@@ -324,6 +329,33 @@ public class AgentOrchestrator {
             context.record(call.getName(), cost, false, e.getMessage());
             log.error("工具 {} 执行失败：{}", call.getName(), e.getMessage(), e);
             return errorJson("工具执行失败：" + e.getMessage(), null);
+        }
+    }
+
+    /**
+     * 把 search_materials 的检索过程信息（query、模式、命中数、引用列表）
+     * 附到最近一次工具轨迹上，供前端展示「怎么检的、命中什么」。
+     * 失败只影响详情展示，不影响主流程。
+     */
+    private void attachRetrievalDetail(String toolName, Map<String, Object> args,
+                                       Map<String, Object> result, AgentContext context) {
+        if (!"search_materials".equals(toolName) || result == null || context == null) {
+            return;
+        }
+        try {
+            Map<String, Object> detail = new LinkedHashMap<>();
+            Object query = args == null ? null : args.get("query");
+            detail.put("query", query == null ? "" : String.valueOf(query));
+            detail.put("mode", result.get("mode") == null ? "KEYWORD" : String.valueOf(result.get("mode")));
+            Object found = result.get("found");
+            detail.put("found", found instanceof Number ? ((Number) found).intValue() : 0);
+            Object items = result.get("items");
+            if (items instanceof List) {
+                detail.put("citations", items);
+            }
+            context.attachDetailToLastInvocation(detail);
+        } catch (Exception e) {
+            log.warn("组装检索详情失败：{}", e.getMessage());
         }
     }
 

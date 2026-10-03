@@ -5,6 +5,8 @@ import lombok.Data;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 一次 Agent 运行的上下文。
@@ -34,12 +36,28 @@ public class AgentContext {
     /** 已执行的工具调用轨迹，用于前端展示"AI 正在做什么" */
     private final List<ToolInvocation> invocations = new ArrayList<>();
 
+    /**
+     * 引用编号计数器：同一轮 Agent 运行内多次 search_materials 的编号连续递增，
+     * 保证模型回复中的 [n] 与最终 citations 列表一一对应，不串号。
+     */
+    private final AtomicInteger citationCounter = new AtomicInteger(0);
+
     public AgentContext() {
     }
 
     public AgentContext(String studentId, String sessionId) {
         this.studentId = studentId;
         this.sessionId = sessionId;
+    }
+
+    /** 分配 count 个引用编号，返回分配前的起始偏移（编号 = 偏移 + 1 起） */
+    public int nextCitationOffset(int count) {
+        return citationCounter.getAndAdd(Math.max(0, count));
+    }
+
+    /** 当前已分配的引用编号总数 */
+    public int citationCount() {
+        return citationCounter.get();
     }
 
     public boolean canWrite() {
@@ -49,6 +67,14 @@ public class AgentContext {
 
     public void record(String toolName, long costMs, boolean success, String summary) {
         invocations.add(new ToolInvocation(toolName, costMs, success, summary));
+    }
+
+    /** 给最近一次工具调用补充过程详情（如检索关键词、模式、引用列表） */
+    public void attachDetailToLastInvocation(Map<String, Object> detail) {
+        if (detail == null || detail.isEmpty() || invocations.isEmpty()) {
+            return;
+        }
+        invocations.get(invocations.size() - 1).setDetail(detail);
     }
 
     public List<ToolInvocation> getInvocations() {
@@ -67,6 +93,9 @@ public class AgentContext {
         private final long costMs;
         private final boolean success;
         private final String summary;
+
+        /** 过程详情（可选）：search_materials 记录 query/检索模式/命中数/引用列表 */
+        private Map<String, Object> detail;
 
         public ToolInvocation(String tool, long costMs, boolean success, String summary) {
             this.tool = tool;

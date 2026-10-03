@@ -42,6 +42,8 @@ public class ChatController {
     @PostMapping(value = "/send/stream", produces = "text/event-stream")
     public SseEmitter sendMessageStream(@RequestBody ChatRequestDTO dto) {
         dto.setStudentId(currentUser.requiredStudentId());
+        // 写确认标志必须在请求线程上解析；异步线程没有请求上下文
+        final boolean writeConfirmed = currentUser.agentWriteConfirmed();
         SseEmitter emitter = new SseEmitter(120_000L);
         log.info("开始聊天 SSE：studentId={}, sessionId={}, contentLength={}",
                 dto.getStudentId(), dto.getSessionId(), dto.getContent() == null ? 0 : dto.getContent().length());
@@ -49,7 +51,8 @@ public class ChatController {
         emitter.onCompletion(() -> log.info("聊天 SSE 完成：studentId={}, sessionId={}", dto.getStudentId(), dto.getSessionId()));
         CompletableFuture.runAsync(() -> {
             try {
-                ChatResponseDTO response = chatService.handleMessageStream(dto, new demo16.backend.agent.AgentOrchestrator.StreamListener() {
+                ChatResponseDTO response = chatService.handleMessageStream(dto,
+                        new demo16.backend.agent.AgentOrchestrator.StreamListener() {
                     @Override
                     public void onPhase(String phase) throws RuntimeException {
                         try { emitter.send(SseEmitter.event().name("phase").data(phase)); }
@@ -61,7 +64,7 @@ public class ChatController {
                         try { emitter.send(SseEmitter.event().name("token").data(token)); }
                         catch (Exception e) { throw new RuntimeException(e); }
                     }
-                });
+                }, writeConfirmed);
                 log.info("聊天 SSE 返回完成：studentId={}, sessionId={}, contentLength={}, agentUsed={}",
                         dto.getStudentId(), response.getSessionId(),
                         response.getContent() == null ? 0 : response.getContent().length(), response.getAgentUsed());

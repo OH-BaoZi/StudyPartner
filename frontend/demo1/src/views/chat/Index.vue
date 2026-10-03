@@ -73,6 +73,9 @@
                 <span class="step-index">{{ si + 1 }}</span>
                 <span class="step-label">{{ step.label || step.tool }}</span>
                 <span class="step-cost">{{ step.costMs }}ms</span>
+                <div v-if="step.detail" class="step-detail">
+                  {{ stepDetailText(step.detail) }}
+                </div>
               </div>
             </div>
 
@@ -89,7 +92,41 @@
               <span>✦</span>
               <span>本次回答已调用 {{ msg.agentTrace.length }} 项学习能力</span>
             </div>
-            <div class="msg-bubble">{{ msg.content }}</div>
+            <div class="msg-bubble">
+              <template v-for="(seg, pi) in splitCitations(msg)" :key="pi">
+                <sup v-if="seg.citation" class="cite-badge">{{ seg.citation }}</sup>
+                <template v-else>{{ seg.text }}</template>
+              </template>
+            </div>
+
+            <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
+            <div v-if="msg.citations && msg.citations.length" class="citations">
+              <div class="citations-title">
+                <span>参考来源</span>
+                <span class="citations-count">{{ msg.citations.length }}</span>
+              </div>
+              <div
+                v-for="c in msg.citations"
+                :key="(c.id ?? 'x') + '-' + c.index"
+                class="citation-card"
+                :class="{ linked: !!c.sourceUrl }"
+                @click="openCitation(msg, c)"
+              >
+                <div class="citation-head">
+                  <span class="citation-index">[{{ c.index }}]</span>
+                  <span class="citation-title">{{ c.title || '未命名资料' }}</span>
+                  <span v-if="typeLabel(c.materialType)" class="citation-tag">{{ typeLabel(c.materialType) }}</span>
+                  <span v-if="c.difficulty" class="citation-tag">难度{{ c.difficulty }}</span>
+                  <span v-if="c.snippet" class="citation-toggle" @click.stop="toggleCitation(msg.id, c.index)">
+                    {{ expandedCitations[msg.id + ':' + c.index] ? '收起' : '摘录' }}
+                  </span>
+                </div>
+                <div v-if="c.source" class="citation-source">来源：{{ c.source }}</div>
+                <div v-if="c.snippet && expandedCitations[msg.id + ':' + c.index]" class="citation-snippet">
+                  {{ c.snippet }}
+                </div>
+              </div>
+            </div>
             <div v-if="msg.files && msg.files.length" class="msg-files">
               <div v-for="(file, idx) in msg.files" :key="idx" class="file-chip">
                 <span class="file-name">{{ file.name }}</span>
@@ -221,6 +258,68 @@ const scrollToBottom = () => {
   })
 }
 
+// ===== RAG 引用来源展示 =====
+// 引用摘录的展开状态：key 为 `消息ID:引用编号`
+const expandedCitations = ref({})
+
+// 把回答正文中的 [n] 拆成上标徽标；只拆与本次引用列表匹配的编号，避免误伤普通文本
+const splitCitations = (msg) => {
+  const content = msg?.content
+  if (content == null) return [{ text: '' }]
+  if (!msg.citations || !msg.citations.length) return [{ text: content }]
+  const known = new Set(msg.citations.map(c => c.index))
+  const parts = []
+  const regex = /\[(\d{1,3})\]/g
+  let last = 0
+  let m
+  while ((m = regex.exec(content)) !== null) {
+    const num = parseInt(m[1], 10)
+    if (known.has(num)) {
+      if (m.index > last) parts.push({ text: content.slice(last, m.index) })
+      parts.push({ citation: num })
+      last = m.index + m[0].length
+    }
+  }
+  if (last < content.length) parts.push({ text: content.slice(last) })
+  return parts.length ? parts : [{ text: content }]
+}
+
+const TYPE_LABELS = {
+  READING: '阅读',
+  LISTENING: '听力',
+  GRAMMAR: '语法',
+  TRANSCRIPT: '听力文稿'
+}
+const typeLabel = (type) => TYPE_LABELS[type] || ''
+
+const MODE_LABELS = {
+  VECTOR: '向量语义检索',
+  KEYWORD: '关键词检索',
+  FALLBACK_POPULAR: '热门资料兜底',
+  EMPTY: '未检索到资料'
+}
+// 检索步骤详情 → 一行可读文本，让"怎么检的、命中几条"可见
+const stepDetailText = (detail) => {
+  if (!detail) return ''
+  const mode = MODE_LABELS[detail.mode] || '资料检索'
+  const query = detail.query ? `检索「${detail.query}」` : '检索资料库'
+  const found = detail.found != null ? `命中 ${detail.found} 条` : ''
+  return [query, mode, found].filter(Boolean).join(' · ')
+}
+
+const toggleCitation = (msgId, index) => {
+  const key = msgId + ':' + index
+  expandedCitations.value = { ...expandedCitations.value, [key]: !expandedCitations.value[key] }
+}
+
+const openCitation = (msg, c) => {
+  if (c.sourceUrl) {
+    window.open(c.sourceUrl, '_blank', 'noopener')
+    return
+  }
+  toggleCitation(msg.id, c.index)
+}
+
 const formatSize = (bytes) => {
   if (!bytes) return ''
   if (bytes < 1024) return bytes + 'B'
@@ -300,6 +399,7 @@ const handleSend = async () => {
         role: 'assistant',
         content: response?.content || '收到您的信息,请稍等...',
         agentTrace: response?.agentTrace || [],
+        citations: response?.citations || [],
         memoryInjected: response?.memoryInjected || false,
         agentUsed: response?.agentUsed || false
       })
@@ -355,6 +455,7 @@ const handleSend = async () => {
             content: accumulatedContent,
             phase: '',
             agentTrace: response?.agentTrace || [],
+            citations: response?.citations || [],
             memoryInjected: response?.memoryInjected || false
           })
         },
@@ -365,7 +466,12 @@ const handleSend = async () => {
       })
       if (!assistant.content && streamResponse?.content) {
         accumulatedContent = streamResponse.content
-        updateAssistant({ content: accumulatedContent, phase: '' })
+        updateAssistant({
+          content: accumulatedContent,
+          phase: '',
+          agentTrace: streamResponse?.agentTrace || [],
+          citations: streamResponse?.citations || []
+        })
       }
     }
   } catch (error) {
@@ -691,6 +797,7 @@ const handleSend = async () => {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
   font-size: 12px;
   color: #646a73;
   padding: 2px 0;
@@ -725,6 +832,131 @@ const handleSend = async () => {
 .step-cost {
   color: #b0b4ba;
   font-size: 11px;
+}
+
+.step-detail {
+  flex-basis: 100%;
+  margin: 1px 0 0 21px;
+  font-size: 11px;
+  color: #8a8f99;
+}
+
+/* ===== RAG 引用来源展示 ===== */
+/* 让"回答依据了什么资料"可见：编号与正文 [n] 对应，卡片可展开摘录或跳转来源 */
+.citations {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-page);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.citations-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #8a8f99;
+  letter-spacing: 0.3px;
+}
+
+.citations-count {
+  background: rgba(43, 109, 229, 0.1);
+  color: #2b6de5;
+  border-radius: 8px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.citation-card {
+  border-top: 1px dashed var(--border-light);
+  padding-top: 6px;
+  font-size: 12px;
+  color: #646a73;
+
+  &:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+
+  &.linked {
+    cursor: pointer;
+
+    .citation-title:hover {
+      color: #2b6de5;
+    }
+  }
+}
+
+.citation-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.citation-index {
+  color: #2b6de5;
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+.citation-title {
+  color: var(--text-1);
+  font-weight: 500;
+}
+
+.citation-tag {
+  font-size: 10px;
+  color: #8a8f99;
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.citation-toggle {
+  margin-left: auto;
+  font-size: 11px;
+  color: #2b6de5;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.citation-source {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #8a8f99;
+}
+
+.citation-snippet {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #646a73;
+  line-height: 1.6;
+  background: #f7f8fa;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+
+/* 正文中的引用徽标：与来源卡片编号对应 */
+.cite-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  margin: 0 2px;
+  border-radius: 4px;
+  background: rgba(43, 109, 229, 0.1);
+  color: #2b6de5;
+  font-size: 10px;
+  font-weight: var(--fw-bold);
+  vertical-align: super;
 }
 
 .memory-hint {

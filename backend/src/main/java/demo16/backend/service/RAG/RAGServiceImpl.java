@@ -1,5 +1,6 @@
 package demo16.backend.service.RAG;
 
+import demo16.backend.dto.RagCitationDTO;
 import demo16.backend.entity.LearningMaterial;
 import demo16.backend.mapper.LearningMaterialMapper;
 import demo16.backend.util.RedisUtil;
@@ -67,21 +68,25 @@ public class RAGServiceImpl implements RAGService {
 
     @Override
     public List<LearningMaterial> retrieveRelvantMaterials(String content, Integer topK) {
-        if(content == null || content.trim().isEmpty()) {
-            return new ArrayList<>();
+        return retrieveWithTrace(content, topK).getMaterials();
+    }
+
+    @Override
+    public RetrievalResult retrieveWithTrace(String content, Integer topK) {
+        RetrievalResult result = new RetrievalResult();
+        if (content == null || content.trim().isEmpty()) {
+            return result;
         }
         int k = (topK == null || topK <= 0) ? DEFAULT_TOP_K : topK;
 
-        String cacheKey = buildCacheKey(content,k);
+        String cacheKey = buildCacheKey(content, k);
 
-        //1、 先查 Redis 缓存
+        //1、 先查 Redis 缓存。旧版本缓存的是 List<LearningMaterial>，instanceof 不匹配时按未命中处理
         try{
             Object cached = redisUtil.get(cacheKey);
-            if (cached instanceof List && !((List<?>) cached).isEmpty()) {
+            if (cached instanceof RetrievalResult && !((RetrievalResult) cached).isEmpty()) {
                 log.info("RAG缓存已命中：cacheKey={}", cacheKey);
-                @SuppressWarnings("unchecked")
-                List<LearningMaterial> cachedList = (List<LearningMaterial>) cached;
-                return new ArrayList<>(cachedList);
+                return (RetrievalResult) cached;
             }
         }catch (Exception e){
             log.warn("RAG读取缓存失败，继续检索：{}", e.getMessage());
@@ -93,8 +98,11 @@ public class RAGServiceImpl implements RAGService {
                 List<LearningMaterial> vectorHits = retrieveByVector(content, k);
                 if (vectorHits != null && !vectorHits.isEmpty()) {
                     log.debug("向量检索命中 {} 条（{}）", vectorHits.size(), vectorStore.implementationName());
-                    cacheResult(cacheKey, vectorHits);
-                    return vectorHits;
+                    result.setMode(RetrievalResult.MODE_VECTOR);
+                    result.setMaterials(new ArrayList<>(vectorHits));
+                    result.setCitations(toCitations(vectorHits, null));
+                    cacheResult(cacheKey, result);
+                    return result;
                 }
                 log.debug("向量检索未命中，回退关键词检索");
             } catch (Exception e) {
@@ -105,54 +113,101 @@ public class RAGServiceImpl implements RAGService {
         //3、关键词检索
         List<String> keywords = extraKeywords(content);
         log.debug("RAG 检索关键词：{}", keywords);
-        if (keywords.isEmpty()){
-            return new ArrayList<>();
-        }
-
-        //4、多关键词检索 + 候选去重
-        List<LearningMaterial> candidates = new ArrayList<>();
-        Set<Long> addedIds = new HashSet<>();
-        for (String keyword : keywords) {
-            if (keyword.length()<2) continue;
-            try{
-                List<LearningMaterial> hits = learningMaterialMapper.searchByKeyword(keyword, CANDIDATE_LIMIT);
-                for (LearningMaterial m : hits) {
-                    if (m !=null && m.getId() !=null && addedIds.add(m.getId())){
-                        candidates.add(m);
+        if (!keywords.isEmpty()) {
+            //4、多关键词检索 + 候选去重
+            List<LearningMaterial> candidates = new ArrayList<>();
+            Set<Long> addedIds = new HashSet<>();
+            for (String keyword : keywords) {
+                if (keyword.length()<2) continue;
+                try{
+                    List<LearningMaterial> hits = learningMaterialMapper.searchByKeyword(keyword, CANDIDATE_LIMIT);
+                    for (LearningMaterial m : hits) {
+                        if (m !=null && m.getId() !=null && addedIds.add(m.getId())){
+                            candidates.add(m);
+                        }
                     }
+                }catch (Exception e){
+                    log.warn("关键词检索失败：{} - {}", keyword, e.getMessage());
                 }
-            }catch (Exception e){
-                log.warn("关键词检索失败：{} - {}", keyword, e.getMessage());
+            }
+
+            // 5. 相关性打分排序 + 截取 topK
+            if (!candidates.isEmpty()) {
+                Map<Long, Double> scores = scoreByRelevance(candidates, keywords);
+                List<LearningMaterial> ranked = sortedByScore(candidates, scores);
+                List<LearningMaterial> top = ranked.size() > k
+                        ? new ArrayList<>(ranked.subList(0, k))
+                        : ranked;
+                result.setMode(RetrievalResult.MODE_KEYWORD);
+                result.setKeywords(keywords);
+                result.setMaterials(top);
+                result.setCitations(toCitations(top, scores));
+                cacheResult(cacheKey, result);
+                log.info("RAG 关键词检索完成，返回 {} 条学习资料", top.size());
+                return result;
             }
         }
 
-        //4、兜底，候选为空时选取热门资料
-        if (candidates.isEmpty()) {
-            try {
-                candidates = learningMaterialMapper.selectPublishedTop(CANDIDATE_LIMIT);
-            } catch (Exception e) {
-                log.error("RAG 获取热门资料失败：{}", e.getMessage());
-                return new ArrayList<>();
+        //6、兜底：关键词未命中时选取热门资料（仍按相关性排序后截取 topK）
+        try {
+            List<LearningMaterial> candidates = learningMaterialMapper.selectPublishedTop(CANDIDATE_LIMIT);
+            if (candidates != null && !candidates.isEmpty()) {
+                Map<Long, Double> scores = scoreByRelevance(candidates, keywords);
+                List<LearningMaterial> ranked = sortedByScore(candidates, scores);
+                List<LearningMaterial> top = ranked.size() > k
+                        ? new ArrayList<>(ranked.subList(0, k))
+                        : ranked;
+                result.setMode(RetrievalResult.MODE_FALLBACK_POPULAR);
+                result.setKeywords(keywords);
+                result.setMaterials(top);
+                result.setCitations(toCitations(top, null));
+                cacheResult(cacheKey, result);
+                log.info("RAG 关键词未命中，兜底返回 {} 条热门资料", top.size());
             }
+        } catch (Exception e) {
+            log.error("RAG 获取热门资料失败：{}", e.getMessage());
         }
-
-        // 5. 相关性打分排序
-        List<LearningMaterial> ranked = rankByRelevance(candidates, keywords);
-
-        // 6. 截取 topK
-        List<LearningMaterial> result = ranked.size() > k
-                ? new ArrayList<>(ranked.subList(0, k))
-                : ranked;
-
-        // 7. 写入缓存
-        cacheResult(cacheKey, result);
-
-        log.info("RAG 检索完成，返回 {} 条学习资料", result.size());
         return result;
     }
 
+    /** 把材料转成带引用元数据的条目；score 映射不到时为 null */
+    private List<RagCitationDTO> toCitations(List<LearningMaterial> materials, Map<Long, Double> scores) {
+        List<RagCitationDTO> citations = new ArrayList<>();
+        if (materials == null) {
+            return citations;
+        }
+        for (LearningMaterial m : materials) {
+            if (m == null) {
+                continue;
+            }
+            RagCitationDTO c = new RagCitationDTO();
+            c.setId(m.getId());
+            c.setTitle(m.getTitle());
+            c.setMaterialType(m.getMaterialType());
+            c.setTopic(m.getTopic());
+            c.setDifficulty(m.getDifficulty());
+            c.setSource(m.getSource());
+            c.setSourceUrl(m.getSourceUrl());
+            c.setSnippet(truncateSnippet(m.getContent()));
+            if (scores != null && m.getId() != null) {
+                c.setScore(scores.get(m.getId()));
+            }
+            citations.add(c);
+        }
+        return citations;
+    }
+
+    /** 引用摘录截断，与 formatMaterial 的 250 字口径一致 */
+    private String truncateSnippet(String content) {
+        if (content == null) {
+            return null;
+        }
+        String trimmed = content.trim();
+        return trimmed.length() <= 250 ? trimmed : trimmed.substring(0, 250) + "...";
+    }
+
     /** 统一的缓存写入，失败不影响主流程（Redis 不可用时降级为不缓存） */
-    private void cacheResult(String cacheKey, List<LearningMaterial> result) {
+    private void cacheResult(String cacheKey, RetrievalResult result) {
         if (cacheKey == null || result == null || result.isEmpty()) {
             return;
         }
@@ -198,8 +253,8 @@ public class RAGServiceImpl implements RAGService {
         return new ArrayList<>(keywords);
     }
 
-    //多维度打分：标题5 / 主题3 / 标签3 / 内容1 + 使用次数热度
-    private List<LearningMaterial> rankByRelevance(List<LearningMaterial> candidates, List<String> keywords) {
+    //多维度打分：标题5 / 主题3 / 标签3 / 内容1 + 使用次数热度；分数随引用一起透出
+    private Map<Long, Double> scoreByRelevance(List<LearningMaterial> candidates, List<String> keywords) {
         Map<Long, Double> scores = new HashMap<>();
         for (LearningMaterial m : candidates) {
             double score = 0.0;
@@ -226,7 +281,10 @@ public class RAGServiceImpl implements RAGService {
 
             scores.put(m.getId(), score);
         }
+        return scores;
+    }
 
+    private List<LearningMaterial> sortedByScore(List<LearningMaterial> candidates, Map<Long, Double> scores) {
         return candidates.stream()
                 .sorted((a, b) -> Double.compare(
                         scores.getOrDefault(b.getId(), 0.0),
