@@ -5,6 +5,7 @@ import com.alibaba.fastjson2.JSONObject;
 import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
+import demo16.backend.ai.context.PromptContextService;
 import demo16.backend.service.AI.AIService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,15 +19,18 @@ import java.util.Map;
  *
  * <p>与出题工具配对，构成「出题 → 作答 → 批改 → 反思」的最小闭环。
  * 反馈必须说明**错因**（而不只是对错），这是产品对比传统题库的核心差异。
+ * 批改 prompt 额外注入目标知识点掌握度（buildFocus），让反馈能点名学生的真实水平。
  */
 @Slf4j
 @Component
 public class EvaluateAnswerTool implements AgentCapabilityTool {
 
     private final AIService aiService;
+    private final PromptContextService promptContextService;
 
-    public EvaluateAnswerTool(AIService aiService) {
+    public EvaluateAnswerTool(AIService aiService, PromptContextService promptContextService) {
         this.aiService = aiService;
+        this.promptContextService = promptContextService;
     }
 
     @Override
@@ -59,6 +63,10 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         props.put("questionType", Map.of(
                 "type", "string",
                 "description", "题型，例如 单选/填空/翻译/写作。默认为单选。"));
+        props.put("knowledgePoint", Map.of(
+                "type", "string",
+                "description", "本题考查的知识点名称或ID（若已知，如出题时返回的 knowledgePoint）。"
+                        + "提供后反馈会结合学生对知识点的掌握度做针对性分析。"));
         props.put("studentId", Map.of(
                 "type", "string",
                 "description", "学生ID。无需填写，服务端会自动注入当前登录学生。"));
@@ -88,9 +96,17 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         if (questionType == null || questionType.isBlank()) {
             questionType = "单选";
         }
+        String knowledgePoint = str(arguments.get("knowledgePoint"));
 
-        String prompt = buildPrompt(stem, studentAnswer, correctAnswer, questionType);
-        Map<String, Object> aiResponse = aiService.callChatAPI(prompt);
+        // 目标知识点掌握度精注入：批改反馈能结合学生对该知识点的真实水平
+        String focus = knowledgePoint == null ? ""
+                : promptContextService.buildFocus(
+                        context == null ? null : context.getStudentId(), knowledgePoint);
+
+        String prompt = buildPrompt(stem, studentAnswer, correctAnswer, questionType, focus);
+        // Agent 工具运行在异步线程（SSE 路径），必须显式传 studentId 才能注入学情
+        String studentId = context == null ? null : context.getStudentId();
+        Map<String, Object> aiResponse = aiService.callChatAPI(studentId, "evaluate_answer", prompt);
 
         if (aiResponse == null || !Boolean.TRUE.equals(aiResponse.get("success"))) {
             result.put("error", "批改失败，请稍后重试");
@@ -134,9 +150,13 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         }
     }
 
-    private String buildPrompt(String stem, String studentAnswer, String correctAnswer, String questionType) {
+    private String buildPrompt(String stem, String studentAnswer, String correctAnswer,
+                               String questionType, String focus) {
         StringBuilder p = new StringBuilder();
         p.append("你是一名经验丰富的英语教师，正在批改学生作答。\n\n");
+        if (focus != null && !focus.isBlank()) {
+            p.append(focus).append("\n");
+        }
         p.append("【题型】").append(questionType).append("\n");
         p.append("【题目】\n").append(stem).append("\n\n");
         p.append("【学生作答】\n").append(studentAnswer).append("\n\n");

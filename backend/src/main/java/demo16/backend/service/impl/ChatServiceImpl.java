@@ -6,17 +6,13 @@ import demo16.backend.agent.AgentOrchestrator;
 import demo16.backend.dto.*;
 import demo16.backend.dto.RagCitationDTO;
 import demo16.backend.entity.ChatHistory;
-import demo16.backend.entity.KnowledgeGraph;
 import demo16.backend.entity.ProfileUpdate;
-import demo16.backend.entity.StudentKnowledgeMastery;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.ChatHistoryMapper;
-import demo16.backend.mapper.StudentProfileMapper;
 import demo16.backend.service.*;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.service.RAG.RAGService;
 import demo16.backend.service.RAG.RetrievalResult;
-import demo16.backend.service.cache.ProfileCacheService;
 import demo16.backend.security.CurrentUser;
 import demo16.backend.service.chat.ChatHistoryService;
 import lombok.extern.slf4j.Slf4j;
@@ -26,17 +22,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class ChatServiceImpl implements ChatService {
-
-    @Autowired
-    private KnowledgeMasteryService knowledgeMasteryService;
-
-    @Autowired
-    private KnowledgeGraphService knowledgeGraphService;
 
     @Autowired
     private AIService aIService;
@@ -57,13 +46,7 @@ public class ChatServiceImpl implements ChatService {
     private ChatHistoryService chatHistoryService;
 
     @Autowired
-    private StudentProfileMapper studentProfileMapper;
-
-    @Autowired
     private AgentOrchestrator agentOrchestrator;
-
-    @Autowired
-    private ProfileCacheService profileCacheService;
 
     @Autowired
     private CurrentUser currentUser;
@@ -201,17 +184,7 @@ public class ChatServiceImpl implements ChatService {
 
         StringBuilder prompt = new StringBuilder();
 
-        //拿到当前学生的学情画像，在发问时对其进行精准提问
-        StudentProfile profile = studentProfileMapper.selectStudentProfileById(dto.getStudentId());
-        if (profile != null) {
-            prompt.append("\n当前学情画像：\n");
-            prompt.append(String.format("词汇：%d, 语法：%d, 阅读：%d, 听力：%d, 写作：%d, 口语：%d\n",
-                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
-                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore()));
-            prompt.append("薄弱项：").append(profile.getWeaknesses()).append("\n");
-            prompt.append("优势项：").append(profile.getStrengths()).append("\n");
-        }
-
+        // 学情画像由 callChatAPI 统一注入（PromptContextService 唯一出口），此处不再手工拼接
         prompt.append("你是一名经验丰富的英语辅导教师，采用苏格拉底式教学法。学生遇到了学习困难，请你通过逐步引导帮助学生自己解决问题。\n\n");
         prompt.append("【苏格拉底教学法四步走】\n");
         prompt.append("第一步「确认理解」：先问学生目前对这个问题的理解程度，了解卡在哪里\n");
@@ -249,16 +222,7 @@ public class ChatServiceImpl implements ChatService {
         }
         prompt.append("\n请根据学生的学情画像，制定个性化学习计划。");
 
-        //注入当前学情画像
-        StudentProfile profile = studentProfileMapper.selectStudentProfileById(dto.getStudentId());
-        if (profile != null) {
-            prompt.append("\n当前学情画像：\n");
-            prompt.append(String.format("词汇：%d, 语法：%d, 阅读：%d, 听力：%d, 写作：%d, 口语：%d\n",
-                    profile.getVocabularyScore(), profile.getGrammarScore(), profile.getReadingScore(),
-                    profile.getListeningScore(), profile.getWritingScore(), profile.getSpeakingScore()));
-            prompt.append("薄弱项：").append(profile.getWeaknesses()).append("\n");
-            prompt.append("优势项：").append(profile.getStrengths()).append("\n");
-        }
+        // 学情画像由 callChatAPI 统一注入（PromptContextService 唯一出口）
 
         Map<String, Object> aiResponse = aIService.callChatAPI(prompt.toString());
         String replyContent = (String) aiResponse.getOrDefault("content", "根据您的学情分析，我为您制定了以下学习计划...");
@@ -290,8 +254,7 @@ public class ChatServiceImpl implements ChatService {
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一个友好的英语学习助手。");
-        // 记忆注入：让 AI 知道这个学生哪里弱、哪里强
-        appendStudentMemory(prompt, dto.getStudentId());
+        // 学情记忆由 callChatAPI 统一注入（PromptContextService 唯一出口），此处不再追加，避免双注入
         prompt.append("\n学生消息：").append(dto.getContent()).append("\n");
         prompt.append("\n历史对话：\n");
         for (ChatHistory h : context) {
@@ -318,8 +281,7 @@ public class ChatServiceImpl implements ChatService {
         prompt.append("2. 先确认学生当前的理解程度\n");
         prompt.append("3. 每一步只给一个提示，逐步引导\n");
         prompt.append("4. 使用鼓励性语言，保持耐心\n\n");
-        // 记忆注入：引导式答疑同样要知道学生的薄弱项，才能问对地方
-        appendStudentMemory(prompt, dto.getStudentId());
+        // 学情记忆由 callChatAPI 统一注入（PromptContextService 唯一出口），此处不再追加，避免双注入
         prompt.append("用户消息：").append(dto.getContent()).append("\n\n");
         prompt.append("历史对话：\n");
         for (ChatHistory h : context) {
@@ -705,6 +667,7 @@ public class ChatServiceImpl implements ChatService {
         response.setAgentTrace(toTrace(result));
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
+        response.setContextSummary(promptContextService.buildContextSummary(dto.getStudentId()));
         response.setContent(result.isSuccess() && result.getContent() != null
                 ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
@@ -725,6 +688,7 @@ public class ChatServiceImpl implements ChatService {
         response.setAgentTrace(toTrace(result));
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
+        response.setContextSummary(promptContextService.buildContextSummary(dto.getStudentId()));
 
         if (result.isSuccess() && result.getContent() != null) {
             response.setContent(result.getContent());
@@ -738,68 +702,18 @@ public class ChatServiceImpl implements ChatService {
 
     /**
      * 为所有 Agent 对话统一准备学情记忆，避免只有某几个工具调用时才拥有画像信息。
-     * 摘要由服务端从画像和掌握度表生成，模型不能通过参数伪造或越权替换。
+     * 摘要由服务端从画像和掌握度表生成（PromptContextService 唯一出口），
+     * 模型不能通过参数伪造或越权替换。
      */
     private void enrichAgentContext(AgentContext context) {
         if (context == null || context.getStudentId() == null || context.getStudentId().isBlank()) {
             return;
         }
         try {
-            StudentProfile profile = profileCacheService.getProfileWithCache(context.getStudentId());
-            List<StudentKnowledgeMastery> masteryList = knowledgeMasteryService
-                    .getMasteryList(context.getStudentId());
-            Map<String, String> knowledgeNames = knowledgeGraphService.getAll().stream()
-                    .filter(item -> item.getKnowledgeId() != null && item.getKnowledgeName() != null)
-                    .collect(Collectors.toMap(KnowledgeGraph::getKnowledgeId,
-                            KnowledgeGraph::getKnowledgeName, (left, right) -> left,
-                            LinkedHashMap::new));
-
-            StringBuilder memory = new StringBuilder();
-            if (profile != null) {
-                memory.append("考试=").append(valueOrUnknown(profile.getExamType()))
-                        .append("，目标分数=").append(valueOrUnknown(profile.getTargetScore()))
-                        .append("，截止日期=").append(valueOrUnknown(profile.getDeadline())).append("\n");
-                memory.append("六维画像：词汇=").append(score(profile.getVocabularyScore()))
-                        .append("，语法=").append(score(profile.getGrammarScore()))
-                        .append("，阅读=").append(score(profile.getReadingScore()))
-                        .append("，听力=").append(score(profile.getListeningScore()))
-                        .append("，写作=").append(score(profile.getWritingScore()))
-                        .append("，口语=").append(score(profile.getSpeakingScore())).append("\n");
-                memory.append("薄弱项=").append(valueOrUnknown(profile.getWeaknesses()))
-                        .append("；优势项=").append(valueOrUnknown(profile.getStrengths())).append("\n");
-            } else {
-                memory.append("学生尚未完成学情诊断，暂时没有六维画像。\n");
-            }
-
-            List<StudentKnowledgeMastery> weakMastery = masteryList == null ? List.of() : masteryList.stream()
-                    .filter(item -> item.getMasteryLevel() != null)
-                    .sorted(Comparator.comparing(StudentKnowledgeMastery::getMasteryLevel))
-                    .limit(8)
-                    .collect(Collectors.toList());
-            if (!weakMastery.isEmpty()) {
-                memory.append("掌握度最低的知识点：");
-                for (int i = 0; i < weakMastery.size(); i++) {
-                    StudentKnowledgeMastery item = weakMastery.get(i);
-                    if (i > 0) memory.append("、");
-                    memory.append(knowledgeNames.getOrDefault(item.getKnowledgeId(), item.getKnowledgeId()))
-                            .append("=").append(item.getMasteryLevel()).append("%");
-                }
-                memory.append("\n");
-            } else {
-                memory.append("暂无细粒度知识点掌握度记录。\n");
-            }
-            context.setLearningMemory(memory.toString());
+            context.setLearningMemory(promptContextService.buildSummary(context.getStudentId()));
         } catch (Exception e) {
             log.warn("构建 Agent 学情记忆失败，继续使用工具查询：{}", e.getMessage());
         }
-    }
-
-    private String score(Integer value) {
-        return value == null ? "暂无" : value + "/100";
-    }
-
-    private String valueOrUnknown(Object value) {
-        return value == null || value.toString().isBlank() ? "暂无" : value.toString();
     }
 
     private List<Map<String, Object>> historyWithoutCurrent(String sessionId, String currentContent) {
@@ -901,72 +815,13 @@ public class ChatServiceImpl implements ChatService {
             return Collections.emptyList();
         }
     }
+
     /**
-     * 构建学生长期记忆块，注入到对话 prompt 中。
-     *
-     * <p>这是「AI 记得你」的实现基础：把六维画像、薄弱项、优势项与知识图谱掌握度
-     * 汇总成一段文本，让模型在对话时知道「这个学生哪里弱、哪里强」。
+     * 构建学生长期记忆块（PromptContextService 唯一出口），用于判断是否成功注入学情。
      *
      * @param studentId 学生ID（由服务端会话提供，不接受客户端传入）
-     * @return 记忆块文本；无画像时返回空串，由调用方决定是否写入 prompt
      */
     private String buildStudentMemory(String studentId) {
         return promptContextService.buildSummary(studentId);
-    }
-
-    /** 分数为 null 时按 0 处理，避免 String.format 输出 null */
-    private int safeScore(Integer score) {
-        return score == null ? 0 : score;
-    }
-
-    /** 把任意 Number/字符串安全转成 double，转不了就用默认值（防 ClassCastException） */
-    private double toDouble(Object value, double defaultValue) {
-        if (value instanceof Number) {
-            return ((Number) value).doubleValue();
-        }
-        if (value instanceof String) {
-            try {
-                return Double.parseDouble((String) value);
-            } catch (NumberFormatException ignored) {
-                return defaultValue;
-            }
-        }
-        return defaultValue;
-    }
-
-    /** 把记忆块追加到 prompt；无记忆时不写任何内容，避免污染 prompt */
-    private void appendStudentMemory(StringBuilder prompt, String studentId) {
-        try {
-            String memory = buildStudentMemory(studentId);
-            if (memory != null && !memory.isEmpty()) {
-                prompt.append("\n").append(memory).append("\n");
-                log.debug("已注入学生记忆块，studentId={}，长度={}", studentId, memory.length());
-            }
-        } catch (Exception e) {
-            // 记忆构建失败不能影响主对话流程
-            log.warn("注入学生记忆块失败，studentId={}：{}", studentId, e.getMessage());
-        }
-    }
-
-    private void appendIfPresent(StringBuilder sb, String label, String value) {
-        if (value != null && !value.isBlank()) {
-            sb.append(label).append(value).append("\n");
-        }
-    }
-
-    /** 用知识点ID换取可读名称；查询失败时退回ID，保证 prompt 不会因此构建失败 */
-    private String resolveKnowledgeName(String knowledgeId) {
-        if (knowledgeId == null || knowledgeId.isBlank()) {
-            return "未命名知识点";
-        }
-        try {
-            KnowledgeGraph node = knowledgeGraphService.getByKnowledgeId(knowledgeId);
-            if (node != null && node.getKnowledgeName() != null && !node.getKnowledgeName().isBlank()) {
-                return node.getKnowledgeName();
-            }
-        } catch (Exception e) {
-            log.debug("查询知识点名称失败，knowledgeId={}：{}", knowledgeId, e.getMessage());
-        }
-        return knowledgeId;
     }
 }

@@ -80,7 +80,7 @@ public class KnowledgeGraphAI {
         List<List<String>> batches = partition(new ArrayList<>(rawPoints), EXTRACT_BATCH_SIZE);
 
         for (List<String> batch : batches) {
-            Map<String, Object> aiResult = aiService.callChatAPI(buildExtractPrompt(batch));
+            Map<String, Object> aiResult = aiService.callChatAPIStraight(buildExtractPrompt(batch));
             if (!Boolean.TRUE.equals(aiResult.get("success"))) {
                 failedBatches++;
                 continue;
@@ -140,7 +140,7 @@ public class KnowledgeGraphAI {
         int failedBatches = 0;
 
         for (List<String> batch : partition(names, RELATION_BATCH_SIZE)) {
-            Map<String, Object> aiResult = aiService.callChatAPI(buildRelationPrompt(batch));
+            Map<String, Object> aiResult = aiService.callChatAPIStraight(buildRelationPrompt(batch));
             if (!Boolean.TRUE.equals(aiResult.get("success"))) {
                 failedBatches++;
                 continue;

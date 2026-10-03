@@ -3,9 +3,7 @@ package demo16.backend.agent.tools;
 import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
-import demo16.backend.entity.StudentProfile;
 import demo16.backend.service.AI.AIService;
-import demo16.backend.service.cache.ProfileCacheService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -21,17 +19,17 @@ import java.util.Map;
  *
  * <p>与通用 AI 聊天工具的核心区别：这里的引导必须**结合该学生的
  * 真实学情**（薄弱项、分数）来问，而不是泛泛地"你觉得呢"。
+ * 学情上下文由 callChatAPI 统一注入（PromptContextService 唯一出口）；
+ * 本工具跑在 Agent 异步线程上，必须显式传 studentId。
  */
 @Slf4j
 @Component
 public class TutorGuideTool implements AgentCapabilityTool {
 
     private final AIService aiService;
-    private final ProfileCacheService profileCacheService;
 
-    public TutorGuideTool(AIService aiService, ProfileCacheService profileCacheService) {
+    public TutorGuideTool(AIService aiService) {
         this.aiService = aiService;
-        this.profileCacheService = profileCacheService;
     }
 
     @Override
@@ -84,8 +82,10 @@ public class TutorGuideTool implements AgentCapabilityTool {
                 ? null : String.valueOf(arguments.get("studentAttempt"));
         boolean direct = "direct".equalsIgnoreCase(String.valueOf(arguments.get("mode")));
 
-        String prompt = buildTutorPrompt(question, attempt, direct, context);
-        Map<String, Object> aiResponse = aiService.callChatAPI(prompt);
+        String prompt = buildTutorPrompt(question, attempt, direct);
+        // Agent 工具运行在异步线程（SSE 路径），必须显式传 studentId 才能注入学情
+        String studentId = context == null ? null : context.getStudentId();
+        Map<String, Object> aiResponse = aiService.callChatAPI(studentId, "tutor_guide", prompt);
 
         if (aiResponse == null || !Boolean.TRUE.equals(aiResponse.get("success"))) {
             result.put("error", "生成引导问题失败，请稍后重试");
@@ -101,10 +101,9 @@ public class TutorGuideTool implements AgentCapabilityTool {
     }
 
     /**
-     * 构建苏格拉底式引导 prompt。
-     * 关键点：注入学生真实薄弱项，让引导"问在对的地方"；并内嵌防止越权的约束。
+     * 构建苏格拉底式引导 prompt。学情背景由 callChatAPI 统一注入，这里只保留引导方法论。
      */
-    private String buildTutorPrompt(String question, String attempt, boolean direct, AgentContext context) {
+    private String buildTutorPrompt(String question, String attempt, boolean direct) {
         StringBuilder p = new StringBuilder();
 
         if (direct) {
@@ -119,11 +118,7 @@ public class TutorGuideTool implements AgentCapabilityTool {
                     .append("4. 学生答对后，用一句话总结原理并给予鼓励\n\n");
         }
 
-        // 注入真实学情：让引导针对该学生的薄弱环节，而不是泛泛而谈
-        String memory = buildStudentContext(context);
-        if (!memory.isEmpty()) {
-            p.append(memory).append("\n");
-        }
+        p.append("请结合学生学情上下文中的薄弱环节设计引导问题，让引导问在对的地方。\n\n");
 
         p.append("【学生的问题】\n").append(question).append("\n\n");
 
@@ -143,41 +138,5 @@ public class TutorGuideTool implements AgentCapabilityTool {
             p.append("- 结尾必须是一个引导性问题，而不是结论\n");
         }
         return p.toString();
-    }
-
-    /** 读取学生画像，拼成简短的背景信息块 */
-    private String buildStudentContext(AgentContext context) {
-        if (context == null || context.getStudentId() == null) {
-            return "";
-        }
-        try {
-            StudentProfile profile = profileCacheService.getProfileWithCache(context.getStudentId());
-            if (profile == null) {
-                return "";
-            }
-            StringBuilder sb = new StringBuilder("【该学生的学情背景】\n");
-            if (profile.getExamType() != null && !profile.getExamType().isBlank()) {
-                sb.append("- 备考：").append(profile.getExamType()).append("\n");
-            }
-            sb.append("- 六维得分：词汇").append(nz(profile.getVocabularyScore()))
-                    .append(" / 语法").append(nz(profile.getGrammarScore()))
-                    .append(" / 阅读").append(nz(profile.getReadingScore()))
-                    .append(" / 听力").append(nz(profile.getListeningScore()))
-                    .append(" / 写作").append(nz(profile.getWritingScore()))
-                    .append(" / 口语").append(nz(profile.getSpeakingScore()))
-                    .append("\n");
-            if (profile.getWeaknesses() != null && !profile.getWeaknesses().isBlank()) {
-                sb.append("- 已知薄弱项：").append(profile.getWeaknesses()).append("\n");
-            }
-            sb.append("请结合该学生的薄弱环节设计引导问题。\n");
-            return sb.toString();
-        } catch (Exception e) {
-            log.debug("读取学情失败，跳过背景注入：{}", e.getMessage());
-            return "";
-        }
-    }
-
-    private int nz(Integer v) {
-        return v == null ? 0 : v;
     }
 }

@@ -29,11 +29,14 @@ public class ChatResponseDTO {
     /** 本次回答引用的学习资料（含来源），前端渲染「参考来源」卡片，与正文 [编号] 对应 */
     private List<CitationItem> citations;
 
-    /** 本次回复是否由 Agent（Function Calling）路径产生 */
+    /** 本次回答是否由 Agent（Function Calling）路径产生 */
     private Boolean agentUsed;
 
     /** 本次回复是否注入了学生长期记忆 */
     private Boolean memoryInjected;
+
+    /** 一句话脱敏学情摘要（与注入 Prompt 的内容同源），前端展示「结合了什么学情」 */
+    private String contextSummary;
 
     /** 单次工具调用记录（对外展示用） */
     @Data

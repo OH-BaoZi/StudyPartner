@@ -79,9 +79,9 @@
               </div>
             </div>
 
-            <!-- 记忆注入提示：呼应"AI 记得你" -->
+            <!-- 记忆注入提示：展示本次实际结合的学情（与后端注入内容同源） -->
             <div v-if="msg.memoryInjected" class="memory-hint">
-              已结合你的学情画像作答
+              {{ msg.contextSummary || '已结合你的学情画像作答' }}
             </div>
 
             <div v-if="msg.phase" class="agent-live-hint">
@@ -401,6 +401,7 @@ const handleSend = async () => {
         agentTrace: response?.agentTrace || [],
         citations: response?.citations || [],
         memoryInjected: response?.memoryInjected || false,
+        contextSummary: response?.contextSummary || '',
         agentUsed: response?.agentUsed || false
       })
     } else {
@@ -456,7 +457,8 @@ const handleSend = async () => {
             phase: '',
             agentTrace: response?.agentTrace || [],
             citations: response?.citations || [],
-            memoryInjected: response?.memoryInjected || false
+            memoryInjected: response?.memoryInjected || false,
+            contextSummary: response?.contextSummary || ''
           })
         },
         onError: () => {
@@ -470,7 +472,9 @@ const handleSend = async () => {
           content: accumulatedContent,
           phase: '',
           agentTrace: streamResponse?.agentTrace || [],
-          citations: streamResponse?.citations || []
+          citations: streamResponse?.citations || [],
+          memoryInjected: streamResponse?.memoryInjected || false,
+          contextSummary: streamResponse?.contextSummary || ''
         })
       }
     }

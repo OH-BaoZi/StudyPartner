@@ -60,6 +60,9 @@ public class LearningController {
     private AIService aiService;
 
     @Autowired
+    private demo16.backend.ai.context.PromptContextService promptContextService;
+
+    @Autowired
     private DiagnosisService diagnosisService;
 
     @Autowired
@@ -357,7 +360,7 @@ public class LearningController {
 
         log.info("自由模式语法提交: studentId={}, 答题数={}", studentId, answers != null ? answers.size() : 0);
 
-        Map<String, Object> evaluation = grammarTool.evaluateAnswers(questions, answers);
+        Map<String, Object> evaluation = grammarTool.evaluateAnswers(studentId, questions, answers);
 
         LearningRecord record = new LearningRecord();
         record.setStudentId(studentId);
@@ -389,13 +392,17 @@ public class LearningController {
         String content = (String) body.getOrDefault("content", "");
         String studentId = (String) body.get("studentId");
         String levelHint = resolveExamTypeDisplay(studentId);
+        // 薄弱项来自 PromptContextService 唯一出口，出题贴近学生真实水平
+        String brief = promptContextService.buildProfileBrief(studentId);
+        String weaknessHint = brief.isBlank() ? "" : "；薄弱项见下方学情简报";
         log.info("AI生成阅读题目: title={}, level={}", title, levelHint);
 
         String prompt;
         if (content == null || content.isBlank()) {
             prompt = "你是一名专业的英语阅读出题老师。请根据以下任务主题生成一篇英语阅读材料和5道选择题。\n\n"
                     + "【任务主题】" + title + "\n"
-                    + "【学生水平】" + levelHint + "\n"
+                    + "【学生水平】" + levelHint + weaknessHint + "\n"
+                    + (brief.isBlank() ? "" : "【该学生学情】" + brief + "\n")
                     + "【难度要求】文章和题目必须严格匹配学生水平，小学阶段只使用简单句和基础词汇，禁止四六级难度。\n\n"
                     + "【输出格式（严格JSON）】\n"
                     + "{\"passage\":\"英文阅读材料全文\",\"questions\":[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"中文解析\"}]}";
@@ -403,6 +410,7 @@ public class LearningController {
             prompt = "请根据以下阅读材料生成5道选择题，严格返回JSON数组格式：\n" +
                     "[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\"}]\n\n" +
                     "学生水平：" + levelHint + "\n" +
+                    (brief.isBlank() ? "" : "该学生学情：" + brief + "\n") +
                     "题目难度必须严格匹配学生水平，小学阶段不要出现四六级难度表达。\n\n" +
                     "材料：" + content;
         }
@@ -451,9 +459,11 @@ public class LearningController {
 
         String aiFeedback = "阅读正确率 " + score + "%（" + correct + "/" + total + "），建议针对错题回读原文对应段落。";
         try {
+            String brief = promptContextService.buildProfileBrief(studentId);
             Map<String, Object> resp = aiService.callChatAPI(
-                    "你是一位英语阅读教练。学生阅读正确率 " + score + "%（" + correct + "/" + total + "）。" +
-                    "请给出简短评价、薄弱点分析和学习建议。直接输出，不要格式符号。");
+                    "你是一位英语阅读教练。学生阅读正确率 " + score + "%（" + correct + "/" + total + "）。"
+                    + (brief.isBlank() ? "" : "该学生学情：" + brief + "。请把本次表现与学生平时水平对比。")
+                    + "请给出简短评价、薄弱点分析和学习建议。直接输出，不要格式符号。");
             if (resp != null && Boolean.TRUE.equals(resp.get("success"))) {
                 aiFeedback = resp.get("content").toString();
             }

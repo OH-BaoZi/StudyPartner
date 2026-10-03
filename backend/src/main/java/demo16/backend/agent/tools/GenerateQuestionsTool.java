@@ -6,9 +6,7 @@ import com.alibaba.fastjson2.JSONObject;
 import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
-import demo16.backend.entity.StudentProfile;
 import demo16.backend.service.AI.AIService;
-import demo16.backend.service.cache.ProfileCacheService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -33,11 +31,9 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
     private static final int MAX_QUESTIONS = 10;
 
     private final AIService aiService;
-    private final ProfileCacheService profileCacheService;
 
-    public GenerateQuestionsTool(AIService aiService, ProfileCacheService profileCacheService) {
+    public GenerateQuestionsTool(AIService aiService) {
         this.aiService = aiService;
-        this.profileCacheService = profileCacheService;
     }
 
     @Override
@@ -84,10 +80,10 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
         String difficulty = normalizeDifficulty(arguments.get("difficulty"));
 
         String studentId = context == null ? null : context.getStudentId();
-        StudentProfile profile = loadProfile(studentId);
 
-        String prompt = buildPrompt(topic, count, difficulty, profile);
-        Map<String, Object> aiResponse = aiService.callChatAPI(prompt);
+        String prompt = buildPrompt(topic, count, difficulty);
+        // Agent 工具运行在异步线程（SSE 路径），必须显式传 studentId 才能注入学情
+        Map<String, Object> aiResponse = aiService.callChatAPI(studentId, "generate_questions", prompt);
 
         if (aiResponse == null || !Boolean.TRUE.equals(aiResponse.get("success"))) {
             result.put("error", "生成练习题失败，请稍后重试");
@@ -143,7 +139,7 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
         return null;
     }
 
-    private String buildPrompt(String topic, int count, String difficulty, StudentProfile profile) {
+    private String buildPrompt(String topic, int count, String difficulty) {
         StringBuilder p = new StringBuilder();
         p.append("你是一名四六级英语命题老师。请生成 ").append(count)
                 .append(" 道练习题，难度：").append(difficultyLabel(difficulty)).append("。\n\n");
@@ -152,16 +148,10 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
             p.append("【指定考点】").append(topic).append("\n\n");
         }
 
-        if (profile != null) {
-            p.append("【学生情况】\n");
-            if (profile.getExamType() != null && !profile.getExamType().isBlank()) {
-                p.append("- 备考：").append(profile.getExamType()).append("\n");
-            }
-            if (profile.getWeaknesses() != null && !profile.getWeaknesses().isBlank()) {
-                p.append("- 薄弱项：").append(profile.getWeaknesses()).append("\n");
-            }
-            p.append("请优先考查上述薄弱项。\n\n");
-        }
+        // 学生学情（备考类型/薄弱项/掌握度）由 callChatAPI 统一注入，这里保留出题特化指令
+        p.append("【出题要求】\n")
+                .append("- 结合学生学情上下文，优先考查其薄弱项和掌握度最低的知识点\n")
+                .append("- 题目难度贴合学生水平，不要超出其备考阶段\n\n");
 
         p.append("【输出要求】\n")
                 .append("严格返回 JSON 数组，不要任何解释文字，格式如下：\n")
@@ -172,22 +162,11 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
                 .append("    \"stem\": \"题干内容\",\n")
                 .append("    \"options\": [\"A. 选项1\", \"B. 选项2\", \"C. 选项3\", \"D. 选项4\"],\n")
                 .append("    \"answer\": \"A\",\n")
-                .append("    \"explanation\": \"简要解析\"\n")
+                .append("    \"explanation\": \"简要解析\",\n")
+                .append("    \"knowledgePoint\": \"考查的知识点名称\"\n")
                 .append("  }\n")
                 .append("]\n");
         return p.toString();
-    }
-
-    private StudentProfile loadProfile(String studentId) {
-        if (studentId == null || studentId.isBlank()) {
-            return null;
-        }
-        try {
-            return profileCacheService.getProfileWithCache(studentId);
-        } catch (Exception e) {
-            log.debug("读取学情失败，按通用难度出题：{}", e.getMessage());
-            return null;
-        }
     }
 
     private String difficultyLabel(String d) {

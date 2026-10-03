@@ -21,6 +21,9 @@ public class GrammarTool implements LearningTool {
     @Autowired
     private AIService aiService;
 
+    @Autowired
+    private demo16.backend.ai.context.PromptContextService promptContextService;
+
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("AI 生成语法题目: taskId={}", task.getId());
@@ -57,7 +60,7 @@ public class GrammarTool implements LearningTool {
         }
         int score = total > 0 ? (int) (correct * 100.0 / total) : 0;
 
-        String aiFeedback = generateAIFeedback(task.getTaskTitle(), correct, total, score);
+        String aiFeedback = generateAIFeedback(dto.getStudentId(), task.getTaskTitle(), correct, total, score);
         Map<String, Object> result = new HashMap<>();
         result.put("score", score);
         result.put("correctCount", correct);
@@ -100,7 +103,7 @@ public class GrammarTool implements LearningTool {
         }
     }
 
-    public Map<String, Object> evaluateAnswers(List<Map<String, Object>> questions, List<String> answers) {
+    public Map<String, Object> evaluateAnswers(String studentId, List<Map<String, Object>> questions, List<String> answers) {
         int correct = 0;
         int total = questions.size();
         if (answers != null) {
@@ -112,7 +115,7 @@ public class GrammarTool implements LearningTool {
         }
         int score = total > 0 ? (int) (correct * 100.0 / total) : 0;
 
-        String aiFeedback = generateAIFeedback("语法练习", correct, total, score);
+        String aiFeedback = generateAIFeedback(studentId, "语法练习", correct, total, score);
         Map<String, Object> result = new HashMap<>();
         result.put("score", score);
         result.put("correctCount", correct);
@@ -124,9 +127,15 @@ public class GrammarTool implements LearningTool {
 
     // ==================== 私有方法 ====================
 
-    private String generateAIFeedback(String topic, int correct, int total, int score) {
+    /** 反馈结合学生六维画像做对比（画像简报来自 PromptContextService 唯一出口） */
+    private String generateAIFeedback(String studentId, String topic, int correct, int total, int score) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一位专业的英语语法教练。请根据学生的答题情况给出个性化反馈和建议。\n\n");
+        String brief = promptContextService.buildProfileBrief(studentId);
+        if (!brief.isEmpty()) {
+            prompt.append("【该学生学情】").append(brief).append("\n");
+            prompt.append("请把本次成绩与学生平时水平对比，指出是进步还是退步。\n\n");
+        }
         prompt.append(String.format("【题目主题】%s\n", topic));
         prompt.append(String.format("【成绩】正确 %d/%d，得分 %d 分\n", correct, total, score));
         prompt.append("\n【要求】\n");

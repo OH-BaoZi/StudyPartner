@@ -373,7 +373,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         prompt.append("  \"feedback\": \"中文反馈（50-150字），指出发音问题和改进建议\"\n");
         prompt.append("}\n");
 
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
+        Map<String, Object> aiResult = aiService.callChatAPIStraight(prompt.toString());
         if (Boolean.TRUE.equals(aiResult.get("success"))) {
             try {
                 String content = aiResult.get("content").toString()
@@ -440,7 +440,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         prompt.append("  ...\n");
         prompt.append("]\n");
 
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
+        Map<String, Object> aiResult = aiService.callChatAPIStraight(prompt.toString());
         if (Boolean.TRUE.equals(aiResult.get("success"))) {
             try {
                 String content = aiResult.get("content").toString()
@@ -498,7 +498,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         prompt.append("  ...\n");
         prompt.append("]\n");
 
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
+        Map<String, Object> aiResult = aiService.callChatAPIStraight(prompt.toString());
         if (Boolean.TRUE.equals(aiResult.get("success"))) {
             try {
                 String content = aiResult.get("content").toString()

@@ -50,6 +50,9 @@ public class AIService {
     @Autowired
     private demo16.backend.service.cache.LearingPlanCacheService learningPlanCacheService;
 
+    @Autowired
+    private demo16.backend.security.CurrentUser currentUser;
+
     //文字/文件诊断分析
     public Map<String, Object> analyzeDiagnosis(String studentId, MultipartFile file, String description, String examType) {
         String prompt = buildDiagnosisPrompt(studentId, file, description, examType);
@@ -481,11 +484,33 @@ public class AIService {
         return prompt.toString();
     }
 
+    /**
+     * 默认业务调用：自动解析当前登录学生并注入学情上下文。
+     *
+     * <p>在请求线程上运行（Controller/Service 链路）时自动注入；
+     * 异步线程（如 SSE 的工具执行）没有请求上下文，自动跳过注入——
+     * 这类场景请改用 {@link #callChatAPI(String, String, String)} 显式传 studentId。
+     * 批处理/评分等不需要学情的场景请用 {@link #callChatAPIStraight(String)}。
+     */
     public Map<String, Object> callChatAPI(String prompt) {
+        return callChatAPI(resolveCurrentStudentId(), "general", prompt);
+    }
+
+    /** 显式豁免注入的调用：批处理（图谱维护）、客观评分、字段提取等不需要学情的场景 */
+    public Map<String, Object> callChatAPIStraight(String prompt) {
         return callChatAPI(null, "general", prompt);
     }
 
-    /** 兼容旧业务调用，同时为带学生身份的调用统一注入学情上下文。 */
+    private String resolveCurrentStudentId() {
+        try {
+            return currentUser.requiredStudentId();
+        } catch (Exception e) {
+            // 无请求上下文（异步线程/批处理）时跳过注入，调用方需显式传 studentId
+            return null;
+        }
+    }
+
+    /** 显式传学生身份的业务调用：唯一由调用方控制注入的入口（异步线程场景必用） */
     public Map<String, Object> callChatAPI(String studentId, String taskType, String prompt) {
         try {
             return businessAiService.chat(studentId, taskType,

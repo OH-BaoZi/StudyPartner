@@ -28,6 +28,9 @@ public class ReadingTool implements LearningTool {
     @Autowired
     private AIService aiService;
 
+    @Autowired
+    private demo16.backend.ai.context.PromptContextService promptContextService;
+
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("准备阅读任务: {}", task.getId());
@@ -146,6 +149,12 @@ public class ReadingTool implements LearningTool {
         prompt.append("你是一位专业的英语阅读教练。请根据学生的答题情况给出个性化反馈和建议。\n\n");
         prompt.append(String.format("【任务】%s\n", task.getTaskTitle()));
         prompt.append(String.format("【成绩】正确 %d/%d，得分 %d 分\n", correct, total, score));
+        // 学情简报来自 PromptContextService 唯一出口，让反馈与学生平时水平对比
+        String brief = promptContextService.buildProfileBrief(dto.getStudentId());
+        if (!brief.isEmpty()) {
+            prompt.append("【该学生学情】").append(brief).append("\n");
+            prompt.append("请把本次表现与学生平时水平对比。\n");
+        }
         if (dto.getFeedback() != null) {
             prompt.append(String.format("【学生反馈】%s\n", dto.getFeedback()));
         }
