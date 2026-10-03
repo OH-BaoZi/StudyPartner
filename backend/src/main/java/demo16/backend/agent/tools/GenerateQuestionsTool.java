@@ -111,6 +111,20 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
         result.put("count", questions.size());
         result.put("questions", questions);
         result.put("instruction", "请引导学生作答，不要直接给出正确答案。");
+
+        // 记忆闭环：登记「题目→知识点」，批改工具按题干匹配后回写掌握度
+        if (context != null) {
+            context.setQuizGenerated(true);
+            for (int i = 0; i < questions.size(); i++) {
+                JSONObject q = questions.getJSONObject(i);
+                if (q == null) continue;
+                String knowledgePoint = q.getString("knowledgePoint");
+                if (knowledgePoint == null || knowledgePoint.isBlank()) {
+                    knowledgePoint = topic;
+                }
+                context.registerQuestionKnowledge(q.getString("stem"), knowledgePoint);
+            }
+        }
         return result;
     }
 

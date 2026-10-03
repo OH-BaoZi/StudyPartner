@@ -53,21 +53,34 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
 
         log.info("学习计划 planId={} 已全部完成，触发自动重新诊断（反思）", planId);
         try {
-            reflect(studentId, planId);
-            reflectedPlans.add(planId);
+            if (doReestimate(studentId, "计划完成")) {
+                reflectedPlans.add(planId);
+            }
         } catch (Exception e) {
             log.error("计划反思失败 planId={}: {}", planId, e.getMessage(), e);
         }
     }
 
-    private void reflect(String studentId, Long planId) {
+    @Override
+    public boolean reestimateFromInteraction(String studentId) {
+        if (studentId == null || studentId.isBlank()) return false;
+        try {
+            return doReestimate(studentId, "对话练习");
+        } catch (Exception e) {
+            log.warn("交互后学情重估失败 studentId={}: {}", studentId, e.getMessage());
+            return false;
+        }
+    }
+
+    /** 共用重估流程：读取当前画像 + 学习记录 + 掌握度，交给 AI 重估后保存（缓存经 save 链路同步刷新） */
+    private boolean doReestimate(String studentId, String scenario) {
         StudentProfile existing = diagnosisService.getStudentProfile(studentId);
 
-        String prompt = buildPrompt(studentId, existing);
+        String prompt = buildPrompt(studentId, existing, scenario);
         Map<String, Object> aiResult = aiService.callChatAPI(prompt);
         if (!Boolean.TRUE.equals(aiResult.get("success"))) {
             log.warn("反思诊断 AI 调用失败，跳过学情更新");
-            return;
+            return false;
         }
 
         JSONObject parsed;
@@ -76,7 +89,7 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
                     .replace("```json", "").replace("```", "").trim());
         } catch (Exception e) {
             log.warn("反思诊断结果解析失败: {}", e.getMessage());
-            return;
+            return false;
         }
 
         StudentProfile profile = existing != null ? existing : new StudentProfile();
@@ -94,7 +107,8 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         if (parsed.get("strengths") != null) profile.setStrengths(parsed.get("strengths").toString());
 
         diagnosisService.saveStudentProfile(profile, "REFLECTION");
-        log.info("计划反思完成 planId={} studentId={}，学情已更新。总结：{}", planId, studentId, parsed.getString("summary"));
+        log.info("学情重估完成（{}）studentId={}，学情已更新。总结：{}", scenario, studentId, parsed.getString("summary"));
+        return true;
     }
 
     private void applyIfPresent(JSONObject json, String key,
@@ -109,9 +123,11 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         setter.accept(Math.max(0, Math.min(100, v)));
     }
 
-    private String buildPrompt(String studentId, StudentProfile existing) {
+    private String buildPrompt(String studentId, StudentProfile existing, String scenario) {
         StringBuilder sb = new StringBuilder();
-        sb.append("你是一名专业的英语学习诊断专家。学生刚刚完成了一个完整的学习计划，请根据其学习表现数据重新评估学情。\n\n");
+        sb.append("你是一名专业的英语学习诊断专家。学生在")
+                .append("计划完成".equals(scenario) ? "完成一个完整的学习计划后" : "对话练习中完成了一轮出题与批改后")
+                .append("，请根据其学习表现数据重新评估学情。\n\n");
 
         sb.append("【原有学情（六维分数 0-100，- 表示未评估）】\n");
         sb.append("词汇:").append(fmt(existing == null ? null : existing.getVocabularyScore()))

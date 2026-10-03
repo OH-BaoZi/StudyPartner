@@ -7,6 +7,7 @@ import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
 import demo16.backend.ai.context.PromptContextService;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.service.KnowledgeMasteryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,7 @@ import java.util.Map;
  * <p>与出题工具配对，构成「出题 → 作答 → 批改 → 反思」的最小闭环。
  * 反馈必须说明**错因**（而不只是对错），这是产品对比传统题库的核心差异。
  * 批改 prompt 额外注入目标知识点掌握度（buildFocus），让反馈能点名学生的真实水平。
+ * 批改成功后回写知识点掌握度（记忆闭环），失败不影响批改主流程。
  */
 @Slf4j
 @Component
@@ -27,10 +29,14 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
 
     private final AIService aiService;
     private final PromptContextService promptContextService;
+    private final KnowledgeMasteryService knowledgeMasteryService;
 
-    public EvaluateAnswerTool(AIService aiService, PromptContextService promptContextService) {
+    public EvaluateAnswerTool(AIService aiService,
+                              PromptContextService promptContextService,
+                              KnowledgeMasteryService knowledgeMasteryService) {
         this.aiService = aiService;
         this.promptContextService = promptContextService;
+        this.knowledgeMasteryService = knowledgeMasteryService;
     }
 
     @Override
@@ -135,6 +141,34 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         result.put("explanation", parsed.getString("explanation"));
         // 明确提示模型：批改之后应继续引导，体现产品的教学理念
         result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。");
+
+        // 记忆闭环：批改成功后回写知识点掌握度（updateByWeakPoints 内部做名称→图谱节点匹配，
+        // 匹配不到时静默跳过，绝不阻塞批改主流程）
+        if (context != null) {
+            context.setQuizEvaluated(true);
+        }
+        boolean masteryUpdated = false;
+        String knowledge = knowledgePoint;
+        if ((knowledge == null || knowledge.isBlank()) && context != null) {
+            knowledge = context.findKnowledgeByStem(stem);
+        }
+        if (knowledge != null && !knowledge.isBlank() && studentId != null && !studentId.isBlank()) {
+            try {
+                int correctCount = Boolean.TRUE.equals(parsed.getBoolean("isCorrect")) ? 1 : 0;
+                masteryUpdated = knowledgeMasteryService
+                        .updateByWeakPoints(studentId, List.of(knowledge), correctCount, 1) > 0;
+                if (knowledgePoint != null && context != null) {
+                    context.registerQuestionKnowledge(stem, knowledgePoint);
+                }
+            } catch (Exception e) {
+                log.warn("批改后回写掌握度失败（不阻塞主流程）：{}", e.getMessage());
+            }
+        }
+        result.put("masteryUpdated", masteryUpdated);
+        if (masteryUpdated) {
+            result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。"
+                    + "可顺带提及：这次练习已计入该知识点的掌握度记录。");
+        }
         return result;
     }
 

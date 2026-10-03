@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -58,6 +59,51 @@ public class AgentContext {
     /** 当前已分配的引用编号总数 */
     public int citationCount() {
         return citationCounter.get();
+    }
+
+    /**
+     * 会话级「题目→知识点」登记表：出题工具按题干写入（题干归一化为键），
+     * 批改工具按题干匹配取回知识点后回写掌握度。仅本次运行内存态，不落库。
+     */
+    private final Map<String, String> questionKnowledgeMap = new ConcurrentHashMap<>();
+
+    /** 本次运行是否发生过出题交互（供会话级学情重估防抖判断） */
+    private boolean quizGenerated;
+
+    /** 本次运行是否发生过批改交互（供会话级学情重估防抖判断） */
+    private boolean quizEvaluated;
+
+    /** 出题成功后登记题目对应的知识点（knowledgePoint 缺失时通常传考点主题） */
+    public void registerQuestionKnowledge(String stem, String knowledgePoint) {
+        if (stem == null || stem.isBlank() || knowledgePoint == null || knowledgePoint.isBlank()) {
+            return;
+        }
+        questionKnowledgeMap.put(normalizeStem(stem), knowledgePoint.trim());
+    }
+
+    /** 按题干匹配已登记的知识点；先精确匹配归一化键，再做包含匹配。找不到返回 null */
+    public String findKnowledgeByStem(String stem) {
+        if (stem == null || stem.isBlank() || questionKnowledgeMap.isEmpty()) {
+            return null;
+        }
+        String key = normalizeStem(stem);
+        String exact = questionKnowledgeMap.get(key);
+        if (exact != null) {
+            return exact;
+        }
+        for (Map.Entry<String, String> entry : questionKnowledgeMap.entrySet()) {
+            if (!entry.getKey().isEmpty()
+                    && (key.contains(entry.getKey()) || entry.getKey().contains(key))) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** 归一化：去空白/中英文标点并转小写，容忍模型转述题干时的差异 */
+    private static String normalizeStem(String text) {
+        return text == null ? ""
+                : text.toLowerCase().replaceAll("[\\s\\p{Punct}\\u3000-\\u303F\\uFF00-\\uFFEF]+", "");
     }
 
     public boolean canWrite() {

@@ -10,4 +10,12 @@ public interface PlanReflectionService {
      * 调用 AI 重新评估六维分数并更新学情档案（历史留痕 source=REFLECTION）
      */
     void checkAndReflect(Long planId, String studentId);
+
+    /**
+     * Agent 对话练习后的学情重估：汇总学习记录与知识点掌握度，
+     * 调用 AI 重新评估六维分数与薄弱项并更新学情档案（缓存同步刷新）。
+     *
+     * @return true 表示重估完成并已保存；false 表示跳过或失败（调用方仅记日志，不影响对话）
+     */
+    boolean reestimateFromInteraction(String studentId);
 }

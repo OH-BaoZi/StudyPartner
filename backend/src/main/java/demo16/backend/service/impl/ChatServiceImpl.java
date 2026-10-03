@@ -22,6 +22,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
@@ -53,6 +55,9 @@ public class ChatServiceImpl implements ChatService {
 
     @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
+
+    @Autowired
+    private PlanReflectionService planReflectionService;
 
     /**
      * 是否启用 Agent（Function Calling）路径处理对话。
@@ -86,7 +91,7 @@ public class ChatServiceImpl implements ChatService {
         if (agentResponse != null) {
             saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant",
                     agentResponse.getContent(), intent);
-            updateProfileAfterInteraction(dto.getStudentId());
+            // 交互统计与学情重估由 handleByAgent 内部完成（那里持有 AgentContext 的出题/批改标记）
             return agentResponse;
         }
 
@@ -119,7 +124,8 @@ public class ChatServiceImpl implements ChatService {
 
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
 
-        updateProfileAfterInteraction(dto.getStudentId());
+        // 旧分支无出题/批改上下文（context=null），只累计交互、不触发动机重估
+        updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), null);
 
         return response;
     }
@@ -489,8 +495,58 @@ public class ChatServiceImpl implements ChatService {
     private void saveMessage(String studentId, String sessionId, String role, String content, String intent) {
         chatHistoryService.save(studentId, sessionId, role, content, intent);
     }
-    private void updateProfileAfterInteraction(String studentId) {
-        log.info("更新学生画像交互记录，学生ID: {}", studentId);
+
+    // ==================== 记忆闭环：交互后学情重估（防抖） ====================
+
+    /** 触发一次学情重估所需的最小交互次数（距上次重估），避免每条消息都跑重估 LLM 调用 */
+    @Value("${learning.reflection-min-interactions:2}")
+    private int reflectionMinInteractions;
+
+    /** 会话级交互状态：交互计数 + 是否有出题/批改活动（内存态，重启清零，可接受） */
+    private final Map<String, SessionReflectionState> sessionReflectionStates = new ConcurrentHashMap<>();
+
+    private static class SessionReflectionState {
+        volatile int interactionsSinceReflection;
+        volatile boolean quizActivity;
+    }
+
+    /**
+     * 每轮对话结束后调用：统计交互并按防抖规则触发学情重估。
+     *
+     * <p>触发条件：本会话发生过出题/批改交互，且距上次重估 ≥ {@code reflectionMinInteractions} 次交互。
+     * 普通问答只累计交互数、不触发。重估为一次 LLM 调用，异步执行，不阻塞对话响应；
+     * 失败只记日志。画像经 save 链路更新后缓存同步刷新。
+     */
+    private void updateProfileAfterInteraction(String studentId, String sessionId, AgentContext context) {
+        if (studentId == null || studentId.isBlank() || sessionId == null || sessionId.isBlank()) {
+            return;
+        }
+        SessionReflectionState state =
+                sessionReflectionStates.computeIfAbsent(sessionId, k -> new SessionReflectionState());
+        state.interactionsSinceReflection++;
+        if (context != null && (context.isQuizGenerated() || context.isQuizEvaluated())) {
+            state.quizActivity = true;
+        }
+        if (!state.quizActivity) {
+            log.debug("本会话无出题/批改交互，不触发动机学情重估：sessionId={}", sessionId);
+            return;
+        }
+        if (state.interactionsSinceReflection < Math.max(1, reflectionMinInteractions)) {
+            log.info("学情重估防抖中：sessionId={} 距上次重估已 {} 次交互（需 {}）",
+                    sessionId, state.interactionsSinceReflection, reflectionMinInteractions);
+            return;
+        }
+        state.interactionsSinceReflection = 0;
+        state.quizActivity = false;
+        log.info("触发学情重估：studentId={} sessionId={}", studentId, sessionId);
+        CompletableFuture.runAsync(() -> {
+            try {
+                boolean ok = planReflectionService.reestimateFromInteraction(studentId);
+                log.info("学情重估结束：studentId={} result={}", studentId, ok);
+            } catch (Exception e) {
+                log.warn("学情重估执行失败 studentId={}: {}", studentId, e.getMessage());
+            }
+        });
     }
 
     private ChatResponseDTO buildResponse(String sessionId, String content, ProfileUpdate profileUpdate) {
@@ -671,7 +727,7 @@ public class ChatServiceImpl implements ChatService {
         response.setContent(result.isSuccess() && result.getContent() != null
                 ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
-        updateProfileAfterInteraction(dto.getStudentId());
+        updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), context);
         return response;
     }
     /** 调用 AgentOrchestrator 并组装响应 */
@@ -697,6 +753,7 @@ public class ChatServiceImpl implements ChatService {
             response.setContent("抱歉，我暂时没能理解你的问题，可以换个说法再问我一次吗？");
             log.warn("Agent 未产出有效答复：{}", result.getError());
         }
+        updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), context);
         return response;
     }
 
