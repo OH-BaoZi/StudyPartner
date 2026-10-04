@@ -38,6 +38,12 @@ public class ChatResponseDTO {
     /** 一句话脱敏学情摘要（与注入 Prompt 的内容同源），前端展示「结合了什么学情」 */
     private String contextSummary;
 
+    /**
+     * 本次批改回写产生的知识点掌握度变化（可空）。
+     * 前端渲染「掌握度变化」卡片，是"越用越懂你"在对话里的直接证据。
+     */
+    private List<MasteryDeltaDTO> masteryDelta;
+
     /** 单次工具调用记录（对外展示用） */
     @Data
     @AllArgsConstructor

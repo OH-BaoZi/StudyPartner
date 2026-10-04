@@ -47,7 +47,16 @@
               <div v-for="d in dimensions" :key="d.key" class="score-item">
                 <div class="score-top">
                   <span class="score-name">{{ d.label }}</span>
-                  <span class="score-value" :style="{ color: d.color }">{{ d.score == null ? '-' : d.score }}</span>
+                  <span class="score-meta">
+                    <span class="score-value" :style="{ color: d.color }">{{ d.score == null ? '-' : d.score }}</span>
+                    <!-- 较上一次诊断快照的变化徽章 -->
+                    <span
+                      v-if="d.delta != null"
+                      class="score-delta"
+                      :class="d.delta > 0 ? 'up' : 'down'"
+                      :title="'较上次诊断 ' + (d.delta > 0 ? '+' : '') + d.delta + ' 分'"
+                    >{{ d.delta > 0 ? '↑' : '↓' }}{{ Math.abs(d.delta) }}</span>
+                  </span>
                 </div>
                 <div class="score-bar">
                   <div class="score-fill" :style="{ width: (d.score || 0) + '%', background: d.color }"></div>
@@ -218,15 +227,25 @@ const formatDiagnosedAt = computed(() => {
   }
 })
 
+// 上一份诊断快照（时间序倒数第二份），用于计算六维"较上次"变化
+const prevSnapshot = ref(null)
+
+const deltaOf = (current, before) => {
+  if (current == null || before == null) return null
+  const d = Math.round(Number(current) - Number(before))
+  return Number.isFinite(d) && d !== 0 ? d : null
+}
+
 const dimensions = computed(() => {
   const p = profile.value || {}
+  const prev = prevSnapshot.value || {}
   return [
-    { key: 'vocab',     label: '词汇', score: p.vocabularyScore, color: '#0e9384' },
-    { key: 'grammar',   label: '语法', score: p.grammarScore,   color: '#d90429' },
-    { key: 'reading',   label: '阅读', score: p.readingScore,   color: '#2557e0' },
-    { key: 'listening', label: '听力', score: p.listeningScore, color: '#f07a00' },
-    { key: 'writing',   label: '写作', score: p.writingScore,   color: '#8338ec' },
-    { key: 'speaking',  label: '口语', score: p.speakingScore,  color: '#db2777' }
+    { key: 'vocab',     label: '词汇', score: p.vocabularyScore, color: '#0e9384', delta: deltaOf(p.vocabularyScore, prev.vocabularyScore) },
+    { key: 'grammar',   label: '语法', score: p.grammarScore,   color: '#d90429', delta: deltaOf(p.grammarScore, prev.grammarScore) },
+    { key: 'reading',   label: '阅读', score: p.readingScore,   color: '#2557e0', delta: deltaOf(p.readingScore, prev.readingScore) },
+    { key: 'listening', label: '听力', score: p.listeningScore, color: '#f07a00', delta: deltaOf(p.listeningScore, prev.listeningScore) },
+    { key: 'writing',   label: '写作', score: p.writingScore,   color: '#8338ec', delta: deltaOf(p.writingScore, prev.writingScore) },
+    { key: 'speaking',  label: '口语', score: p.speakingScore,  color: '#db2777', delta: deltaOf(p.speakingScore, prev.speakingScore) }
   ]
 })
 
@@ -239,11 +258,17 @@ const strengthList = computed(() => parseJsonArray(profile.value?.strengths))
 
 const loadProfile = async () => {
   try {
-    const data = await diagnosisAPI.getProfile(userStore.getUserId)
+    const [data, history] = await Promise.all([
+      diagnosisAPI.getProfile(userStore.getUserId),
+      diagnosisAPI.getHistory(userStore.getUserId, 2).catch(() => [])
+    ])
     profile.value = data || null
+    // history 按时间倒序：[最新, 上一份]，取上一份做差值基准
+    prevSnapshot.value = Array.isArray(history) && history.length >= 2 ? history[1] : null
   } catch (e) {
     console.error('加载学情失败:', e)
     profile.value = null
+    prevSnapshot.value = null
   } finally {
     profileLoaded.value = true
   }
@@ -525,6 +550,24 @@ const handleGenerate = async () => {
   font-size: 16px;
   font-weight: var(--fw-heavy);
   font-variant-numeric: tabular-nums;
+}
+
+/* 较上次诊断的变化徽章 */
+.score-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.score-delta {
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  font-variant-numeric: tabular-nums;
+  padding: 0 5px;
+  border-radius: 8px;
+
+  &.up { color: #177a4c; background: rgba(34, 160, 107, 0.12); }
+  &.down { color: #c53537; background: rgba(229, 72, 77, 0.1); }
 }
 
 .score-bar {

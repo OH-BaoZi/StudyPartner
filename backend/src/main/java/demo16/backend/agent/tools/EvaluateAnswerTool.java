@@ -155,8 +155,12 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         if (knowledge != null && !knowledge.isBlank() && studentId != null && !studentId.isBlank()) {
             try {
                 int correctCount = Boolean.TRUE.equals(parsed.getBoolean("isCorrect")) ? 1 : 0;
-                masteryUpdated = knowledgeMasteryService
-                        .updateByWeakPoints(studentId, List.of(knowledge), correctCount, 1) > 0;
+                List<demo16.backend.dto.MasteryDeltaDTO> deltas = knowledgeMasteryService
+                        .updateByWeakPointsWithDelta(studentId, List.of(knowledge), correctCount, 1);
+                masteryUpdated = !deltas.isEmpty();
+                if (context != null) {
+                    deltas.forEach(context::registerMasteryDelta);
+                }
                 if (knowledgePoint != null && context != null) {
                     context.registerQuestionKnowledge(stem, knowledgePoint);
                 }

@@ -24,6 +24,11 @@ public interface ChatService {
 
     ChatResponseDTO handleQuizSubmit(QuizSubmitDTO dto);
 
+    /**
+     * 流式被取消时保存已生成的部分回答（仅落库留痕，不触发画像重估等后续链路）。
+     */
+    void savePartialAssistant(String studentId, String sessionId, String content);
+
     List<ChatHistory> getHistroy(String sesssionId);
 
     List<SessionSummaryDTO> getSessionList(String studentId);

@@ -7,6 +7,7 @@
     <select id="selectBySessionId" resultType="demo16.backend.entity.ChatHistory">
         SELECT * FROM chat_history
         WHERE session_id = #{sessionId}
+        ORDER BY created_at ASC, id ASC
     </select>
 
     <insert id="insert" parameterType="demo16.backend.entity.ChatHistory">

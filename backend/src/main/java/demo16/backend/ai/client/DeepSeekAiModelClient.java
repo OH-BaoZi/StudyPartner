@@ -3,6 +3,7 @@ package demo16.backend.ai.client;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import demo16.backend.common.StreamCancelledException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -98,6 +99,11 @@ public class DeepSeekAiModelClient implements AiModelClient {
             message.put("content", content.toString());
             return new AiModelResponse(true, "stop", content.toString(), message,
                     List.of(), false, null);
+        } catch (StreamCancelledException e) {
+            // doOnNext 中抛出取消异常时，Reactor 已 cancel 上游订阅并释放连接；
+            // 这里必须透传，让上层知道是"用户停止"而不是"上游故障"
+            log.info("流式生成被取消，已接收 {} 字符", content.length());
+            throw e;
         } catch (Exception e) {
             log.error("统一模型客户端流式调用失败：{}", e.getMessage(), e);
             return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());

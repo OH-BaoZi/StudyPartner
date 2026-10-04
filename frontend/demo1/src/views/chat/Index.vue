@@ -92,11 +92,40 @@
               <span>✦</span>
               <span>本次回答已调用 {{ msg.agentTrace.length }} 项学习能力</span>
             </div>
-            <div class="msg-bubble">
-              <template v-for="(seg, pi) in splitCitations(msg)" :key="pi">
-                <sup v-if="seg.citation" class="cite-badge">{{ seg.citation }}</sup>
-                <template v-else>{{ seg.text }}</template>
-              </template>
+            <div
+              class="msg-bubble"
+              :class="{ streaming: msg.state === 'streaming' }"
+            >
+              <!-- 用户消息保持纯文本渲染，避免把输入当 HTML 执行 -->
+              <template v-if="msg.role === 'user'">{{ msg.content }}</template>
+              <div v-else class="markdown-body" v-html="renderAssistantContent(msg)"></div>
+            </div>
+
+            <!-- 生成被用户主动停止：保留部分内容 -->
+            <div v-if="msg.state === 'stopped'" class="msg-stopped">
+              已停止生成，可继续提问或重新发送
+            </div>
+
+            <!-- 失败终态：分级错误文案 + 手动重试 -->
+            <div v-if="msg.state === 'error'" class="msg-error">
+              <span class="error-text">{{ msg.errorInfo?.message || '抱歉，我遇到了一些问题，请稍后再试。' }}</span>
+              <a v-if="msg.retryContent" class="retry-btn" @click="retryMessage(msg)">重试</a>
+            </div>
+
+            <!-- 掌握度变化卡片：批改回写的直接证据，"越用越懂你"看得见 -->
+            <div v-if="msg.masteryDelta && msg.masteryDelta.length" class="mastery-delta">
+              <div class="mastery-delta-title">
+                <span>📈</span>
+                <span>掌握度已更新</span>
+              </div>
+              <div v-for="d in msg.masteryDelta" :key="d.knowledgeId" class="mastery-delta-item">
+                <span class="delta-name">{{ d.knowledgeName || d.knowledgeId }}</span>
+                <span class="delta-values">
+                  <template v-if="d.before != null">{{ d.before }}% → {{ d.after }}%</template>
+                  <template v-else>首次记录 {{ d.after }}%</template>
+                </span>
+                <span class="delta-trend" :class="deltaTrend(d)">{{ deltaTrendText(d) }}</span>
+              </div>
             </div>
 
             <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
@@ -162,10 +191,19 @@
           class="text-input"
           v-model="userInput"
           placeholder="输入消息,或拖拽文件到聊天区上传..."
-          :disabled="loading"
+          :disabled="loading || isStreaming"
           @keyup.enter="handleSend"
         />
+        <!-- 流式进行中：发送按钮切换为停止按钮，中断生成 -->
         <a
+          v-if="isStreaming"
+          class="send-btn stop-btn"
+          @click="stopGeneration"
+        >
+          ■ 停止
+        </a>
+        <a
+          v-else
           class="send-btn"
           @click="handleSend"
           :class="{ disabled: loading || (!userInput.trim() && !selectedFiles.length) }"
@@ -188,16 +226,21 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onMounted, watch } from 'vue'
+import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { useChatStore } from '@/stores/modules/chat'
 import { storeToRefs } from 'pinia'
 import { useAuth } from '@/composables/useAuth'
+import { useChatStream } from '@/composables/useChatStream'
+import { renderMarkdown, linkCitations } from '@/utils/markdown'
 import { ElMessage } from 'element-plus'
 
 const userStore = useStudentStore()
 const chatStore = useChatStore()
 const { openLogin } = useAuth()
+
+// 流式编排：状态机 + 分级重试 + 停止 + 生命周期清理
+const { streaming: isStreaming, run: runStream, stop: stopStream } = useChatStream()
 
 const showSidebar = ref(true)
 const userInput = ref('')
@@ -220,15 +263,24 @@ onMounted(async () => {
   }
 })
 
+// 切换会话/新会话前先停止进行中的流式，避免旧流继续写消息与后台空耗
 const loadSession = async (sid) => {
+  if (isStreaming.value) stopStream()
+  if (sid === currentSessionId.value) return
   await chatStore.loadHistory(sid)
   scrollToBottom()
 }
 
 const newSession = () => {
+  if (isStreaming.value) stopStream()
   chatStore.newSession()
   scrollToBottom()
 }
+
+// 离开页面时停止流式并释放连接
+onBeforeUnmount(() => {
+  if (isStreaming.value) stopStream()
+})
 
 // 监听 sessions 变化，触发侧边栏更新
 watch(sessions, () => {
@@ -262,26 +314,25 @@ const scrollToBottom = () => {
 // 引用摘录的展开状态：key 为 `消息ID:引用编号`
 const expandedCitations = ref({})
 
-// 把回答正文中的 [n] 拆成上标徽标；只拆与本次引用列表匹配的编号，避免误伤普通文本
-const splitCitations = (msg) => {
-  const content = msg?.content
-  if (content == null) return [{ text: '' }]
-  if (!msg.citations || !msg.citations.length) return [{ text: content }]
-  const known = new Set(msg.citations.map(c => c.index))
-  const parts = []
-  const regex = /\[(\d{1,3})\]/g
-  let last = 0
-  let m
-  while ((m = regex.exec(content)) !== null) {
-    const num = parseInt(m[1], 10)
-    if (known.has(num)) {
-      if (m.index > last) parts.push({ text: content.slice(last, m.index) })
-      parts.push({ citation: num })
-      last = m.index + m[0].length
-    }
-  }
-  if (last < content.length) parts.push({ text: content.slice(last) })
-  return parts.length ? parts : [{ text: content }]
+// ===== 回答渲染：markdown + 行内引用徽标 =====
+// assistant 消息经 marked 渲染并 DOMPurify 清洗；[n] 先替换为上标徽标再渲染，
+// 与下方「参考来源」卡片编号一一对应。用户消息不走 v-html。
+const renderAssistantContent = (msg) => {
+  if (!msg || msg.role !== 'assistant') return ''
+  return renderMarkdown(linkCitations(msg.content, msg.citations))
+}
+
+// ===== 掌握度变化卡片 =====
+const deltaTrend = (d) => {
+  if (d.before == null) return 'new'
+  return d.after > d.before ? 'up' : (d.after < d.before ? 'down' : 'flat')
+}
+const deltaTrendText = (d) => {
+  const trend = deltaTrend(d)
+  if (trend === 'new') return '新记录'
+  if (trend === 'up') return `↑${d.after - d.before}`
+  if (trend === 'down') return `↓${d.before - d.after}`
+  return '持平'
 }
 
 const TYPE_LABELS = {
@@ -367,12 +418,14 @@ const onDrop = (e) => {
   if (files.length) addFiles(files)
 }
 
-// ===== 发送消息 (纯聊天, 走 /api/chat/send) =====
+// ===== 发送消息 =====
 const handleSend = async () => {
   if (!userStore.isLoggedIn) {
     openLogin()
     return
   }
+  // 流式进行中禁止并发发送（输入框已禁用，这里兜底）
+  if (isStreaming.value) return
 
   const content = userInput.value.trim()
   const files = [...selectedFiles.value]
@@ -388,8 +441,9 @@ const handleSend = async () => {
   selectedFiles.value = []
   scrollToBottom()
 
-  try {
-    if (files.length) {
+  // 文件上传保持非流式通道
+  if (files.length) {
+    try {
       const response = await chatStore.sendMessage({
         studentId: userStore.getUserId,
         content,
@@ -397,6 +451,7 @@ const handleSend = async () => {
       })
       chatStore.addMessage({
         role: 'assistant',
+        state: 'done',
         content: response?.content || '收到您的信息,请稍等...',
         agentTrace: response?.agentTrace || [],
         citations: response?.citations || [],
@@ -404,89 +459,120 @@ const handleSend = async () => {
         contextSummary: response?.contextSummary || '',
         agentUsed: response?.agentUsed || false
       })
-    } else {
-      const assistant = chatStore.addMessage({
+    } catch (error) {
+      chatStore.addMessage({
         role: 'assistant',
+        state: 'error',
         content: '',
-        phase: '正在分析你的问题…',
-        agentTrace: [],
-        agentUsed: true
+        errorInfo: { message: error?.message || '文件发送失败，请稍后再试。' }
       })
-      const updateAssistant = (patch) => chatStore.updateMessage(assistant.id, patch)
-      let accumulatedContent = ''
-      let fallbackTimer = null
-      const scheduleFallback = () => {
-        if (fallbackTimer) clearTimeout(fallbackTimer)
-        fallbackTimer = setTimeout(() => {
-          if (!accumulatedContent) {
-            updateAssistant({
-              content: '\u0041\u0049 \u6682\u65f6\u6ca1\u6709\u8fd4\u56de\u6709\u6548\u5185\u5bb9\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002',
-              phase: ''
-            })
-          }
-        }, 15000)
-      }
-      scheduleFallback()
-      const streamResponse = await chatStore.sendStream({
+    } finally {
+      scrollToBottom()
+      await chatStore.loadSessions(userStore.getUserId)
+    }
+    return
+  }
+
+  // 纯文本：流式通道。占位消息的状态字段驱动 UI：
+  // pending（等首包）→ streaming（token 中）→ done / error / stopped
+  const assistant = chatStore.addMessage({
+    role: 'assistant',
+    content: '',
+    state: 'pending',
+    phase: '正在分析你的问题…',
+    agentTrace: [],
+    agentUsed: true,
+    retryContent: content
+  })
+  scrollToBottom()
+  await runAssistantTurn(content, assistant)
+}
+
+/**
+ * 运行一轮流式回答。占位消息的状态流转全部经由 update patch 写回，
+ * 错误分级与重试由 useChatStream 负责，这里只消费回调更新 UI。
+ */
+const runAssistantTurn = async (content, assistant) => {
+  const update = (patch) => chatStore.updateMessage(assistant.id, patch)
+  let accumulated = ''
+  try {
+    await runStream({
+      payload: {
         studentId: userStore.getUserId,
-        content,
-        intent: 'agent'
-      }, {
+        sessionId: currentSessionId.value,
+        content
+      },
+      handlers: {
         onPhase: (phase) => {
-          updateAssistant({ phase })
+          update({ phase })
           scrollToBottom()
         },
         onToken: (token) => {
-          accumulatedContent += token
-          if (fallbackTimer) clearTimeout(fallbackTimer)
-          updateAssistant({ content: accumulatedContent, phase: '' })
+          accumulated += token
+          update({ content: accumulated, state: 'streaming', phase: '' })
+          scrollToBottom()
+        },
+        onState: (state) => {
+          if (state?.type === 'retrying') {
+            update({ phase: `回答中断，正在自动重连（第 ${state.attempt + 1} 次）…` })
+          } else if (state?.type === 'fallback') {
+            update({ phase: '正在切换备用回答通道…' })
+          }
           scrollToBottom()
         },
         onDone: (response) => {
           currentSessionId.value = response?.sessionId || currentSessionId.value
           const answer = response?.content || response?.data?.content || ''
-          if (accumulatedContent || answer) {
-            if (fallbackTimer) clearTimeout(fallbackTimer)
-            if (answer && !accumulatedContent) accumulatedContent = answer
-          } else {
-            updateAssistant({ phase: '\u6b63\u5728\u7b49\u5f85\u56de\u7b54\u2026' })
-            return
-          }
-          updateAssistant({
-            content: accumulatedContent,
+          update({
+            content: accumulated || answer,
+            state: 'done',
             phase: '',
             agentTrace: response?.agentTrace || [],
             citations: response?.citations || [],
             memoryInjected: response?.memoryInjected || false,
-            contextSummary: response?.contextSummary || ''
+            contextSummary: response?.contextSummary || '',
+            masteryDelta: response?.masteryDelta || []
           })
-        },
-        onError: () => {
-          updateAssistant({ phase: '\u6b63\u5728\u5207\u6362\u5907\u7528\u56de\u7b54\u901a\u9053\u2026' })
-          scheduleFallback()
         }
-      })
-      if (!assistant.content && streamResponse?.content) {
-        accumulatedContent = streamResponse.content
-        updateAssistant({
-          content: accumulatedContent,
-          phase: '',
-          agentTrace: streamResponse?.agentTrace || [],
-          citations: streamResponse?.citations || [],
-          memoryInjected: streamResponse?.memoryInjected || false,
-          contextSummary: streamResponse?.contextSummary || ''
-        })
       }
-    }
-  } catch (error) {
-    chatStore.addMessage({
-      role: 'assistant',
-      content: '抱歉,我遇到了一些问题,请稍后再试。'
     })
+  } catch (error) {
+    if (error?.code === 'ABORTED') {
+      // 用户停止：保留已生成内容
+      update({ state: 'stopped', phase: '' })
+    } else {
+      update({
+        state: 'error',
+        phase: '',
+        errorInfo: { code: error?.code, message: error?.message }
+      })
+    }
   } finally {
     scrollToBottom()
     await chatStore.loadSessions(userStore.getUserId)
   }
+}
+
+// 错误气泡上的重试：替换失败占位消息，用原内容重发
+const retryMessage = async (msg) => {
+  if (isStreaming.value || !msg.retryContent) return
+  chatStore.removeMessage(msg.id)
+  const assistant = chatStore.addMessage({
+    role: 'assistant',
+    content: '',
+    state: 'pending',
+    phase: '正在分析你的问题…',
+    agentTrace: [],
+    agentUsed: true,
+    retryContent: msg.retryContent
+  })
+  scrollToBottom()
+  await runAssistantTurn(msg.retryContent, assistant)
+}
+
+// 停止当前生成（后端会同步取消 LLM 订阅并保存已生成的部分）
+const stopGeneration = () => {
+  stopStream()
 }
 </script>
 
@@ -973,6 +1059,151 @@ const handleSend = async () => {
   padding: 2px 8px;
 }
 
+/* ===== Markdown 渲染（assistant 回答） ===== */
+.markdown-body {
+  white-space: normal; /* 覆盖 msg-bubble 的 pre-wrap，避免 HTML 源码换行产生多余空行 */
+
+  p { margin: 0 0 8px; &:last-child { margin-bottom: 0; } }
+  h1, h2, h3, h4 {
+    margin: 10px 0 6px;
+    font-weight: var(--fw-bold);
+    line-height: 1.4;
+    &:first-child { margin-top: 0; }
+  }
+  h1 { font-size: 16px; }
+  h2 { font-size: 15px; }
+  h3, h4 { font-size: 14px; }
+  ul, ol { margin: 4px 0 8px; padding-left: 20px;
+    li { margin: 2px 0; }
+  }
+  a { color: #2b6de5; text-decoration: underline; text-underline-offset: 2px; }
+  strong { font-weight: var(--fw-bold); }
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(43, 109, 229, 0.08);
+    color: #2b4a8f;
+    font-size: 12px;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  }
+  pre {
+    margin: 6px 0 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #1f2430;
+    overflow-x: auto;
+    code { background: transparent; color: #e6e9f0; padding: 0; font-size: 12px; }
+  }
+  blockquote {
+    margin: 6px 0;
+    padding: 4px 10px;
+    border-left: 3px solid rgba(43, 109, 229, 0.35);
+    color: var(--text-3);
+    background: var(--bg-soft);
+  }
+  table {
+    border-collapse: collapse;
+    margin: 6px 0 8px;
+    font-size: 12px;
+    th, td { border: 1px solid var(--border-light); padding: 4px 8px; text-align: left; }
+    th { background: var(--bg-soft); font-weight: var(--fw-bold); }
+  }
+  hr { border: none; border-top: 1px solid var(--border-light); margin: 8px 0; }
+}
+
+/* 流式进行中：末尾打字光标 */
+.msg-bubble.streaming .markdown-body > :last-child::after {
+  content: '▍';
+  display: inline-block;
+  margin-left: 2px;
+  color: #2b6de5;
+  animation: cursor-blink 0.9s step-end infinite;
+  font-size: 12px;
+}
+
+@keyframes cursor-blink {
+  50% { opacity: 0; }
+}
+
+/* ===== 终态：错误（可重试）与已停止 ===== */
+.msg-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(229, 72, 77, 0.35);
+  background: rgba(229, 72, 77, 0.06);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: #c53537;
+
+  .error-text { flex: 1; }
+  .retry-btn {
+    flex-shrink: 0;
+    font-weight: var(--fw-bold);
+    color: #2b6de5;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+.msg-stopped {
+  font-size: 11px;
+  color: var(--text-3);
+  background: var(--bg-soft);
+  border-radius: 4px;
+  padding: 3px 8px;
+  align-self: flex-start;
+}
+
+/* ===== 掌握度变化卡片 ===== */
+.mastery-delta {
+  align-self: flex-start;
+  border: 1px solid rgba(34, 160, 107, 0.3);
+  background: rgba(34, 160, 107, 0.06);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-size: 12px;
+  max-width: 100%;
+
+  .mastery-delta-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: var(--fw-bold);
+    color: #1d7d55;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+
+  .mastery-delta-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 3px 0;
+  }
+
+  .delta-name {
+    color: var(--text-1);
+    font-weight: var(--fw-medium);
+  }
+
+  .delta-values {
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .delta-trend {
+    font-weight: var(--fw-bold);
+    font-variant-numeric: tabular-nums;
+    &.up { color: #22a06b; }
+    &.down { color: #e5484d; }
+    &.flat { color: var(--text-3); }
+    &.new { color: #2b6de5; }
+  }
+}
+
 .msg-bubble {
   padding: 12px 16px;
   border-radius: var(--radius-sm);
@@ -1124,6 +1355,14 @@ const handleSend = async () => {
       cursor: not-allowed;
       text-decoration: none;
       pointer-events: none;
+    }
+
+    /* 流式进行中的停止按钮：与"发送"形成同位切换 */
+    &.stop-btn {
+      color: #c53537;
+      text-decoration: none;
+
+      &:hover { color: #e5484d; }
     }
   }
 }

@@ -29,6 +29,10 @@ export const useChatStore = defineStore('chat', () => {
     return messages.value[index]
   }
 
+  const removeMessage = (id) => {
+    messages.value = messages.value.filter(message => message.id !== id)
+  }
+
   const sendMessage = async (data) => {
     loading.value = true
     try {
@@ -54,10 +58,8 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  const sendStream = (data, handlers = {}) => chatAPI.sendStream({
-    ...data,
-    sessionId: currentSessionId.value
-  }, handlers)
+  // 流式对话已收敛到 composables/useChatStream.js（状态机 + 重试 + 停止 + 清理），
+  // store 只负责消息与会话状态
 
   const loadSessions = async (studentId) => {
     try {
@@ -102,8 +104,8 @@ export const useChatStore = defineStore('chat', () => {
     loading,
     addMessage,
     updateMessage,
+    removeMessage,
     sendMessage,
-    sendStream,
     newSession,
     loadSessions,
     loadHistory

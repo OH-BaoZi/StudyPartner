@@ -1,5 +1,6 @@
 package demo16.backend.agent;
 
+import demo16.backend.dto.MasteryDeltaDTO;
 import lombok.Data;
 
 import java.util.ArrayList;
@@ -72,6 +73,23 @@ public class AgentContext {
 
     /** 本次运行是否发生过批改交互（供会话级学情重估防抖判断） */
     private boolean quizEvaluated;
+
+    /**
+     * 本次运行中批改回写产生的掌握度变化（含更新前值），随 done 事件返回前端
+     * 渲染「掌握度变化」卡片。仅本次运行内存态。
+     */
+    private final List<MasteryDeltaDTO> masteryDeltas = new ArrayList<>();
+
+    /** 批改回写成功后登记一条掌握度变化 */
+    public void registerMasteryDelta(MasteryDeltaDTO delta) {
+        if (delta != null) {
+            masteryDeltas.add(delta);
+        }
+    }
+
+    public List<MasteryDeltaDTO> getMasteryDeltas() {
+        return Collections.unmodifiableList(masteryDeltas);
+    }
 
     /** 出题成功后登记题目对应的知识点（knowledgePoint 缺失时通常传考点主题） */
     public void registerQuestionKnowledge(String stem, String knowledgePoint) {

@@ -92,6 +92,10 @@ agent:
   allow-write-tools: false
   # 是否注册诊断用探针工具
   diagnostic-tools-enabled: true
+  # SSE 流式接口的连接超时（秒），覆盖工具多轮调用 + 最终回答生成的总时长
+  sse-timeout-seconds: 180
+  # SSE 心跳间隔（秒）：注释帧保活代理连接，前端忽略其内容
+  sse-heartbeat-seconds: 15
 
 # ============ AI 模型与安全 ============
 ai:

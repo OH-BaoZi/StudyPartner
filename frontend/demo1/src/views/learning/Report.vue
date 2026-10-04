@@ -9,6 +9,103 @@
 
       <div v-if="loading" class="loading-state">加载中...</div>
 
+      <!-- 能力成长对比：历次诊断快照的六维变化（学习前后效果对比） -->
+      <section v-if="!loading && !historyLoading" class="growth-section animate-fade-up">
+        <div class="growth-head">
+          <span class="meeko-eyebrow">GROWTH</span>
+          <h2>能力成长对比</h2>
+          <p>学习前后的六维分数变化：实测诊断 + AI 反思重估</p>
+        </div>
+
+        <div v-if="!history.length" class="growth-empty">
+          还没有学情诊断记录。完成一次<a class="growth-link" @click="$router.push('/diagnosis')">学情诊断</a>后，这里会画出你的成长曲线。
+        </div>
+
+        <template v-else>
+          <!-- 首次诊断 vs 最新：六维差值徽章 -->
+          <div class="delta-grid">
+            <div v-for="d in deltaList" :key="d.key" class="delta-card">
+              <span class="delta-label" :style="{ color: d.color }">{{ d.label }}</span>
+              <span class="delta-values">
+                <span class="v-first">{{ d.first }}</span>
+                <span class="arrow">→</span>
+                <span class="v-latest">{{ d.latest }}</span>
+              </span>
+              <span class="delta-badge" :class="d.trend">
+                {{ d.trend === 'up' ? '↑' : d.trend === 'down' ? '↓' : '·' }} {{ Math.abs(d.diff) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- SVG 六维折线：快照≥2 才有曲线 -->
+          <div v-if="history.length > 1" class="growth-chart">
+            <svg :viewBox="'0 0 ' + chartW + ' ' + chartH" preserveAspectRatio="xMidYMid meet" role="img">
+              <!-- 横向网格线 -->
+              <line
+                v-for="g in gridScores"
+                :key="'g' + g"
+                :x1="pad.l" :x2="chartW - pad.r"
+                :y1="yAt(g)" :y2="yAt(g)"
+                stroke="#eceef2" stroke-width="1"
+              />
+              <text
+                v-for="g in gridScores"
+                :key="'gt' + g"
+                :x="pad.l - 6" :y="yAt(g) + 3"
+                text-anchor="end" font-size="9" fill="#9aa1ac"
+              >{{ g }}</text>
+
+              <!-- AI 反思重估时点：橙色竖带 -->
+              <rect
+                v-for="(b, bi) in reflectionBands"
+                :key="'b' + bi"
+                :x="b.x - b.w / 2" :y="pad.t"
+                :width="b.w" :height="chartH - pad.t - pad.b"
+                fill="rgba(240, 122, 0, 0.07)"
+              />
+
+              <!-- 六维折线与数据点 -->
+              <g v-for="s in series" :key="s.key">
+                <polyline
+                  v-if="s.points.length > 1"
+                  :points="s.polyline"
+                  fill="none" :stroke="s.color" stroke-width="2"
+                  stroke-linejoin="round" stroke-linecap="round"
+                />
+                <circle
+                  v-for="(p, pi) in s.points"
+                  :key="s.key + '-' + pi"
+                  :cx="p.x" :cy="p.y" r="3"
+                  :fill="s.color" stroke="#fff" stroke-width="1"
+                >
+                  <title>{{ s.label }} {{ p.score }} 分 · {{ fmtDate(p.snap.diagnosedAt) }} · {{ sourceLabel(p.snap.source) }}</title>
+                </circle>
+              </g>
+
+              <!-- X 轴时间标签 -->
+              <text
+                v-for="t in xLabels"
+                :key="'x' + t.i"
+                :x="t.x" :y="chartH - 8"
+                text-anchor="middle" font-size="9"
+                :fill="t.source === 'REFLECTION' ? '#f07a00' : '#9aa1ac'"
+              >{{ t.date }}</text>
+            </svg>
+            <div class="growth-legend">
+              <span v-for="d in dimensions" :key="d.key" class="legend-item">
+                <i :style="{ background: d.color }"></i>{{ d.label }}
+              </span>
+            </div>
+            <p v-if="hasReflection" class="growth-note">
+              橙色竖带为 AI 反思重估时点（基于练习与掌握度数据的学情重估，非实测考试分数）
+            </p>
+          </div>
+          <div v-else class="growth-empty">
+            已有 1 次学情记录（{{ sourceLabel(history[0].source) }}）。继续学习后，这里将展示学习前后的对比曲线。
+          </div>
+        </template>
+      </section>
+
       <template v-else-if="stats">
         <!-- 概览卡片 -->
         <section class="overview-cards animate-fade-up">
@@ -133,10 +230,114 @@
 import { ref, computed, onMounted } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { learningAPI } from '@/api/modules/learning'
+import { diagnosisAPI } from '@/api/modules/diagnosis'
 
 const studentStore = useStudentStore()
 const stats = ref(null)
 const loading = ref(true)
+
+// ===== 能力成长对比（诊断快照） =====
+const history = ref([])          // 诊断快照列表（后端按时间倒序，使用时翻转为升序）
+const historyLoading = ref(true)
+
+const dimensions = [
+  { key: 'vocabularyScore', label: '词汇', color: '#0e9384' },
+  { key: 'grammarScore',    label: '语法', color: '#d90429' },
+  { key: 'readingScore',    label: '阅读', color: '#2557e0' },
+  { key: 'listeningScore',  label: '听力', color: '#f07a00' },
+  { key: 'writingScore',    label: '写作', color: '#8338ec' },
+  { key: 'speakingScore',   label: '口语', color: '#db2777' }
+]
+
+const SOURCE_LABELS = { EXAM: '试卷诊断', CHAT: '对话诊断', FILE: '资料诊断', REFLECTION: 'AI 反思重估' }
+const sourceLabel = (s) => SOURCE_LABELS[s] || '学情诊断'
+
+const chartW = 640
+const chartH = 240
+const pad = { l: 34, r: 16, t: 14, b: 30 }
+const gridScores = [0, 25, 50, 75, 100]
+
+const num = (v) => {
+  const n = Number(v)
+  return Number.isFinite(n) ? Math.round(n) : 0
+}
+const clamp = (v) => Math.max(0, Math.min(100, v))
+
+// 后端按 diagnosed_at desc 返回，图表 x 轴需要时间升序
+const sortedHistory = computed(() => [...history.value].slice().reverse())
+const hasReflection = computed(() => sortedHistory.value.some(h => h.source === 'REFLECTION'))
+
+// 首次诊断 vs 最新：六维差值
+const deltaList = computed(() => {
+  const snaps = sortedHistory.value
+  if (!snaps.length) return []
+  const first = snaps[0]
+  const latest = snaps[snaps.length - 1]
+  return dimensions.map(d => {
+    const a = num(first[d.key])
+    const b = num(latest[d.key])
+    const diff = b - a
+    return {
+      key: d.key, label: d.label, color: d.color,
+      first: a, latest: b, diff,
+      trend: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat'
+    }
+  })
+})
+
+// ===== SVG 几何计算 =====
+const xAt = (i, n) => n <= 1
+  ? pad.l + (chartW - pad.l - pad.r) / 2
+  : pad.l + i * (chartW - pad.l - pad.r) / (n - 1)
+const yAt = (score) => pad.t + (100 - clamp(num(score))) / 100 * (chartH - pad.t - pad.b)
+
+const shortDate = (iso) => (iso == null || iso === '' ? '' : String(iso).slice(5, 10).replace('-', '/'))
+const fmtDate = (iso) => (iso == null || iso === '' ? '' : String(iso).slice(0, 10))
+
+// X 轴标签：点多时隔抽稀，末点必显示
+const xLabels = computed(() => {
+  const snaps = sortedHistory.value
+  const n = snaps.length
+  if (!n) return []
+  const step = Math.max(1, Math.ceil(n / 6))
+  return snaps.map((h, i) => ({
+    i,
+    x: xAt(i, n),
+    date: shortDate(h.diagnosedAt),
+    source: h.source,
+    show: n <= 6 || i % step === 0 || i === n - 1
+  })).filter(t => t.show)
+})
+
+const reflectionBands = computed(() => {
+  const snaps = sortedHistory.value
+  const n = snaps.length
+  const w = n > 1 ? Math.max(3, (chartW - pad.l - pad.r) / (n - 1) * 0.5) : 8
+  return snaps
+    .map((h, i) => ({ x: xAt(i, n), source: h.source }))
+    .filter(p => p.source === 'REFLECTION')
+    .map(p => ({ x: p.x, w }))
+})
+
+// 每个维度的折线点集
+const series = computed(() => {
+  const snaps = sortedHistory.value
+  const n = snaps.length
+  return dimensions.map(d => {
+    const points = snaps.map((h, i) => ({
+      x: xAt(i, n),
+      y: yAt(h[d.key]),
+      score: num(h[d.key]),
+      snap: h
+    }))
+    return {
+      ...d,
+      points,
+      polyline: points.map(p => p.x + ',' + p.y).join(' ')
+    }
+  })
+})
+
 
 const todayStr = computed(() => {
   const d = new Date()
@@ -191,16 +392,21 @@ onMounted(async () => {
   const studentId = studentStore.getUserId
   if (!studentId) {
     loading.value = false
+    historyLoading.value = false
     return
   }
-  try {
-    const res = await learningAPI.getStats(studentId)
-    stats.value = res
-  } catch (e) {
-    console.error('获取学习统计失败:', e)
-  } finally {
-    loading.value = false
-  }
+  // 学情统计与诊断快照并行加载；快照失败不阻塞报告主体
+  learningAPI.getStats(studentId)
+    .then(res => { stats.value = res })
+    .catch(e => console.error('获取学习统计失败:', e))
+    .finally(() => { loading.value = false })
+  diagnosisAPI.getHistory(studentId, 12)
+    .then(res => { history.value = res || [] })
+    .catch(e => {
+      console.error('获取诊断历史失败:', e)
+      history.value = []
+    })
+    .finally(() => { historyLoading.value = false })
 })
 </script>
 
@@ -208,6 +414,138 @@ onMounted(async () => {
 .report-page {
   padding-bottom: 80px;
 }
+
+/* ===== 能力成长对比 ===== */
+.growth-section {
+  margin-bottom: 36px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-page);
+  padding: 24px;
+}
+
+.growth-head {
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-1);
+    margin: 4px 0 2px;
+    letter-spacing: -0.3px;
+  }
+  p {
+    font-size: 12px;
+    color: var(--text-3);
+    margin: 0 0 18px;
+  }
+}
+
+.growth-empty {
+  font-size: 13px;
+  color: var(--text-3);
+  padding: 18px 0 6px;
+
+  .growth-link {
+    color: #2b6de5;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    margin: 0 2px;
+  }
+}
+
+.delta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.delta-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border-light);
+  padding: 10px 12px;
+  background: var(--bg-soft);
+
+  .delta-label {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 28px;
+  }
+
+  .delta-values {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-variant-numeric: tabular-nums;
+
+    .v-first {
+      font-size: 13px;
+      color: var(--text-3);
+    }
+    .arrow {
+      font-size: 11px;
+      color: var(--text-4, #bbb);
+    }
+    .v-latest {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+  }
+
+  .delta-badge {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 7px;
+    border-radius: 10px;
+
+    &.up { color: #177a4c; background: rgba(34, 160, 107, 0.12); }
+    &.down { color: #c53537; background: rgba(229, 72, 77, 0.1); }
+    &.flat { color: var(--text-3); background: var(--bg-page); }
+  }
+}
+
+.growth-chart {
+  margin-top: 4px;
+
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+}
+
+.growth-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-2);
+
+    i {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+  }
+}
+
+.growth-note {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
 
 /* 概览卡片 */
 .overview-cards {

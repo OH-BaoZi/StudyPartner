@@ -79,7 +79,7 @@ public class ChatServiceImpl implements ChatService {
     @Override
     public ChatResponseDTO handleMessage(ChatRequestDTO dto) {
         if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
-            dto.setSessionId(UUID.randomUUID().toString());
+            dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
 
         // 普通聊天统一交给 Agent 自主判断，避免“先意图识别、再固定分支”截断工具链。
@@ -318,7 +318,7 @@ public class ChatServiceImpl implements ChatService {
     @Override
     public ChatResponseDTO handleFileDiagnosis(UploadDiagnoseDTO dto) {
         if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
-            dto.setSessionId(UUID.randomUUID().toString());
+            dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
 
         log.info("开始处理文件诊断，学生ID: {}", dto.getStudentId());
@@ -362,7 +362,7 @@ public class ChatServiceImpl implements ChatService {
     @Override
     public ChatResponseDTO handleFileUpload(UploadDiagnoseDTO dto) {
         if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
-            dto.setSessionId(UUID.randomUUID().toString());
+            dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
 
         log.info("聊天文件上传，学生ID: {}, 文件名: {}", dto.getStudentId(),
@@ -418,7 +418,7 @@ public class ChatServiceImpl implements ChatService {
     @Override
     public ChatResponseDTO handleQuizSubmit(QuizSubmitDTO dto) {
         if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
-            dto.setSessionId(UUID.randomUUID().toString());
+            dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
 
         log.info("开始处理小测提交，学生ID: {}", dto.getStudentId());
@@ -489,7 +489,20 @@ public class ChatServiceImpl implements ChatService {
         if (sessionId == null || sessionId.isEmpty()) {
             return Collections.emptyList();
         }
-        return chatHistoryService.getBySessionId(sessionId);
+        List<ChatHistory> history = chatHistoryService.getBySessionId(sessionId);
+        if (history == null || history.size() <= limit) {
+            return history;
+        }
+        return history.subList(history.size() - limit, history.size());
+    }
+
+    @Override
+    public void savePartialAssistant(String studentId, String sessionId, String content) {
+        if (studentId == null || sessionId == null || sessionId.isBlank()
+                || content == null || content.isBlank()) {
+            return;
+        }
+        saveMessage(studentId, sessionId, "assistant", content, "agent");
     }
 
     private void saveMessage(String studentId, String sessionId, String role, String content, String intent) {
@@ -707,7 +720,7 @@ public class ChatServiceImpl implements ChatService {
     public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener,
                                                boolean writeConfirmed) {
         if (dto.getSessionId() == null || dto.getSessionId().isBlank()) {
-            dto.setSessionId(UUID.randomUUID().toString());
+            dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
         String intent = "agent";
         saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
@@ -724,6 +737,9 @@ public class ChatServiceImpl implements ChatService {
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
         response.setContextSummary(promptContextService.buildContextSummary(dto.getStudentId()));
+        if (!context.getMasteryDeltas().isEmpty()) {
+            response.setMasteryDelta(context.getMasteryDeltas());
+        }
         response.setContent(result.isSuccess() && result.getContent() != null
                 ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
@@ -745,6 +761,9 @@ public class ChatServiceImpl implements ChatService {
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
         response.setContextSummary(promptContextService.buildContextSummary(dto.getStudentId()));
+        if (!context.getMasteryDeltas().isEmpty()) {
+            response.setMasteryDelta(context.getMasteryDeltas());
+        }
 
         if (result.isSuccess() && result.getContent() != null) {
             response.setContent(result.getContent());

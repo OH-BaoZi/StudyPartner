@@ -18,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -106,6 +108,8 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         if (parsed.get("weaknesses") != null) profile.setWeaknesses(parsed.get("weaknesses").toString());
         if (parsed.get("strengths") != null) profile.setStrengths(parsed.get("strengths").toString());
 
+        // 刷新诊断时间戳：否则诊断历史快照会沿用上次时间，趋势图点位错位
+        profile.setDiagnosedAt(LocalDateTime.now());
         diagnosisService.saveStudentProfile(profile, "REFLECTION");
         log.info("学情重估完成（{}）studentId={}，学情已更新。总结：{}", scenario, studentId, parsed.getString("summary"));
         return true;
