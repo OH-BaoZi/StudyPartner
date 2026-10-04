@@ -85,7 +85,7 @@ public class ChatServiceImpl implements ChatService {
         // 普通聊天统一交给 Agent 自主判断，避免“先意图识别、再固定分支”截断工具链。
         // 诊断页仍通过 /api/chat/upload 或 DiagnosisController 的状态接口处理有状态诊断。
         String intent = "agent";
-        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
+        saveUserMessageOnce(dto, intent);
 
         ChatResponseDTO agentResponse = tryAgentPath(dto, null);
         if (agentResponse != null) {
@@ -505,6 +505,44 @@ public class ChatServiceImpl implements ChatService {
         saveMessage(studentId, sessionId, "assistant", content, "agent");
     }
 
+    /**
+     * 用户消息幂等落库：前端自动重试/降级会带 retry=true 重发同一内容，
+     * 此时若本会话最近已保存过相同用户消息（10 分钟内），跳过以免历史出现重复气泡；
+     * 首次发送（无标记）或内容不同则正常保存。
+     */
+    private void saveUserMessageOnce(ChatRequestDTO dto, String intent) {
+        if (Boolean.TRUE.equals(dto.getRetry())
+                && isDuplicateRecentUserMessage(dto.getSessionId(), dto.getContent())) {
+            log.info("重试请求命中去重，跳过用户消息落库：sessionId={}", dto.getSessionId());
+            return;
+        }
+        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
+    }
+
+    /** 会话最近一条【用户】消息与本次内容相同且在 10 分钟内 → 视为重试产生的重复
+     *（不能只看最后一行：上次尝试的 assistant 回复可能已落库） */
+    private boolean isDuplicateRecentUserMessage(String sessionId, String content) {
+        try {
+            List<ChatHistory> history = chatHistoryService.getBySessionId(sessionId);
+            if (history == null || history.isEmpty()) {
+                return false;
+            }
+            for (int i = history.size() - 1; i >= 0; i--) {
+                ChatHistory h = history.get(i);
+                if (!"user".equals(h.getRole())) {
+                    continue;
+                }
+                return Objects.equals(h.getContent(), content)
+                        && h.getCreatedAt() != null
+                        && h.getCreatedAt().isAfter(LocalDateTime.now().minusMinutes(10));
+            }
+            return false;
+        } catch (Exception e) {
+            log.warn("用户消息去重检查失败，按非重复处理：{}", e.getMessage());
+            return false;
+        }
+    }
+
     private void saveMessage(String studentId, String sessionId, String role, String content, String intent) {
         chatHistoryService.save(studentId, sessionId, role, content, intent);
     }
@@ -723,7 +761,7 @@ public class ChatServiceImpl implements ChatService {
             dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
         String intent = "agent";
-        saveMessage(dto.getStudentId(), dto.getSessionId(), "user", dto.getContent(), intent);
+        saveUserMessageOnce(dto, intent);
         AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
         // 写确认标志由 Controller 在请求线程解析后传入；异步线程没有请求上下文，不能再读 Header
         context.setWriteAuthorized(writeConfirmed);
@@ -854,6 +892,12 @@ public class ChatServiceImpl implements ChatService {
                 return "检索学习资料";
             case "get_today_tasks":
                 return "查询今日学习任务";
+            case "generate_questions":
+                return "生成练习题";
+            case "evaluate_answer":
+                return "批改作答";
+            case "generate_learning_plan":
+                return "生成学习计划";
             case "tutor_guide":
                 return "生成引导式讲解";
             case "get_current_time":

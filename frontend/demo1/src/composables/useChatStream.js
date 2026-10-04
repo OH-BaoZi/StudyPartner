@@ -50,9 +50,11 @@ export function useChatStream() {
     try {
       for (let attempt = 0; ; attempt++) {
         let accumulated = ''
+        // 首次之后的请求带 retry 标记：后端据此跳过重复落库用户消息
+        const requestPayload = attempt === 0 ? payload : { ...payload, retry: true }
         try {
           const result = await chatAPI.sendStream(
-            payload,
+            requestPayload,
             {
               onPhase: (phase) => handlers.onPhase?.(phase),
               onToken: (token) => {
@@ -89,12 +91,14 @@ export function useChatStream() {
             continue
           }
 
-          // 最终降级：改走非流式接口；降级也失败则原样抛给页面渲染错误气泡
+          // 最终降级：改走非流式接口（同样带 retry 标记防重复落库）；
+          // 降级也失败则原样抛给页面渲染错误气泡
           handlers.onState?.({ type: 'fallback', error: err })
           const resp = await chatAPI.sendMessage({
             studentId: payload.studentId,
             sessionId: payload.sessionId,
-            content: payload.content
+            content: payload.content,
+            retry: true
           })
           handlers.onDone?.(resp)
           return resp

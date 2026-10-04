@@ -131,7 +131,7 @@
             <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
             <div v-if="msg.citations && msg.citations.length" class="citations">
               <div class="citations-title">
-                <span>参考来源</span>
+                <span>{{ citationsTitle(msg) }}</span>
                 <span class="citations-count">{{ msg.citations.length }}</span>
               </div>
               <div
@@ -335,6 +335,20 @@ const deltaTrendText = (d) => {
   return '持平'
 }
 
+// 正文里是否真的引用了来源（出现与引用列表匹配的 [n]）；
+// 没有时把面板标题改为"本次检索过的资料"，避免"展示了引用却无标记"的观感矛盾
+const citesInBody = (msg) => {
+  if (!msg?.citations || !msg.citations.length) return false
+  const known = new Set(msg.citations.map(c => c.index))
+  const regex = /\[(\d{1,3})\]/g
+  let m
+  while ((m = regex.exec(msg.content || '')) !== null) {
+    if (known.has(parseInt(m[1], 10))) return true
+  }
+  return false
+}
+const citationsTitle = (msg) => (citesInBody(msg) ? '参考来源' : '本次检索过的资料')
+
 const TYPE_LABELS = {
   READING: '阅读',
   LISTENING: '听力',
@@ -514,8 +528,12 @@ const runAssistantTurn = async (content, assistant) => {
         },
         onState: (state) => {
           if (state?.type === 'retrying') {
-            update({ phase: `回答中断，正在自动重连（第 ${state.attempt + 1} 次）…` })
+            // 重试后从零重新累积，避免旧半截与新全文拼接
+            accumulated = ''
+            update({ content: '', phase: `回答中断，正在自动重连（第 ${state.attempt + 1} 次）…` })
           } else if (state?.type === 'fallback') {
+            // 降级答案以服务端完整回答为准；已有半截保留展示，不再累积
+            accumulated = ''
             update({ phase: '正在切换备用回答通道…' })
           }
           scrollToBottom()
@@ -524,7 +542,7 @@ const runAssistantTurn = async (content, assistant) => {
           currentSessionId.value = response?.sessionId || currentSessionId.value
           const answer = response?.content || response?.data?.content || ''
           update({
-            content: accumulated || answer,
+            content: answer || accumulated,
             state: 'done',
             phase: '',
             agentTrace: response?.agentTrace || [],

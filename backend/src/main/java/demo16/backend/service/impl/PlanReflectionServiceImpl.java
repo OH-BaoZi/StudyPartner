@@ -79,6 +79,8 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         StudentProfile existing = diagnosisService.getStudentProfile(studentId);
 
         String prompt = buildPrompt(studentId, existing, scenario);
+        // 注意：此处运行在异步线程，单参 callChatAPI 解析不到请求上下文会自动跳过学情注入——
+        // 这是刻意为之：重估 prompt 本身已携带画像/学习记录/掌握度数据，再注入摘要既冗余又可能互相矛盾
         Map<String, Object> aiResult = aiService.callChatAPI(prompt);
         if (!Boolean.TRUE.equals(aiResult.get("success"))) {
             log.warn("反思诊断 AI 调用失败，跳过学情更新");

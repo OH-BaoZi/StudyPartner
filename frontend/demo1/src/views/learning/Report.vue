@@ -32,7 +32,9 @@
                 <span class="v-latest">{{ d.latest }}</span>
               </span>
               <span class="delta-badge" :class="d.trend">
-                {{ d.trend === 'up' ? '↑' : d.trend === 'down' ? '↓' : '·' }} {{ Math.abs(d.diff) }}
+                <template v-if="d.trend === 'up'">↑ {{ d.diff }}</template>
+                <template v-else-if="d.trend === 'down'">↓ {{ -d.diff }}</template>
+                <template v-else>持平</template>
               </span>
             </div>
           </div>
@@ -400,7 +402,8 @@ onMounted(async () => {
     .then(res => { stats.value = res })
     .catch(e => console.error('获取学习统计失败:', e))
     .finally(() => { loading.value = false })
-  diagnosisAPI.getHistory(studentId, 12)
+  // 拉满 50 份：保证"首次诊断 vs 最新"差值是真实首末对比（折线 x 轴标签会自动抽稀）
+  diagnosisAPI.getHistory(studentId, 50)
     .then(res => { history.value = res || [] })
     .catch(e => {
       console.error('获取诊断历史失败:', e)

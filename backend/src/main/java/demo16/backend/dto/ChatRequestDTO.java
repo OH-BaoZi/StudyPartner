@@ -14,4 +14,9 @@ public class ChatRequestDTO {
     private String sessionId;    // 会话ID
     private String content;      // 消息内容
     private String intent;       // 意图（可选）
+    /**
+     * 前端自动重试/降级标记：为 true 时本次请求不重复落库用户消息
+     * （流式失败前的尝试已保存过同一条用户消息，避免刷新后出现重复气泡）。
+     */
+    private Boolean retry;
 }

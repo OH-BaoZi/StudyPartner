@@ -85,7 +85,9 @@ export const chatAPI = {
       reader.cancel().catch(() => {})
     }
 
-    if (serverError && !receivedDone && !receivedToken) {
+    // 收到过 error 事件且没有完整 done 载荷 → 一律按失败走恢复链，
+    // 即使之前流出过 token（否则消息会永远卡在 streaming 态）
+    if (serverError && !receivedDone) {
       throw fail('SERVER', serverError?.message || '服务暂时不可用', serverError)
     }
     const doneContent = donePayload && typeof donePayload === 'object' ? String(donePayload.content || '').trim() : ''
