@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.StudentWordReviewMapper">
+
+    <select id="selectByStudentAndWord" resultType="demo16.backend.entity.StudentWordReview">
+        select * from student_word_review
+        where student_id = #{studentId} and word_id = #{wordId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into student_word_review (
+            student_id, word_id, ease_factor, interval_days, reps, lapses,
+            due_at, last_quality, last_reviewed_at
+        ) values (
+            #{studentId}, #{wordId}, #{easeFactor}, #{intervalDays}, #{reps}, #{lapses},
+            #{dueAt}, #{lastQuality}, #{lastReviewedAt}
+        )
+    </insert>
+
+    <update id="update">
+        update student_word_review
+        set ease_factor      = #{easeFactor},
+            interval_days    = #{intervalDays},
+            reps             = #{reps},
+            lapses           = #{lapses},
+            due_at           = #{dueAt},
+            last_quality     = #{lastQuality},
+            last_reviewed_at = #{lastReviewedAt}
+        where id = #{id}
+    </update>
+
+    <select id="selectDue" resultType="demo16.backend.entity.StudentWordReview">
+        select * from student_word_review
+        where student_id = #{studentId}
+          and due_at &lt;= #{before}
+        order by due_at asc
+        limit #{limit}
+    </select>
+
+    <select id="countByStudent" resultType="int">
+        select count(*) from student_word_review where student_id = #{studentId}
+    </select>
+
+    <select id="countDue" resultType="int">
+        select count(*) from student_word_review
+        where student_id = #{studentId} and due_at &lt;= #{before}
+    </select>
+
+    <select id="selectByStudent" resultType="demo16.backend.entity.StudentWordReview">
+        select * from student_word_review where student_id = #{studentId}
+    </select>
+</mapper>

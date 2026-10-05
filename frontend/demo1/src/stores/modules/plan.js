@@ -12,7 +12,7 @@ export const usePlanStore = defineStore('plan', () => {
     { id: 'slot-3', label: '11:00', items: [] },
     { id: 'slot-4', label: '14:00', items: [] },
     { id: 'slot-5', label: '15:30', items: [] },
-    { id: 'slot-6', label: '19:00', items: [] },
+    { id: 'slot-6', label: '19:00', items: [] }
   ])
   // 计划是否已保存（无未保存的修改）
   const planSaved = ref(false)
@@ -27,18 +27,21 @@ export const usePlanStore = defineStore('plan', () => {
   const persistCompleted = () => {
     try {
       localStorage.setItem(todayKey(), JSON.stringify([...completedItemKeys.value]))
-    } catch {}
+    } catch { /* 忽略本地存储写入失败 */ }
   }
 
   const hydrateCompleted = () => {
     try {
       const raw = localStorage.getItem(todayKey())
-      if (!raw) { completedItemKeys.value = new Set(); return }
+      if (!raw) {
+        completedItemKeys.value = new Set()
+        return
+      }
       const stored = new Set(JSON.parse(raw))
       // 只保留当前时间轴里真实存在的 item，清洗过期
       const valid = new Set()
-      timeSlots.value.forEach(slot => {
-        slot.items.forEach(item => {
+      timeSlots.value.forEach((slot) => {
+        slot.items.forEach((item) => {
           const k = `${slot.id}|${item.moduleId}`
           if (stored.has(k)) valid.add(k)
         })
@@ -49,13 +52,13 @@ export const usePlanStore = defineStore('plan', () => {
     }
   }
 
-  const isItemCompleted = (slotId, moduleId) =>
-    completedItemKeys.value.has(`${slotId}|${moduleId}`)
+  const isItemCompleted = (slotId, moduleId) => completedItemKeys.value.has(`${slotId}|${moduleId}`)
 
   const toggleItemComplete = (slotId, moduleId) => {
     const k = `${slotId}|${moduleId}`
     const next = new Set(completedItemKeys.value)
-    if (next.has(k)) next.delete(k); else next.add(k)
+    if (next.has(k)) next.delete(k)
+    else next.add(k)
     completedItemKeys.value = next
     persistCompleted()
   }
@@ -63,22 +66,21 @@ export const usePlanStore = defineStore('plan', () => {
   const setItemComplete = (slotId, moduleId, done = true) => {
     const k = `${slotId}|${moduleId}`
     const next = new Set(completedItemKeys.value)
-    if (done) next.add(k); else next.delete(k)
+    if (done) next.add(k)
+    else next.delete(k)
     completedItemKeys.value = next
     persistCompleted()
   }
 
   // 统计
-  const totalTasks = computed(() =>
-    timeSlots.value.reduce((s, slot) => s + slot.items.length, 0)
-  )
+  const totalTasks = computed(() => timeSlots.value.reduce((s, slot) => s + slot.items.length, 0))
   const totalDuration = computed(() =>
     timeSlots.value.reduce((s, slot) => s + slot.items.reduce((a, b) => a + b.duration, 0), 0)
   )
   const completedCount = computed(() => {
     let n = 0
-    timeSlots.value.forEach(slot => {
-      slot.items.forEach(item => {
+    timeSlots.value.forEach((slot) => {
+      slot.items.forEach((item) => {
         if (completedItemKeys.value.has(`${slot.id}|${item.moduleId}`)) n++
       })
     })
@@ -87,8 +89,8 @@ export const usePlanStore = defineStore('plan', () => {
   const pendingCount = computed(() => totalTasks.value - completedCount.value)
   const completedDuration = computed(() => {
     let m = 0
-    timeSlots.value.forEach(slot => {
-      slot.items.forEach(item => {
+    timeSlots.value.forEach((slot) => {
+      slot.items.forEach((item) => {
         if (completedItemKeys.value.has(`${slot.id}|${item.moduleId}`)) m += item.duration
       })
     })
@@ -120,29 +122,36 @@ export const usePlanStore = defineStore('plan', () => {
 
   // type → category 映射
   const typeToCategory = {
-    VOCABULARY: 'vocab', LISTENING: 'listen', SPEAKING: 'speak',
-    READING: 'read', GRAMMAR: 'grammar', WRITING: 'write',
+    VOCABULARY: 'vocab',
+    LISTENING: 'listen',
+    SPEAKING: 'speak',
+    READING: 'read',
+    GRAMMAR: 'grammar',
+    WRITING: 'write'
   }
 
   // 解析 planJson 填充时间轴
   const parsePlanToTimeline = (plan) => {
     clearTimeline()
     completedItemKeys.value = new Set()
-    if (!plan.planJson) { hydrateCompleted(); return }
+    if (!plan.planJson) {
+      hydrateCompleted()
+      return
+    }
     try {
       const planData = JSON.parse(plan.planJson)
 
       // 格式1: schedule 数组（手动拖拽保存的格式）
       if (Array.isArray(planData.schedule)) {
-        planData.schedule.forEach(task => {
-          const targetSlot = timeSlots.value.find(s => s.label === task.time)
+        planData.schedule.forEach((task) => {
+          const targetSlot = timeSlots.value.find((s) => s.label === task.time)
           if (targetSlot) {
             targetSlot.items.push({
               category: task.category || 'vocab',
               moduleId: task.moduleId || task.id,
               name: task.name || task.taskTitle,
               duration: task.duration || 30,
-              difficulty: task.difficulty || '中级',
+              difficulty: task.difficulty || '中级'
             })
           }
         })
@@ -163,7 +172,7 @@ export const usePlanStore = defineStore('plan', () => {
             moduleId: `${category}-${idx}`,
             name: task.detail || task.taskTitle || '学习任务',
             duration: task.duration || 20,
-            difficulty: '中级',
+            difficulty: '中级'
           })
         })
         return
@@ -178,7 +187,7 @@ export const usePlanStore = defineStore('plan', () => {
             moduleId: task.id || `task-${idx}`,
             name: task.detail || task.name || task.taskTitle || '学习任务',
             duration: task.duration || 20,
-            difficulty: '中级',
+            difficulty: '中级'
           })
         })
       }
@@ -191,7 +200,7 @@ export const usePlanStore = defineStore('plan', () => {
 
   // 清空时间轴
   const clearTimeline = () => {
-    timeSlots.value.forEach(slot => slot.items = [])
+    timeSlots.value.forEach((slot) => (slot.items = []))
   }
 
   // 解析完后恢复完成态（必须在 items push 之后调用）
@@ -211,7 +220,7 @@ export const usePlanStore = defineStore('plan', () => {
         studentId,
         targetExam: examType || 'GENERAL',
         targetScore: null,
-        deadline: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        deadline: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
       })
       currentPlan.value = newPlan
       parsePlanToTimeline(newPlan)
@@ -228,14 +237,14 @@ export const usePlanStore = defineStore('plan', () => {
   // 保存调整后的计划
   const savePlan = async (studentId, examType) => {
     const scheduleData = []
-    timeSlots.value.forEach(slot => {
-      slot.items.forEach(item => {
+    timeSlots.value.forEach((slot) => {
+      slot.items.forEach((item) => {
         scheduleData.push({
           time: slot.label,
           category: item.category,
           moduleId: item.moduleId,
           name: item.name,
-          duration: item.duration,
+          duration: item.duration
         })
       })
     })
@@ -244,7 +253,7 @@ export const usePlanStore = defineStore('plan', () => {
       targetExam: examType || 'GENERAL',
       targetScore: null,
       deadline: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
-      schedule: scheduleData,
+      schedule: scheduleData
     })
     currentPlan.value = plan
     planSaved.value = true
@@ -272,6 +281,6 @@ export const usePlanStore = defineStore('plan', () => {
     restoreCompleted,
     markModified,
     generateByAI,
-    savePlan,
+    savePlan
   }
 })

@@ -45,13 +45,18 @@ export const chatAPI = {
     const dispatch = (frame) => {
       if (!frame.trim()) return
       const event = (frame.match(/^event:\s*(.+)$/m) || [])[1] || 'message'
-      const dataLines = frame.split(/\r?\n/)
-        .filter(line => line.startsWith('data:'))
-        .map(line => line.replace(/^data:\s?/, ''))
+      const dataLines = frame
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith('data:'))
+        .map((line) => line.replace(/^data:\s?/, ''))
       if (!dataLines.length) return
       receivedEvent = true
       let payload = dataLines.join('\n')
-      try { payload = JSON.parse(payload) } catch (_) { /* plain text */ }
+      try {
+        payload = JSON.parse(payload)
+      } catch (_) {
+        /* plain text */
+      }
       if (event === 'token') receivedToken = true
       if (event === 'done') {
         receivedDone = true
@@ -90,7 +95,8 @@ export const chatAPI = {
     if (serverError && !receivedDone) {
       throw fail('SERVER', serverError?.message || '服务暂时不可用', serverError)
     }
-    const doneContent = donePayload && typeof donePayload === 'object' ? String(donePayload.content || '').trim() : ''
+    const doneContent =
+      donePayload && typeof donePayload === 'object' ? String(donePayload.content || '').trim() : ''
     if ((!receivedDone && !receivedToken) || (receivedDone && !doneContent && !receivedToken)) {
       throw fail('EMPTY', !receivedEvent ? '未收到服务端事件' : '回答内容为空')
     }
@@ -99,14 +105,16 @@ export const chatAPI = {
   },
 
   // 上传文件进行聊天（AI学伴对话使用，不触发学情诊断）
-  uploadFile: (formData) => request.post('/api/chat/upload-file', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
+  uploadFile: (formData) =>
+    request.post('/api/chat/upload-file', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
 
   // 上传文件并诊断（仅学情诊断页使用）
-  uploadAndDiagnose: (formData) => request.post('/api/chat/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
+  uploadAndDiagnose: (formData) =>
+    request.post('/api/chat/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    }),
 
   // 提交小测答案
   submitQuiz: (data) => request.post('/api/chat/quiz/submit', data),
@@ -116,5 +124,4 @@ export const chatAPI = {
 
   // 获取会话列表
   getSessions: (studentId) => request.get(`/api/chat/sessions/${studentId}`)
-
 }

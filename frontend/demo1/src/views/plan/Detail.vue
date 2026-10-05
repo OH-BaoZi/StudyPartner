@@ -81,6 +81,11 @@ onMounted(async () => {
   justify-content: space-between;
   align-items: center;
 }
-.page-title { font-size: 18px; font-weight: 600; }
-.detail-content { padding: 10px 0; }
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+}
+.detail-content {
+  padding: 10px 0;
+}
 </style>

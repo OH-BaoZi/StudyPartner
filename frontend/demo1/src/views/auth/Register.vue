@@ -122,9 +122,7 @@ const rules = {
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码长度不能少于6位', trigger: 'blur' }
   ],
-  confirmPassword: [
-    { required: true, validator: validatePass2, trigger: 'blur' }
-  ]
+  confirmPassword: [{ required: true, validator: validatePass2, trigger: 'blur' }]
 }
 
 const handleRegister = async () => {

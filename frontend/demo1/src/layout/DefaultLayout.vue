@@ -17,6 +17,7 @@
           <router-link to="/chat" class="nav-link">AI 对话</router-link>
           <router-link to="/plan/overview" class="nav-link">学习计划</router-link>
           <router-link to="/learning/tasks" class="nav-link">学习中心</router-link>
+          <router-link to="/learning/wrong-questions" class="nav-link">错题本</router-link>
           <router-link to="/knowledge-graph" class="nav-link">知识图谱</router-link>
           <router-link to="/learning/report" class="nav-link">学习报告</router-link>
           <router-link to="/group" class="nav-link">学习小组</router-link>
@@ -123,7 +124,9 @@ const handleCommand = (command) => {
   gap: 6px;
   transition: var(--transition);
 
-  &:hover { opacity: 0.6; }
+  &:hover {
+    opacity: 0.6;
+  }
 
   .logo-text {
     font-size: 16px;

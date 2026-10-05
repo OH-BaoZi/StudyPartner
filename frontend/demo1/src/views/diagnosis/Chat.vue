@@ -11,12 +11,7 @@
       </template>
 
       <div class="chat-messages" ref="messageContainer">
-        <div
-          v-for="msg in messages"
-          :key="msg.id"
-          class="message"
-          :class="msg.role"
-        >
+        <div v-for="msg in messages" :key="msg.id" class="message" :class="msg.role">
           <el-avatar :size="36" class="msg-avatar">
             {{ msg.role === 'user' ? '我' : 'AI' }}
           </el-avatar>
@@ -36,9 +31,7 @@
           @keyup.enter="sendMessage"
         >
           <template #append>
-            <el-button type="primary" @click="sendMessage" :loading="loading">
-              发送
-            </el-button>
+            <el-button type="primary" @click="sendMessage" :loading="loading"> 发送 </el-button>
           </template>
         </el-input>
       </div>
@@ -65,7 +58,8 @@ const messages = ref([
   {
     id: 1,
     role: 'assistant',
-    content: '您好！我是您的智能学伴。首先，请告诉我您的学习目标是什么？（例如：通过四级考试、通过六级考试、提高口语能力等）'
+    content:
+      '您好！我是您的智能学伴。首先，请告诉我您的学习目标是什么？（例如：通过四级考试、通过六级考试、提高口语能力等）'
   }
 ])
 

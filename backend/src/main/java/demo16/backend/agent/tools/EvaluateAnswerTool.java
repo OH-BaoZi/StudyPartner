@@ -1,13 +1,15 @@
 package demo16.backend.agent.tools;
 
-import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
 import demo16.backend.ai.context.PromptContextService;
+import demo16.backend.entity.WrongQuestion;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.service.KnowledgeMasteryService;
+import demo16.backend.service.wrong.WrongQuestionService;
+import demo16.backend.util.JsonTolerance;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -30,13 +32,16 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
     private final AIService aiService;
     private final PromptContextService promptContextService;
     private final KnowledgeMasteryService knowledgeMasteryService;
+    private final WrongQuestionService wrongQuestionService;
 
     public EvaluateAnswerTool(AIService aiService,
                               PromptContextService promptContextService,
-                              KnowledgeMasteryService knowledgeMasteryService) {
+                              KnowledgeMasteryService knowledgeMasteryService,
+                              WrongQuestionService wrongQuestionService) {
         this.aiService = aiService;
         this.promptContextService = promptContextService;
         this.knowledgeMasteryService = knowledgeMasteryService;
+        this.wrongQuestionService = wrongQuestionService;
     }
 
     @Override
@@ -73,6 +78,10 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
                 "type", "string",
                 "description", "本题考查的知识点名称或ID（若已知，如出题时返回的 knowledgePoint）。"
                         + "提供后反馈会结合学生对知识点的掌握度做针对性分析。"));
+        props.put("difficulty", Map.of(
+                "type", "integer",
+                "description", "题目难度 1-5（若已知，如出题时标注的难度）。"
+                        + "用于按难度加权更新知识点掌握度，未知可省略。"));
         props.put("studentId", Map.of(
                 "type", "string",
                 "description", "学生ID。无需填写，服务端会自动注入当前登录学生。"));
@@ -103,6 +112,11 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
             questionType = "单选";
         }
         String knowledgePoint = str(arguments.get("knowledgePoint"));
+        // 难度：模型显式提供优先，否则取出题时登记的难度，都没有按 null（加权公式按中等难度 3 处理）
+        Integer difficulty = toIntOrNull(arguments.get("difficulty"));
+        if (difficulty == null && context != null) {
+            difficulty = context.findDifficultyByStem(stem);
+        }
 
         // 目标知识点掌握度精注入：批改反馈能结合学生对该知识点的真实水平
         String focus = knowledgePoint == null ? ""
@@ -125,7 +139,7 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
             return result;
         }
 
-        JSONObject parsed = parseResult(String.valueOf(content));
+        JSONObject parsed = JsonTolerance.tryParseObject(String.valueOf(content));
         if (parsed == null) {
             result.put("parsed", false);
             result.put("rawContent", String.valueOf(content));
@@ -156,13 +170,13 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
             try {
                 int correctCount = Boolean.TRUE.equals(parsed.getBoolean("isCorrect")) ? 1 : 0;
                 List<demo16.backend.dto.MasteryDeltaDTO> deltas = knowledgeMasteryService
-                        .updateByWeakPointsWithDelta(studentId, List.of(knowledge), correctCount, 1);
+                        .updateByWeakPointsWithDelta(studentId, List.of(knowledge), correctCount, 1, difficulty);
                 masteryUpdated = !deltas.isEmpty();
                 if (context != null) {
                     deltas.forEach(context::registerMasteryDelta);
                 }
                 if (knowledgePoint != null && context != null) {
-                    context.registerQuestionKnowledge(stem, knowledgePoint);
+                    context.registerQuestionKnowledge(stem, knowledgePoint, difficulty);
                 }
             } catch (Exception e) {
                 log.warn("批改后回写掌握度失败（不阻塞主流程）：{}", e.getMessage());
@@ -173,17 +187,50 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
             result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。"
                     + "可顺带提及：这次练习已计入该知识点的掌握度记录。");
         }
+
+        // 错题自动入库（Phase B1）：批改判错 → 错题本留痕，供错题本页/重练/agent 查询。
+        // 失败不阻塞批改主流程
+        if (studentId != null && !studentId.isBlank()
+                && !Boolean.TRUE.equals(parsed.getBoolean("isCorrect"))) {
+            try {
+                String analysis = buildAnalysis(parsed);
+                wrongQuestionService.recordWrong(studentId, WrongQuestion.SOURCE_AGENT_EVAL, null,
+                        stem, null, studentAnswer,
+                        correctAnswer != null ? correctAnswer : parsed.getString("correctAnswer"),
+                        analysis, knowledge, difficulty);
+                result.put("wrongQuestionRecorded", true);
+            } catch (Exception e) {
+                log.warn("错题入库失败（不阻塞主流程）：{}", e.getMessage());
+            }
+        }
         return result;
     }
 
-    /** 解析批改结果 JSON，容错 markdown 代码块 */
-    private JSONObject parseResult(String content) {
-        String cleaned = content.replaceAll("(?s)```json\\s*", "")
-                .replaceAll("(?s)```\\s*", "").trim();
+    /** 错因分析文案：错因类别 + 解析拼接 */
+    private String buildAnalysis(JSONObject parsed) {
+        StringBuilder sb = new StringBuilder();
+        String errorType = parsed.getString("errorType");
+        String explanation = parsed.getString("explanation");
+        if (errorType != null && !errorType.isBlank() && !"null".equalsIgnoreCase(errorType)) {
+            sb.append("错因：").append(errorType);
+        }
+        if (explanation != null && !explanation.isBlank() && !"null".equalsIgnoreCase(explanation)) {
+            if (sb.length() > 0) {
+                sb.append("\n");
+            }
+            sb.append(explanation);
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    /** 宽松取整型参数（难度等）；空/非法返回 null */
+    private Integer toIntOrNull(Object v) {
+        if (v == null) return null;
+        if (v instanceof Number n) return n.intValue();
         try {
-            return JSON.parseObject(cleaned);
-        } catch (Exception e) {
-            log.warn("解析批改结果 JSON 失败：{}", e.getMessage());
+            String s = String.valueOf(v).trim();
+            return s.isEmpty() ? null : Integer.parseInt(s);
+        } catch (NumberFormatException e) {
             return null;
         }
     }

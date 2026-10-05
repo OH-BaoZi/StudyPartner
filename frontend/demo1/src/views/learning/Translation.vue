@@ -27,7 +27,11 @@
         <section class="source-panel animate-fade-up">
           <div class="panel-head">
             <span class="meeko-eyebrow">SOURCE</span>
-            <button class="meeko-link refresh-btn" @click="generateSource" :disabled="sourceLoading">
+            <button
+              class="meeko-link refresh-btn"
+              @click="generateSource"
+              :disabled="sourceLoading"
+            >
               {{ sourceLoading ? 'AI 生成中...' : '换一题 →' }}
             </button>
           </div>
@@ -66,7 +70,11 @@
             </el-upload>
           </div>
 
-          <button class="meeko-btn submit-btn" :disabled="submitting || (!translationText && !uploadFile)" @click="submitTranslation">
+          <button
+            class="meeko-btn submit-btn"
+            :disabled="submitting || (!translationText && !uploadFile)"
+            @click="submitTranslation"
+          >
             {{ submitting ? 'AI 评估中...' : '提交 AI 评估 →' }}
           </button>
         </section>
@@ -123,10 +131,12 @@ const planStore = usePlanStore()
 
 const directions = [
   { value: 'en2zh', name: '英译中', icon: 'EN → 中' },
-  { value: 'zh2en', name: '中译英', icon: '中 → EN' },
+  { value: 'zh2en', name: '中译英', icon: '中 → EN' }
 ]
 
-const direction = ref(route.query.taskName && route.query.taskName.includes('中英') ? 'zh2en' : 'en2zh')
+const direction = ref(
+  route.query.taskName && route.query.taskName.includes('中英') ? 'zh2en' : 'en2zh'
+)
 const sourceText = ref('')
 const sourceReq = ref('')
 const sourceLoading = ref(false)
@@ -153,9 +163,10 @@ async function generateSource() {
     sourceReq.value = data?.requirement || ''
   } catch (e) {
     console.error('生成翻译题目失败:', e)
-    sourceText.value = direction.value === 'en2zh'
-      ? 'Education is not the filling of a pail, but the lighting of a fire.'
-      : '读书不仅能开阔视野，还能丰富我们的精神世界。'
+    sourceText.value =
+      direction.value === 'en2zh'
+        ? 'Education is not the filling of a pail, but the lighting of a fire.'
+        : '读书不仅能开阔视野，还能丰富我们的精神世界。'
     sourceReq.value = '请将原文翻译为目标语言。'
   } finally {
     sourceLoading.value = false
@@ -168,8 +179,12 @@ const switchDirection = (dir) => {
   generateSource()
 }
 
-const onFileChange = (file) => { uploadFile.value = file.raw }
-const onFileRemove = () => { uploadFile.value = null }
+const onFileChange = (file) => {
+  uploadFile.value = file.raw
+}
+const onFileRemove = () => {
+  uploadFile.value = null
+}
 
 const buildTaskDetail = () => {
   const dirLabel = direction.value === 'en2zh' ? '英译中' : '中译英'
@@ -234,67 +249,226 @@ const confirmDone = () => {
   align-items: center;
   justify-content: center;
 }
-.page-wrap { max-width: 1000px; margin: 0 auto; width: 100%; }
-.page-head { margin-bottom: 32px; text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 { font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1; }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+.page-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
 }
-
-/* 方向切换 */
-.direction-tabs { display: flex; justify-content: center; gap: 8px; margin-bottom: 40px; }
-.dir-tab {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 12px 24px; background: transparent;
-  border: 1px solid var(--border-light); cursor: pointer;
-  font-family: inherit; transition: var(--transition);
-  &:hover { border-color: var(--text-1); }
-  &.active { border-color: var(--text-1); background: var(--text-1); color: #fff; }
-  .dir-icon { font-size: 13px; font-weight: var(--fw-heavy); letter-spacing: 0.05em; }
-  .dir-name { font-size: 14px; font-weight: var(--fw-medium); letter-spacing: var(--tracking-tight); }
-}
-
-.translation-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 48px; }
-@media (max-width: 768px) { .translation-grid { grid-template-columns: 1fr; gap: 32px; } }
-
-.source-panel, .submit-panel {
-  .meeko-eyebrow { display: block; margin-bottom: 14px; }
-  .section-h2 { font-size: var(--fs-h3); color: var(--text-1); margin: 0 0 16px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-  .panel-h3 { font-size: 18px; color: var(--text-1); margin: 0 0 20px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-}
-
-.panel-head { display: flex; justify-content: space-between; align-items: center;
-  .meeko-eyebrow { margin-bottom: 0; }
-  .refresh-btn { font-size: var(--fs-link); }
-}
-
-.source-text { font-size: 16px; color: var(--text-2); line-height: 1.9; margin: 0 0 24px; padding-bottom: 24px; border-bottom: 1px solid var(--border-light); }
-.task-req { .meeko-eyebrow { margin-bottom: 12px; }
-  ul { margin: 0; padding-left: 20px;
-    li { font-size: 14px; color: var(--text-3); line-height: 1.9; }
+.page-head {
+  margin-bottom: 32px;
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
   }
 }
 
-.trans-input { margin-bottom: 24px; }
-.upload-area { margin-bottom: 24px; padding: 20px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);
-  .meeko-eyebrow { margin-bottom: 12px; }
+/* 方向切换 */
+.direction-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 40px;
 }
-.submit-btn { width: 100%; }
+.dir-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  font-family: inherit;
+  transition: var(--transition);
+  &:hover {
+    border-color: var(--text-1);
+  }
+  &.active {
+    border-color: var(--text-1);
+    background: var(--text-1);
+    color: #fff;
+  }
+  .dir-icon {
+    font-size: 13px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: 0.05em;
+  }
+  .dir-name {
+    font-size: 14px;
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-tight);
+  }
+}
 
-.result-panel { padding: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-page); text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 14px; }
-  .panel-h3 { font-size: 18px; color: var(--text-1); margin: 0 0 24px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
+.translation-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 48px;
 }
-.result-stats { display: flex; justify-content: center; gap: 56px; padding: 24px 0; border-bottom: 1px solid var(--border-light); margin-bottom: 24px; }
-.stat { display: flex; flex-direction: column; gap: 6px; align-items: center;
-  .stat-label { font-size: 11px; letter-spacing: 0.18em; font-weight: var(--fw-heavy); color: var(--text-3); }
-  .stat-value { font-size: 28px; font-weight: var(--fw-heavy); color: var(--text-1); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
-  .stat-pass { color: var(--text-1); }
+@media (max-width: 768px) {
+  .translation-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
 }
-.result-feedback { padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); text-align: left;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  p { font-size: 15px; color: var(--text-2); line-height: 1.8; margin: 0; }
+
+.source-panel,
+.submit-panel {
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .section-h2 {
+    font-size: var(--fs-h3);
+    color: var(--text-1);
+    margin: 0 0 16px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+  .panel-h3 {
+    font-size: 18px;
+    color: var(--text-1);
+    margin: 0 0 20px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
 }
-.result-actions { display: flex; justify-content: center; gap: 24px; align-items: center; }
-.redo-btn { font-size: var(--fs-link); }
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  .meeko-eyebrow {
+    margin-bottom: 0;
+  }
+  .refresh-btn {
+    font-size: var(--fs-link);
+  }
+}
+
+.source-text {
+  font-size: 16px;
+  color: var(--text-2);
+  line-height: 1.9;
+  margin: 0 0 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+}
+.task-req {
+  .meeko-eyebrow {
+    margin-bottom: 12px;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    li {
+      font-size: 14px;
+      color: var(--text-3);
+      line-height: 1.9;
+    }
+  }
+}
+
+.trans-input {
+  margin-bottom: 24px;
+}
+.upload-area {
+  margin-bottom: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    margin-bottom: 12px;
+  }
+}
+.submit-btn {
+  width: 100%;
+}
+
+.result-panel {
+  padding: 40px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .panel-h3 {
+    font-size: 18px;
+    color: var(--text-1);
+    margin: 0 0 24px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+}
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 24px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-pass {
+    color: var(--text-1);
+  }
+}
+.result-feedback {
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: left;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  p {
+    font-size: 15px;
+    color: var(--text-2);
+    line-height: 1.8;
+    margin: 0;
+  }
+}
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  align-items: center;
+}
+.redo-btn {
+  font-size: var(--fs-link);
+}
 </style>

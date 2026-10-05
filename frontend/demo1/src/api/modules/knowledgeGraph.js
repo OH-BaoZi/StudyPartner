@@ -8,9 +8,10 @@ export const kgAPI = {
   getByType: (type) => request.get(`/api/knowledge-graph/type/${type}`),
 
   // 获取图谱可视化数据（传 studentId 时附带掌握度）
-  getVisualization: (studentId) => request.get('/api/knowledge-graph/visualize', {
-    params: studentId ? { studentId } : {}
-  }),
+  getVisualization: (studentId) =>
+    request.get('/api/knowledge-graph/visualize', {
+      params: studentId ? { studentId } : {}
+    }),
 
   // 获取学生掌握度列表
   getMastery: (studentId) => request.get(`/api/knowledge-graph/mastery/${studentId}`),

@@ -14,20 +14,25 @@ public interface KnowledgeMasteryService {
     List<StudentKnowledgeMastery> getMasteryList(String studentId);
 
     /**
-     * 更新单个知识点的掌握度（做题数据累加后重算百分比）
+     * 更新单个知识点的掌握度（难度未知按中等难度 3 加权）
      * @param correct 本次做对数
      * @param total   本次做题总数
      */
     void updateMastery(String studentId, String knowledgeId, int correct, int total);
 
     /**
-     * 同 {@link #updateMastery}，但返回更新前后的掌握度（首次记录 before 为 null）。
-     * @return 变化信息；参数无效或更新失败返回 null
+     * 更新单个知识点的掌握度（难度加权 EMA）。
+     * 掌握度不再是累计正确率，而是向本次结果收敛的滑动平均，
+     * 难度越高单次权重越大；公式见 {@link demo16.backend.util.MasteryFormula}。
+     *
+     * @param difficulty 题目难度 1-5，未知传 null（按 3 处理）
+     * @return 变化信息（含更新前值，首次记录 before 为 null）；参数无效返回 null
      */
-    MasteryDeltaDTO updateMasteryWithDelta(String studentId, String knowledgeId, int correct, int total);
+    MasteryDeltaDTO updateMasteryWithDelta(String studentId, String knowledgeId,
+                                           int correct, int total, Integer difficulty);
 
     /**
-     * 将薄弱点文本（来自任务评估/诊断）匹配到图谱节点并更新掌握度
+     * 将薄弱点文本（来自任务评估/诊断）匹配到图谱节点并更新掌握度（难度未知按 3）
      * @return 实际更新的知识点数量
      */
     int updateByWeakPoints(String studentId, List<String> weakPointTexts, int correct, int total);
@@ -38,4 +43,8 @@ public interface KnowledgeMasteryService {
      */
     List<MasteryDeltaDTO> updateByWeakPointsWithDelta(String studentId, List<String> weakPointTexts,
                                                       int correct, int total);
+
+    /** 同上，带题目难度 1-5（未知传 null） */
+    List<MasteryDeltaDTO> updateByWeakPointsWithDelta(String studentId, List<String> weakPointTexts,
+                                                      int correct, int total, Integer difficulty);
 }

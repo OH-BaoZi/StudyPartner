@@ -14,7 +14,15 @@ import AuthDialog from '@/components/AuthDialog.vue'
 #app {
   width: 100%;
   min-height: 100vh;
-  font-family: 'LoveIsFree', 'SmileySans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-family:
+    'LoveIsFree',
+    'SmileySans',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+    sans-serif;
 }
 </style>

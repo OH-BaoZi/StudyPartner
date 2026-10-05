@@ -898,6 +898,8 @@ public class ChatServiceImpl implements ChatService {
                 return "批改作答";
             case "generate_learning_plan":
                 return "生成学习计划";
+            case "get_wrong_questions":
+                return "查询你的错题本";
             case "tutor_guide":
                 return "生成引导式讲解";
             case "get_current_time":

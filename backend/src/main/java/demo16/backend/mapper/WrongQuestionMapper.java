@@ -1,0 +1,47 @@
+package demo16.backend.mapper;
+
+import demo16.backend.entity.WrongQuestion;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+@Mapper
+public interface WrongQuestionMapper {
+
+    /** 按学生+归一化题干查同题记录（用于 wrong_count 累加去重） */
+    WrongQuestion selectByStudentAndStem(@Param("studentId") String studentId,
+                                         @Param("stem") String stem);
+
+    int insert(WrongQuestion wrongQuestion);
+
+    int update(WrongQuestion wrongQuestion);
+
+    /** 错题列表：status/knowledgeId 可空（空=不过滤），按创建时间倒序 */
+    List<WrongQuestion> selectByStudent(@Param("studentId") String studentId,
+                                        @Param("status") String status,
+                                        @Param("knowledgeId") String knowledgeId,
+                                        @Param("limit") int limit);
+
+    /** 某知识点下的未解决错题（供 agent 工具 / 图谱节点详情） */
+    List<WrongQuestion> selectUnresolvedByKnowledge(@Param("studentId") String studentId,
+                                                    @Param("knowledgeId") String knowledgeId,
+                                                    @Param("limit") int limit);
+
+    WrongQuestion selectById(@Param("id") Long id);
+
+    int markResolved(@Param("id") Long id);
+
+    int countUnresolved(@Param("studentId") String studentId);
+
+    int countUnresolvedByKnowledge(@Param("studentId") String studentId,
+                                   @Param("knowledgeId") String knowledgeId);
+
+    /** 到期待重练的错题（due_at <= before 且未解决） */
+    List<WrongQuestion> selectDue(@Param("studentId") String studentId,
+                                  @Param("before") String before,
+                                  @Param("limit") int limit);
+
+    int countDue(@Param("studentId") String studentId,
+                 @Param("before") String before);
+}

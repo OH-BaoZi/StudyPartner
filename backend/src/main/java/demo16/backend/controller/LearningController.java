@@ -8,6 +8,8 @@ import demo16.backend.entity.LearningRecord;
 import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.entity.Word;
+import demo16.backend.entity.WrongQuestion;
+import com.alibaba.fastjson2.JSON;
 import demo16.backend.function.GrammarTool;
 import demo16.backend.function.ListeningTool;
 import demo16.backend.function.SpeakingTool;
@@ -61,6 +63,12 @@ public class LearningController {
 
     @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
+
+    @Autowired
+    private demo16.backend.service.word.WordReviewService wordReviewService;
+
+    @Autowired
+    private demo16.backend.service.wrong.WrongQuestionService wrongQuestionService;
 
     @Autowired
     private DiagnosisService diagnosisService;
@@ -155,6 +163,78 @@ public class LearningController {
         return Result.success(words);
     }
 
+    /**
+     * SM-2 复习队列：到期复习词优先 + 新词补位（Phase C3 接入词汇训练页）。
+     */
+    public Result getVocabularyReviewQueue(String category, Integer size) {
+        String studentId = currentUser.requiredStudentId();
+        log.info("构造单词复习队列: studentId={}, category={}, size={}", studentId, category, size);
+        return Result.success(wordReviewService.buildReviewQueue(studentId, category,
+                size == null || size <= 0 ? 20 : Math.min(size, 50)));
+    }
+
+    /**
+     * 词训练结果回写：逐词记录 SM-2 调度；"不认识"的词同时进错题本（WORD_TRAIN 来源）。
+     * body: { results: [{wordId, quality, word, meaning}] }，quality 1=不认识 3=模糊 5=认识
+     */
+    public Result submitVocabularyReviewResult(@RequestBody Map<String, Object> body) {
+        String studentId = currentUser.requiredStudentId();
+        Object raw = body.get("results");
+        if (!(raw instanceof List<?> results) || results.isEmpty()) {
+            return Result.error("缺少训练结果");
+        }
+        int recorded = 0;
+        int wrongCount = 0;
+        for (Object o : results) {
+            if (!(o instanceof Map<?, ?> item)) {
+                continue;
+            }
+            Long wordId = toLong(item.get("wordId"));
+            Integer quality = toInteger(item.get("quality"));
+            if (wordId == null || quality == null) {
+                continue;
+            }
+            int q = Math.max(0, Math.min(5, quality));
+            wordReviewService.recordResult(studentId, wordId, q);
+            recorded++;
+            if (q < 3) {
+                String word = str(item.get("word"));
+                String meaning = str(item.get("meaning"));
+                wrongQuestionService.recordWrong(studentId,
+                        demo16.backend.entity.WrongQuestion.SOURCE_WORD_TRAIN,
+                        wordId,
+                        "【单词】" + (word == null ? String.valueOf(wordId) : word),
+                        null, "不认识", meaning, null, null, null);
+                wrongCount++;
+            }
+        }
+        log.info("词训练结果回写：studentId={} recorded={} wrong={}", studentId, recorded, wrongCount);
+        return Result.success(Map.of("processed", recorded, "wrongRecorded", wrongCount));
+    }
+
+    private Long toLong(Object v) {
+        if (v instanceof Number n) return n.longValue();
+        try {
+            return v == null ? null : Long.parseLong(String.valueOf(v));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private Integer toInteger(Object v) {
+        if (v instanceof Number n) return n.intValue();
+        try {
+            String s = v == null ? null : String.valueOf(v).trim();
+            return s == null || s.isEmpty() ? null : Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private String str(Object v) {
+        return v == null ? null : String.valueOf(v);
+    }
+
     // -------------------- 听力材料相关接口 --------------------
 
     @GetMapping("/listening/materials")
@@ -242,6 +322,7 @@ public class LearningController {
         record.setWeakPoints((String) evaluation.get("weakPoints"));
         record.setAiFeedback((String) evaluation.get("aiFeedback"));
         learningRecordService.insert(record);
+        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         // 积分奖励
         int points = 0;
@@ -372,6 +453,7 @@ public class LearningController {
         record.setWeakPoints((String) evaluation.get("weakPoints"));
         record.setAiFeedback((String) evaluation.get("aiFeedback"));
         learningRecordService.insert(record);
+        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         int points = 0;
         try {
@@ -382,6 +464,47 @@ public class LearningController {
         }
 
         return Result.success(Map.of("evaluation", evaluation, "record", record, "points", points));
+    }
+
+    /**
+     * 按题逐个判分，答错的题自动进错题本（B1：自由练习口）。
+     * questions 每项含 stem/options/answer/knowledgePoint（等），answers 为学生答案列表。
+     * 失败只记日志，不影响提交主流程。
+     */
+    private void recordWrongFromQuestions(String studentId, String sourceType,
+                                          List<Map<String, Object>> questions, List<String> answers) {
+        if (studentId == null || questions == null || questions.isEmpty() || answers == null) {
+            return;
+        }
+        int recorded = 0;
+        for (int i = 0; i < Math.min(questions.size(), answers.size()); i++) {
+            Map<String, Object> q = questions.get(i);
+            String answer = String.valueOf(answers.get(i) == null ? "" : answers.get(i)).trim();
+            String correct = String.valueOf(q.getOrDefault("answer", "")).trim();
+            if (answer.isEmpty() || correct.isEmpty() || answer.equalsIgnoreCase(correct)) {
+                continue;
+            }
+            String stem = str(q.get("stem"));
+            if (stem == null || stem.isBlank()) {
+                continue;
+            }
+            Object options = q.get("options");
+            try {
+                wrongQuestionService.recordWrong(studentId, sourceType, toLong(q.get("questionId")),
+                        stem,
+                        options == null ? null : JSON.toJSONString(options),
+                        answer, correct,
+                        str(q.get("explanation")),
+                        str(q.get("knowledgePoint")),
+                        toInteger(q.get("difficulty")));
+                recorded++;
+            } catch (Exception e) {
+                log.warn("自由练习错题入库失败（跳过该题）：{}", e.getMessage());
+            }
+        }
+        if (recorded > 0) {
+            log.info("自由练习错题入库：studentId={} {} 道", studentId, recorded);
+        }
     }
 
     // -------------------- AI 阅读自由模式题目生成与评估 --------------------
@@ -480,6 +603,7 @@ public class LearningController {
         record.setTotalCount(total);
         record.setAiFeedback(aiFeedback);
         learningRecordService.insert(record);
+        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         int points = 0;
         try {

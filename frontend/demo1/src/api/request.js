@@ -10,19 +10,19 @@ const request = axios.create({
 
 // 请求拦截器
 request.interceptors.request.use(
-  config => {
+  (config) => {
     const token = getToken()
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`
     }
     return config
   },
-  error => Promise.reject(error)
+  (error) => Promise.reject(error)
 )
 
 // 响应拦截器
 request.interceptors.response.use(
-  response => {
+  (response) => {
     const { code, message, data } = response.data
     if (code === 200) {
       return data
@@ -36,7 +36,7 @@ request.interceptors.response.use(
       return Promise.reject(new Error(message))
     }
   },
-  error => {
+  (error) => {
     // 后端以 HTTP 401 拒绝（token 缺失/过期/伪造），axios 会走 error 分支而非上面的 code===401 分支
     if (error.response?.status === 401) {
       removeToken()

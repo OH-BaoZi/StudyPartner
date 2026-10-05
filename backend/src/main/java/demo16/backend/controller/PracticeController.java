@@ -12,6 +12,15 @@ public class PracticeController {
     @GetMapping("/vocabulary/random")
     public Result words(@RequestParam(defaultValue = "CET4") String category,
                         @RequestParam(defaultValue = "10") Integer count) { return delegate.getRandomWords(category, count); }
+
+    /** SM-2 复习队列：到期词优先 + 新词补位 */
+    @GetMapping("/vocabulary/review-queue")
+    public Result reviewQueue(@RequestParam(defaultValue = "CET4") String category,
+                              @RequestParam(defaultValue = "20") Integer size) { return delegate.getVocabularyReviewQueue(category, size); }
+
+    /** 词训练结果回写：SM-2 调度 + 不认识的词进错题本 */
+    @PostMapping("/vocabulary/review-result")
+    public Result reviewResult(@RequestBody Map<String, Object> body) { return delegate.submitVocabularyReviewResult(body); }
     @GetMapping("/writing/generate-topic")
     public Result writing(@RequestParam(required = false) String studentId) { return delegate.generateWritingTopic(studentId); }
     @PostMapping("/grammar/generate-questions")

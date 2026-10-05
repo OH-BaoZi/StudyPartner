@@ -80,11 +80,7 @@
             <p>最近积分变动明细</p>
           </div>
           <div v-if="store.records.length" class="record-list">
-            <div
-              v-for="r in store.records"
-              :key="r.id"
-              class="record-row"
-            >
+            <div v-for="r in store.records" :key="r.id" class="record-row">
               <div class="record-info">
                 <span class="record-reason">{{ r.reason }}</span>
                 <span class="record-time">{{ formatTime(r.createdAt) }}</span>
@@ -167,7 +163,10 @@ onMounted(() => {
 .page-head {
   margin-bottom: 56px;
 
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
 
   h1 {
     font-size: var(--fs-h2);
@@ -178,13 +177,27 @@ onMounted(() => {
     line-height: 1.1;
   }
 
-  p { font-size: var(--fs-body); color: var(--text-3); }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
 }
 
 .empty-state {
-  text-align: center; padding: 80px 20px;
-  h3 { font-size: var(--fs-h4); color: var(--text-1); margin: 0 0 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-  p { color: var(--text-3); margin-bottom: 32px; font-size: var(--fs-body); }
+  text-align: center;
+  padding: 80px 20px;
+  h3 {
+    font-size: var(--fs-h4);
+    color: var(--text-1);
+    margin: 0 0 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+  p {
+    color: var(--text-3);
+    margin-bottom: 32px;
+    font-size: var(--fs-body);
+  }
 }
 
 /* 概览卡 */
@@ -219,8 +232,16 @@ onMounted(() => {
     font-variant-numeric: tabular-nums;
   }
 
-  .streak-icon { font-size: 32px; vertical-align: middle; }
-  .streak-unit { font-size: 14px; color: var(--text-3); font-weight: var(--fw-medium); margin-left: 4px; }
+  .streak-icon {
+    font-size: 32px;
+    vertical-align: middle;
+  }
+  .streak-unit {
+    font-size: 14px;
+    color: var(--text-3);
+    font-weight: var(--fw-medium);
+    margin-left: 4px;
+  }
 }
 
 .checkin-card {
@@ -241,7 +262,10 @@ onMounted(() => {
   letter-spacing: var(--tracking-tight);
   transition: all 0.2s;
 
-  &:hover:not(:disabled) { background: var(--primary); border-color: var(--primary); }
+  &:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+  }
 
   &.is-checked {
     background: var(--bg-page);
@@ -250,7 +274,9 @@ onMounted(() => {
     cursor: default;
   }
 
-  &:disabled { cursor: default; }
+  &:disabled {
+    cursor: default;
+  }
 }
 
 /* 火花日历 */
@@ -269,7 +295,11 @@ onMounted(() => {
     letter-spacing: var(--tracking-tight);
   }
 
-  p { font-size: var(--fs-small); color: var(--text-3); margin: 0; }
+  p {
+    font-size: var(--fs-small);
+    color: var(--text-3);
+    margin: 0;
+  }
 }
 
 .streak-bar {
@@ -287,7 +317,10 @@ onMounted(() => {
   color: var(--text-1);
   font-weight: var(--fw-medium);
 
-  .streak-bonus { font-size: var(--fs-small); color: var(--text-3); }
+  .streak-bonus {
+    font-size: var(--fs-small);
+    color: var(--text-3);
+  }
 }
 
 .streak-track {
@@ -319,7 +352,10 @@ onMounted(() => {
     border-style: dashed;
   }
 
-  .dot-inner { font-size: 18px; line-height: 1; }
+  .dot-inner {
+    font-size: 18px;
+    line-height: 1;
+  }
 }
 
 /* 积分记录 */
@@ -361,7 +397,9 @@ onMounted(() => {
     min-width: 48px;
     text-align: right;
 
-    &.is-positive { color: var(--text-1); }
+    &.is-positive {
+      color: var(--text-1);
+    }
   }
 
   .record-tag {
@@ -372,22 +410,43 @@ onMounted(() => {
     font-weight: var(--fw-medium);
   }
 
-  .tag-task { color: var(--text-2); }
-  .tag-streak { color: #f07a00; border-color: #f07a00; }
-  .tag-group { color: #2557e0; border-color: #2557e0; }
-  .tag-checkin { color: #0e9384; border-color: #0e9384; }
-  .tag-bonus { color: #d90429; border-color: #d90429; }
+  .tag-task {
+    color: var(--text-2);
+  }
+  .tag-streak {
+    color: #f07a00;
+    border-color: #f07a00;
+  }
+  .tag-group {
+    color: #2557e0;
+    border-color: #2557e0;
+  }
+  .tag-checkin {
+    color: #0e9384;
+    border-color: #0e9384;
+  }
+  .tag-bonus {
+    color: #d90429;
+    border-color: #d90429;
+  }
 }
 
 .record-empty {
   padding: 48px 0;
   text-align: center;
   border-top: 1px solid var(--border-light);
-  p { font-size: var(--fs-link); color: var(--text-3); }
+  p {
+    font-size: var(--fs-link);
+    color: var(--text-3);
+  }
 }
 
 @media (max-width: 768px) {
-  .overview { grid-template-columns: repeat(2, 1fr); }
-  .streak-track { gap: 8px; }
+  .overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .streak-track {
+    gap: 8px;
+  }
 }
 </style>

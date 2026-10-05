@@ -22,7 +22,9 @@ export const useIncentiveStore = defineStore('incentive', () => {
     try {
       const data = await incentiveAPI.getPoints(studentId)
       points.value = data
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   async function fetchRecords(studentId, limit = 20) {
@@ -30,7 +32,9 @@ export const useIncentiveStore = defineStore('incentive', () => {
     try {
       const data = await incentiveAPI.getRecords(studentId, limit)
       records.value = data || []
-    } catch { records.value = [] }
+    } catch {
+      records.value = []
+    }
   }
 
   async function checkin(studentId) {
@@ -45,8 +49,11 @@ export const useIncentiveStore = defineStore('incentive', () => {
     try {
       const data = await incentiveAPI.getMyGroups(studentId)
       myGroups.value = data || []
-    } catch { myGroups.value = [] }
-    finally { loading.value = false }
+    } catch {
+      myGroups.value = []
+    } finally {
+      loading.value = false
+    }
   }
 
   async function createGroup(studentId, name, description) {
@@ -67,9 +74,20 @@ export const useIncentiveStore = defineStore('incentive', () => {
   }
 
   return {
-    points, records, myGroups, loading,
-    totalPoints, currentStreak, maxStreak, hasCheckedIn,
-    fetchPoints, fetchRecords, checkin,
-    fetchMyGroups, createGroup, joinGroup, leaveGroup
+    points,
+    records,
+    myGroups,
+    loading,
+    totalPoints,
+    currentStreak,
+    maxStreak,
+    hasCheckedIn,
+    fetchPoints,
+    fetchRecords,
+    checkin,
+    fetchMyGroups,
+    createGroup,
+    joinGroup,
+    leaveGroup
   }
 })

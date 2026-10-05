@@ -50,13 +50,28 @@
       class="auth-form"
     >
       <el-form-item prop="username">
-        <el-input v-model="registerForm.username" placeholder="用户名（3-20字符）" :prefix-icon="User" clearable />
+        <el-input
+          v-model="registerForm.username"
+          placeholder="用户名（3-20字符）"
+          :prefix-icon="User"
+          clearable
+        />
       </el-form-item>
       <el-form-item prop="nickname">
-        <el-input v-model="registerForm.nickname" placeholder="昵称" :prefix-icon="UserFilled" clearable />
+        <el-input
+          v-model="registerForm.nickname"
+          placeholder="昵称"
+          :prefix-icon="UserFilled"
+          clearable
+        />
       </el-form-item>
       <el-form-item prop="email">
-        <el-input v-model="registerForm.email" placeholder="邮箱" :prefix-icon="Message" clearable />
+        <el-input
+          v-model="registerForm.email"
+          placeholder="邮箱"
+          :prefix-icon="Message"
+          clearable
+        />
       </el-form-item>
       <el-form-item prop="password">
         <el-input
@@ -71,36 +86,16 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <a
-          v-if="mode === 'login'"
-          class="switch-link"
-          @click="mode = 'register'"
-        >
+        <a v-if="mode === 'login'" class="switch-link" @click="mode = 'register'">
           没有账号？去注册 →
         </a>
-        <a
-          v-else
-          class="switch-link"
-          @click="mode = 'login'"
-        >
-          已有账号？去登录 →
-        </a>
+        <a v-else class="switch-link" @click="mode = 'login'"> 已有账号？去登录 → </a>
         <div class="action-btns">
           <el-button @click="closeAuth">取消</el-button>
-          <el-button
-            v-if="mode === 'login'"
-            type="primary"
-            :loading="loading"
-            @click="handleLogin"
-          >
+          <el-button v-if="mode === 'login'" type="primary" :loading="loading" @click="handleLogin">
             登录
           </el-button>
-          <el-button
-            v-else
-            type="primary"
-            :loading="loading"
-            @click="handleRegister"
-          >
+          <el-button v-else type="primary" :loading="loading" @click="handleRegister">
             注册
           </el-button>
         </div>

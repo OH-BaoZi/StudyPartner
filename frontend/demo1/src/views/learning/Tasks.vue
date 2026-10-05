@@ -16,11 +16,36 @@
 
       <!-- 已登录状态 -->
       <template v-else>
+        <!-- 到期复习提醒（C4：SM-2 到期词 + 到期错题） -->
+        <div
+          v-if="dueSummary && (dueSummary.dueWords > 0 || dueSummary.dueWrongQuestions > 0)"
+          class="due-banner animate-fade-up"
+        >
+          <span class="due-icon">⏰</span>
+          <span class="due-text">
+            今日到期复习：<b>{{ dueSummary.dueWords }}</b> 个单词、<b>{{
+              dueSummary.dueWrongQuestions
+            }}</b>
+            道错题——先消化它们，效果最好
+          </span>
+          <span class="due-links">
+            <router-link v-if="dueSummary.dueWords > 0" to="/learning/vocabulary" class="due-link"
+              >去复习单词 →</router-link
+            >
+            <router-link
+              v-if="dueSummary.dueWrongQuestions > 0"
+              to="/learning/wrong-questions"
+              class="due-link"
+              >去重练错题 →</router-link
+            >
+          </span>
+        </div>
+
         <!-- 今日学习计划 -->
         <div class="today-plan animate-fade-up">
           <div class="section-head">
             <div class="section-title">
-              <span class="meeko-eyebrow" style="margin-bottom: 0;">TODAY</span>
+              <span class="meeko-eyebrow" style="margin-bottom: 0">TODAY</span>
               <h2 class="section-h2">今日学习计划</h2>
             </div>
             <a class="meeko-link" @click="$router.push('/plan/overview')">编辑计划 →</a>
@@ -58,7 +83,16 @@
                     :aria-label="'标记完成 ' + item.name"
                   >
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <rect
+                        x="3"
+                        y="3"
+                        width="18"
+                        height="18"
+                        rx="4"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                      />
                     </svg>
                   </button>
                   <span class="today-time">{{ item.time }}</span>
@@ -89,8 +123,24 @@
                     :aria-label="'取消完成 ' + item.name"
                   >
                     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" stroke="currentColor" stroke-width="1.5"/>
-                      <path d="M8 12.5l2.5 2.5L16.5 9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <rect
+                        x="3"
+                        y="3"
+                        width="18"
+                        height="18"
+                        rx="4"
+                        fill="currentColor"
+                        stroke="currentColor"
+                        stroke-width="1.5"
+                      />
+                      <path
+                        d="M8 12.5l2.5 2.5L16.5 9"
+                        fill="none"
+                        stroke="#fff"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
                     </svg>
                   </button>
                   <span class="today-time">{{ item.time }}</span>
@@ -109,7 +159,7 @@
         </div>
 
         <!-- 模块卡 - 极简文字列表式 -->
-        <div class="module-list animate-fade-up" style="animation-delay: 0.15s;">
+        <div class="module-list animate-fade-up" style="animation-delay: 0.15s">
           <div
             v-for="(m, i) in modules"
             :key="m.name"
@@ -123,10 +173,18 @@
               <p>{{ m.desc }}</p>
             </div>
             <div v-if="getModuleStat(m.category)" class="module-stat">
-              <span class="stat-text">今日 {{ getModuleStat(m.category).done }}/{{ getModuleStat(m.category).total }} 项</span>
+              <span class="stat-text"
+                >今日 {{ getModuleStat(m.category).done }}/{{
+                  getModuleStat(m.category).total
+                }}
+                项</span
+              >
               <span
                 class="stat-dot"
-                :class="{ 'stat-dot-done': getModuleStat(m.category).done === getModuleStat(m.category).total }"
+                :class="{
+                  'stat-dot-done':
+                    getModuleStat(m.category).done === getModuleStat(m.category).total
+                }"
               ></span>
             </div>
             <span class="module-arrow">→</span>
@@ -143,27 +201,55 @@ import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { useAuth } from '@/composables/useAuth'
+import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
 
 const router = useRouter()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
 const { openLogin } = useAuth()
 const planLoading = ref(false)
+// 到期复习汇总（C4）：{dueWords, dueWrongQuestions}
+const dueSummary = ref(null)
 
 const modules = [
   { name: '背单词', desc: '高频词库 + 间隔重复', route: '/learning/vocabulary', category: 'vocab' },
-  { name: '听力训练', desc: '听力材料 + TTS 播放', route: '/learning/listening', category: 'listen' },
+  {
+    name: '听力训练',
+    desc: '听力材料 + TTS 播放',
+    route: '/learning/listening',
+    category: 'listen'
+  },
   { name: '口语陪练', desc: 'AI 对话 + 发音评测', route: '/learning/speaking', category: 'speak' },
   { name: '阅读理解', desc: '阅读材料 + AI 出题', route: '/learning/reading', category: 'read' },
-  { name: '语法专项', desc: '语法要点 + 专项练习', route: '/learning/grammar', category: 'grammar' },
+  {
+    name: '语法专项',
+    desc: '语法要点 + 专项练习',
+    route: '/learning/grammar',
+    category: 'grammar'
+  },
   { name: '写作训练', desc: 'AI 批改 + 完成度评估', route: '/learning/writing', category: 'write' },
-  { name: '翻译训练', desc: '中英互译 + AI 评估', route: '/learning/translation', category: 'write' }
+  {
+    name: '翻译训练',
+    desc: '中英互译 + AI 评估',
+    route: '/learning/translation',
+    category: 'write'
+  }
 ]
 
 // 分类图标映射
 const categoryIcons = {
-  vocab: '📖', listen: '🎧', speak: '🗣️', read: '📝', grammar: '✍️', write: '📊',
-  VOCABULARY: '📖', LISTENING: '🎧', SPEAKING: '🗣️', READING: '📝', GRAMMAR: '✍️', WRITING: '📊',
+  vocab: '📖',
+  listen: '🎧',
+  speak: '🗣️',
+  read: '📝',
+  grammar: '✍️',
+  write: '📊',
+  VOCABULARY: '📖',
+  LISTENING: '🎧',
+  SPEAKING: '🗣️',
+  READING: '📝',
+  GRAMMAR: '✍️',
+  WRITING: '📊'
 }
 
 // 分类路由映射 - 所有分类都有对应的在线页面
@@ -173,14 +259,14 @@ const categoryRoutes = {
   speak: '/learning/speaking',
   read: '/learning/reading',
   grammar: '/learning/grammar',
-  write: '/learning/writing',
+  write: '/learning/writing'
 }
 
 // 从 planStore 提取今日任务（扁平化时间轴）并带入完成态
 const todayTasks = computed(() => {
   const result = []
-  planStore.timeSlots.forEach(slot => {
-    slot.items.forEach(item => {
+  planStore.timeSlots.forEach((slot) => {
+    slot.items.forEach((item) => {
       const done = planStore.isItemCompleted(slot.id, item.moduleId)
       result.push({
         id: `${slot.id}-${item.moduleId}`,
@@ -190,15 +276,15 @@ const todayTasks = computed(() => {
         name: item.name,
         duration: item.duration,
         category: item.category,
-        completed: done,
+        completed: done
       })
     })
   })
   return result
 })
 
-const pendingTasks = computed(() => todayTasks.value.filter(t => !t.completed))
-const completedTasks = computed(() => todayTasks.value.filter(t => t.completed))
+const pendingTasks = computed(() => todayTasks.value.filter((t) => !t.completed))
+const completedTasks = computed(() => todayTasks.value.filter((t) => t.completed))
 
 const progressPct = computed(() => {
   if (!planStore.totalTasks) return 0
@@ -208,7 +294,7 @@ const progressPct = computed(() => {
 // 按模块聚合今日任务统计 { vocab: { total, done }, ... }
 const moduleStats = computed(() => {
   const stats = {}
-  todayTasks.value.forEach(t => {
+  todayTasks.value.forEach((t) => {
     if (!stats[t.category]) stats[t.category] = { total: 0, done: 0 }
     stats[t.category].total++
     if (t.completed) stats[t.category].done++
@@ -257,6 +343,12 @@ onMounted(async () => {
   } finally {
     planLoading.value = false
   }
+  // 到期复习汇总（失败静默，不影响主体）
+  try {
+    dueSummary.value = await wrongQuestionsAPI.dueSummary()
+  } catch (e) {
+    console.error('加载到期复习汇总失败:', e)
+  }
 })
 
 const goToModule = (route) => router.push(route)
@@ -267,6 +359,42 @@ const goToModule = (route) => router.push(route)
   padding: 80px 24px;
   background: var(--bg-page);
   min-height: calc(100vh - 56px - 80px);
+}
+
+/* 到期复习提醒卡（C4） */
+.due-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid rgba(240, 122, 0, 0.35);
+  background: rgba(240, 122, 0, 0.07);
+  padding: 14px 18px;
+  margin-bottom: 20px;
+
+  .due-icon {
+    font-size: 20px;
+  }
+  .due-text {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-1);
+    b {
+      color: #b45309;
+      font-size: 16px;
+    }
+  }
+  .due-links {
+    display: flex;
+    gap: 14px;
+    .due-link {
+      font-size: 13px;
+      font-weight: 600;
+      color: #2b6de5;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
 }
 
 .page-wrap {
@@ -337,7 +465,9 @@ const goToModule = (route) => router.push(route)
   font-weight: var(--fw-medium);
   flex-wrap: wrap;
 
-  .dot { color: var(--text-4); }
+  .dot {
+    color: var(--text-4);
+  }
 
   .progress-bar {
     flex: 1 1 100%;
@@ -358,7 +488,9 @@ const goToModule = (route) => router.push(route)
 .today-group {
   margin-bottom: 40px;
 
-  &:last-child { margin-bottom: 0; }
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
 
 .group-head {
@@ -421,10 +553,15 @@ const goToModule = (route) => router.push(route)
     cursor: pointer;
     transition: var(--transition);
 
-    &:hover { color: var(--text-1); transform: scale(1.05); }
+    &:hover {
+      color: var(--text-1);
+      transform: scale(1.05);
+    }
   }
 
-  .check-done { color: var(--text-1); }
+  .check-done {
+    color: var(--text-1);
+  }
 
   .today-time {
     flex-shrink: 0;
@@ -436,7 +573,10 @@ const goToModule = (route) => router.push(route)
     letter-spacing: var(--tracking-tight);
   }
 
-  .today-icon { flex-shrink: 0; font-size: 20px; }
+  .today-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+  }
 
   .today-name {
     flex: 1;
@@ -456,10 +596,20 @@ const goToModule = (route) => router.push(route)
 .today-item-done {
   opacity: 0.55;
 
-  &:hover { .today-name { text-decoration: line-through underline; } }
+  &:hover {
+    .today-name {
+      text-decoration: line-through underline;
+    }
+  }
 
-  .today-name { text-decoration: line-through; text-decoration-color: var(--text-3); }
-  .today-time, .today-dur { color: var(--text-3); }
+  .today-name {
+    text-decoration: line-through;
+    text-decoration-color: var(--text-3);
+  }
+  .today-time,
+  .today-dur {
+    color: var(--text-3);
+  }
 }
 
 .plan-loading {

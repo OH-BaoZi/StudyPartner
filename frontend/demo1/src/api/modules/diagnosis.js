@@ -14,9 +14,10 @@ export const diagnosisAPI = {
   getProfile: (studentId) => request.get(`/api/diagonsis/profile/${studentId}`),
 
   // 获取学情诊断历史
-  getHistory: (studentId, limit = 20) => request.get(`/api/diagonsis/history/${studentId}`, {
-    params: { limit }
-  }),
+  getHistory: (studentId, limit = 20) =>
+    request.get(`/api/diagonsis/history/${studentId}`, {
+      params: { limit }
+    }),
 
   // 生成听力诊断题目
   generateListening: (data) => request.post('/api/diagonsis/listening/generate', data),
@@ -31,5 +32,5 @@ export const diagnosisAPI = {
   startChatDiagnosis: (studentId) => request.post('/api/diagonsis/chat/start', { studentId }),
 
   // 对话式诊断：回答 AI 的问题并推进
-  answerChatDiagnosis: (data) => request.post('/api/diagonsis/chat/answer', data),
+  answerChatDiagnosis: (data) => request.post('/api/diagonsis/chat/answer', data)
 }

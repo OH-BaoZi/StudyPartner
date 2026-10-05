@@ -204,6 +204,7 @@ public class AgentOrchestrator {
             case "generate_learning_plan" -> "正在生成学习计划…";
             case "generate_questions" -> "正在根据你的水平出题…";
             case "evaluate_answer" -> "正在分析这次作答…";
+            case "get_wrong_questions" -> "正在翻看你的错题本…";
             case "tutor_guide" -> "正在组织引导式讲解…";
             case "system_time" -> "正在确认学习时间…";
             default -> "正在调用学习工具…";

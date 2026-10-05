@@ -38,6 +38,8 @@ DELETE FROM diagnosis_session       WHERE student_id = @sid;
 DELETE FROM student_diagnosis_history WHERE student_id = @sid;
 DELETE FROM student_knowledge_mastery WHERE student_id = @sid;
 DELETE FROM student_profile         WHERE student_id = @sid;
+DELETE FROM wrong_question          WHERE student_id = @sid;
+DELETE FROM student_word_review     WHERE student_id = @sid;
 
 -- ============================================================================
 -- 第二步：预置画像（当前值 = 第二次快照，与下面的诊断历史保持一致）

@@ -8,7 +8,10 @@
       </div>
 
       <div class="batch-info animate-fade-up" v-if="batchCount > 1">
-        <span class="batch-text">第 {{ currentBatch + 1 }} / {{ batchCount }} 组 ({{ batchSize }} 词/组)，总共 {{ totalWords }} 词</span>
+        <span class="batch-text"
+          >第 {{ currentBatch + 1 }} / {{ batchCount }} 组 ({{ batchSize }} 词/组)，总共
+          {{ totalWords }} 词</span
+        >
       </div>
 
       <div class="word-card animate-fade-up" v-loading="loading">
@@ -42,13 +45,21 @@
             </span>
           </div>
           <button class="meeko-btn next-word-btn" @click="nextWord">
-            {{ currentBatchIndex < wordList.length - 1 ? '下一个 →' : (isLastBatch ? '完成训练 →' : '提交本组 →') }}
+            {{
+              currentBatchIndex < wordList.length - 1
+                ? '下一个 →'
+                : isLastBatch
+                  ? '完成训练 →'
+                  : '提交本组 →'
+            }}
           </button>
         </div>
       </div>
 
       <div class="progress-bar animate-fade-up">
-        <span class="progress-text">{{ currentBatchWordIndex + 1 }} / {{ currentBatchWords.length }} (本组)</span>
+        <span class="progress-text"
+          >{{ currentBatchWordIndex + 1 }} / {{ currentBatchWords.length }} (本组)</span
+        >
         <div class="progress-track">
           <div class="progress-fill" :style="{ width: batchProgressPercent + '%' }"></div>
         </div>
@@ -142,6 +153,7 @@ const convertWord = (backendWord) => {
     }
   }
   return {
+    id: backendWord.id,
     word: backendWord.word,
     phonetic: backendWord.phonetic || '',
     meaning: backendWord.translation || '',
@@ -164,8 +176,8 @@ onMounted(async () => {
         allWords.value = result.material.map(convertWord)
       }
     } else {
-      // 无任务ID：直接取 80 条随机词，分成 8 组每组 10 题
-      const words = await learningAPI.getRandomWords('CET4', 80)
+      // 无任务ID：SM-2 复习队列（到期复习词优先 + 新词补位），分成 8 组每组 10 题
+      const words = await learningAPI.getReviewQueue('CET4', 50)
       if (Array.isArray(words) && words.length > 0) {
         allWords.value = words.map(convertWord)
       }
@@ -177,19 +189,49 @@ onMounted(async () => {
     // 如果没有任何单词，兜底3条
     if (!allWords.value.length) {
       allWords.value = [
-        { word: 'abandon', phonetic: '/əˈbændən/', meaning: 'v. 放弃；抛弃', example: 'He abandoned his family.', exampleTrans: '他抛弃了他的家人。' },
-        { word: 'benefit', phonetic: '/ˈbenɪfɪt/', meaning: 'n. 利益；好处 v. 受益', example: 'Exercise benefits health.', exampleTrans: '锻炼有益健康。' },
-        { word: 'context', phonetic: '/ˈkɒntekst/', meaning: 'n. 上下文；背景', example: 'Understand from context.', exampleTrans: '根据上下文理解。' }
+        {
+          word: 'abandon',
+          phonetic: '/əˈbændən/',
+          meaning: 'v. 放弃；抛弃',
+          example: 'He abandoned his family.',
+          exampleTrans: '他抛弃了他的家人。'
+        },
+        {
+          word: 'benefit',
+          phonetic: '/ˈbenɪfɪt/',
+          meaning: 'n. 利益；好处 v. 受益',
+          example: 'Exercise benefits health.',
+          exampleTrans: '锻炼有益健康。'
+        },
+        {
+          word: 'context',
+          phonetic: '/ˈkɒntekst/',
+          meaning: 'n. 上下文；背景',
+          example: 'Understand from context.',
+          exampleTrans: '根据上下文理解。'
+        }
       ]
     }
     totalWordsCount.value = allWords.value.length
   }
 })
 
+// SM-2 逐词结果累积：{wordId, quality, word, meaning}，每组提交时回写
+const reviewResults = []
+
 const answerGuess = (known) => {
   answeredCorrect.value = known
   answered.value = true
   if (known) batchKnownCount.value++
+  // 记录本词的质量分：认识=5 / 不认识=1（供 SM-2 调度与错题本）
+  if (currentWord.value?.id) {
+    reviewResults.push({
+      wordId: currentWord.value.id,
+      quality: known ? 5 : 1,
+      word: currentWord.value.word,
+      meaning: currentWord.value.meaning
+    })
+  }
 }
 
 const nextWord = async () => {
@@ -214,7 +256,10 @@ const nextWord = async () => {
 
 // 提交当前批次（冷存储，记录进度）
 const submitBatch = async () => {
-  ElMessage.success(`第 ${currentBatch.value + 1} 组完成，认识 ${batchKnownCount.value}/${batchSize} 词`)
+  ElMessage.success(
+    `第 ${currentBatch.value + 1} 组完成，认识 ${batchKnownCount.value}/${batchSize} 词`
+  )
+  await flushReviewResults()
   // 重置批内状态，进入下一批
   currentBatch.value++
   currentBatchIndex.value = 0
@@ -223,10 +268,22 @@ const submitBatch = async () => {
   answeredCorrect.value = false
 }
 
+// 把累积的逐词结果回写给后端（SM-2 调度 + 不认识的词进错题本），失败静默不阻塞训练
+const flushReviewResults = async () => {
+  if (!reviewResults.length) return
+  const payload = reviewResults.splice(0, reviewResults.length)
+  try {
+    await learningAPI.submitReviewResult({ results: payload })
+  } catch (e) {
+    console.error('复习结果回写失败:', e)
+  }
+}
+
 // 全部完成
 const submitAll = async () => {
   const taskId = route.query.taskId
   try {
+    await flushReviewResults()
     if (taskId) {
       const result = await learningAPI.submitTask({
         studentId: userStore.getUserId,
@@ -237,9 +294,13 @@ const submitAll = async () => {
       })
       const points = result?.points || 0
       if (points > 0) {
-        ElMessage.success(`全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词，+${points} 积分`)
+        ElMessage.success(
+          `全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词，+${points} 积分`
+        )
       } else {
-        ElMessage.success(`全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词`)
+        ElMessage.success(
+          `全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词`
+        )
       }
     }
     const slot = route.query.slot
@@ -263,52 +324,177 @@ const submitAll = async () => {
   align-items: center;
   justify-content: center;
 }
-.page-wrap { max-width: 720px; margin: 0 auto; width: 100%; }
-.page-head { margin-bottom: 48px; text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 { font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1; }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+.page-wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+}
+.page-head {
+  margin-bottom: 48px;
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
 }
 
-.batch-info { margin-bottom: 24px; text-align: center;
-  .batch-text { font-size: 14px; color: var(--text-3); letter-spacing: var(--tracking-tight); }
+.batch-info {
+  margin-bottom: 24px;
+  text-align: center;
+  .batch-text {
+    font-size: 14px;
+    color: var(--text-3);
+    letter-spacing: var(--tracking-tight);
+  }
 }
 
 .word-card {
-  text-align: center; padding: 64px 40px; min-height: 360px;
-  display: flex; flex-direction: column; justify-content: center; align-items: center;
-  border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-page);
+  text-align: center;
+  padding: 64px 40px;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
 }
-.word-main { margin-bottom: 40px; }
-.word { font-size: 48px; color: var(--text-1); margin: 0 0 10px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-.phonetic { font-size: 18px; color: var(--text-3); margin: 0; font-variant-numeric: tabular-nums; }
+.word-main {
+  margin-bottom: 40px;
+}
+.word {
+  font-size: 48px;
+  color: var(--text-1);
+  margin: 0 0 10px;
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--tracking-tight);
+}
+.phonetic {
+  font-size: 18px;
+  color: var(--text-3);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
 
-.guess-section { width: 100%; max-width: 480px; }
-.guess-hint { font-size: 15px; color: var(--text-3); margin: 0 0 28px; letter-spacing: var(--tracking-tight); }
-.guess-actions { display: flex; justify-content: center; gap: 16px; }
+.guess-section {
+  width: 100%;
+  max-width: 480px;
+}
+.guess-hint {
+  font-size: 15px;
+  color: var(--text-3);
+  margin: 0 0 28px;
+  letter-spacing: var(--tracking-tight);
+}
+.guess-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
 
-.meaning-section { width: 100%; max-width: 480px; }
+.meaning-section {
+  width: 100%;
+  max-width: 480px;
+}
 .meaning {
-  padding: 28px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); margin-bottom: 24px; text-align: left;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  .meaning-text { font-size: 18px; color: var(--text-1); margin: 0 0 14px; font-weight: var(--fw-medium); line-height: 1.6; }
-  .example-block { padding-top: 10px; border-top: 1px solid var(--border-light); }
-  .example { font-size: 14px; color: var(--text-2); font-style: italic; margin: 0 0 6px; line-height: 1.6; }
-  .example-trans { font-size: 13px; color: var(--text-3); margin: 0; line-height: 1.6; }
+  padding: 28px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  margin-bottom: 24px;
+  text-align: left;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .meaning-text {
+    font-size: 18px;
+    color: var(--text-1);
+    margin: 0 0 14px;
+    font-weight: var(--fw-medium);
+    line-height: 1.6;
+  }
+  .example-block {
+    padding-top: 10px;
+    border-top: 1px solid var(--border-light);
+  }
+  .example {
+    font-size: 14px;
+    color: var(--text-2);
+    font-style: italic;
+    margin: 0 0 6px;
+    line-height: 1.6;
+  }
+  .example-trans {
+    font-size: 13px;
+    color: var(--text-3);
+    margin: 0;
+    line-height: 1.6;
+  }
 }
 
-.confirm-row { margin-bottom: 24px; }
-.confirm-tag { display: inline-block; font-size: 13px; font-weight: var(--fw-medium); letter-spacing: var(--tracking-tight); padding: 4px 12px; border-radius: var(--radius-sm);
-  &.tag-correct { color: var(--text-1); background: #f0f0f0; }
-  &.tag-wrong { color: var(--text-3); background: #fafafa; }
+.confirm-row {
+  margin-bottom: 24px;
+}
+.confirm-tag {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-tight);
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  &.tag-correct {
+    color: var(--text-1);
+    background: #f0f0f0;
+  }
+  &.tag-wrong {
+    color: var(--text-3);
+    background: #fafafa;
+  }
 }
 
-.next-word-btn { width: 100%; }
+.next-word-btn {
+  width: 100%;
+}
 
-.progress-bar { margin-top: 32px; text-align: center; }
-.progress-text { font-size: var(--fs-small); color: var(--text-3); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 10px; }
-.progress-track { width: 100%; height: 2px; background: var(--border-light); overflow: hidden; }
-.progress-fill { height: 100%; background: var(--text-1); transition: width 0.4s ease; }
+.progress-bar {
+  margin-top: 32px;
+  text-align: center;
+}
+.progress-text {
+  font-size: var(--fs-small);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  display: block;
+  margin-bottom: 10px;
+}
+.progress-track {
+  width: 100%;
+  height: 2px;
+  background: var(--border-light);
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--text-1);
+  transition: width 0.4s ease;
+}
 
-.back-link { margin-top: 32px; text-align: center; }
+.back-link {
+  margin-top: 32px;
+  text-align: center;
+}
 </style>

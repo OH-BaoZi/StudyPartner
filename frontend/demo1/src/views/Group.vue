@@ -30,11 +30,19 @@
             </div>
             <div class="form-group">
               <label>简介（选填）</label>
-              <input v-model="createForm.description" placeholder="简单介绍下小组" maxlength="200" />
+              <input
+                v-model="createForm.description"
+                placeholder="简单介绍下小组"
+                maxlength="200"
+              />
             </div>
             <div class="modal-actions">
               <button class="meeko-btn btn-outline" @click="showCreate = false">取消</button>
-              <button class="meeko-btn" @click="handleCreate" :disabled="!createForm.name || creating">
+              <button
+                class="meeko-btn"
+                @click="handleCreate"
+                :disabled="!createForm.name || creating"
+              >
                 {{ creating ? '创建中...' : '创建' }}
               </button>
             </div>
@@ -64,17 +72,10 @@
 
         <template v-else-if="store.myGroups.length">
           <div class="group-list">
-            <div
-              v-for="g in store.myGroups"
-              :key="g.id"
-              class="group-card"
-              @click="selectGroup(g)"
-            >
+            <div v-for="g in store.myGroups" :key="g.id" class="group-card" @click="selectGroup(g)">
               <div class="group-header">
                 <div class="group-name">{{ g.name }}</div>
-                <div class="group-streak" v-if="g.groupStreak > 0">
-                  🔥 {{ g.groupStreak }} 天
-                </div>
+                <div class="group-streak" v-if="g.groupStreak > 0">🔥 {{ g.groupStreak }} 天</div>
               </div>
               <div class="group-meta">
                 <span>{{ g.currentMembers }}/{{ g.maxMembers }} 人</span>
@@ -106,18 +107,16 @@
               </div>
               <div class="detail-stat">
                 <span class="stat-label">成员</span>
-                <span class="stat-value">{{ selectedGroup.currentMembers }}/{{ selectedGroup.maxMembers }}</span>
+                <span class="stat-value"
+                  >{{ selectedGroup.currentMembers }}/{{ selectedGroup.maxMembers }}</span
+                >
               </div>
             </div>
 
             <div class="detail-section">
               <h4>小组成员</h4>
               <div v-if="members.length" class="member-list">
-                <div
-                  v-for="m in members"
-                  :key="m.studentId"
-                  class="member-row"
-                >
+                <div v-for="m in members" :key="m.studentId" class="member-row">
                   <span class="member-id">{{ m.studentId }}</span>
                   <span class="member-contribution">{{ m.contributionPoints || 0 }} 贡献</span>
                   <span class="member-status" :class="{ studied: m.studiedToday }">
@@ -172,7 +171,11 @@ const members = ref([])
 const handleCreate = async () => {
   creating.value = true
   try {
-    await store.createGroup(userStore.getUserId, createForm.value.name, createForm.value.description)
+    await store.createGroup(
+      userStore.getUserId,
+      createForm.value.name,
+      createForm.value.description
+    )
     showCreate.value = false
     createForm.value = { name: '', description: '' }
     ElMessage.success('小组创建成功')
@@ -234,66 +237,116 @@ onMounted(() => {
   min-height: calc(100vh - 56px - 80px);
 }
 
-.page-wrap { max-width: 900px; margin: 0 auto; }
+.page-wrap {
+  max-width: 900px;
+  margin: 0 auto;
+}
 
 .page-head {
   margin-bottom: 56px;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 {
-    font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px;
-    font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
   }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
 }
 
 .empty-state {
-  text-align: center; padding: 80px 20px;
-  h3 { font-size: var(--fs-h4); color: var(--text-1); margin: 0 0 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-  p { color: var(--text-3); margin-bottom: 32px; font-size: var(--fs-body); }
+  text-align: center;
+  padding: 80px 20px;
+  h3 {
+    font-size: var(--fs-h4);
+    color: var(--text-1);
+    margin: 0 0 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+  p {
+    color: var(--text-3);
+    margin-bottom: 32px;
+    font-size: var(--fs-body);
+  }
 }
 
 .actions {
-  display: flex; gap: 12px; margin-bottom: 48px;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 48px;
 }
 
 /* 小组卡片 */
 .group-list {
-  display: flex; flex-direction: column; gap: 1px;
-  background: var(--border-light); border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--border-light);
+  border: 1px solid var(--border-light);
   margin-bottom: 48px;
 }
 
 .group-card {
-  background: var(--bg-page); padding: 28px 24px; cursor: pointer;
+  background: var(--bg-page);
+  padding: 28px 24px;
+  cursor: pointer;
   transition: background 0.15s;
-  &:hover { background: var(--bg-soft); }
+  &:hover {
+    background: var(--bg-soft);
+  }
 
   .group-header {
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     margin-bottom: 12px;
   }
 
   .group-name {
-    font-size: 20px; font-weight: var(--fw-heavy); color: var(--text-1);
+    font-size: 20px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
     letter-spacing: var(--tracking-tight);
   }
 
   .group-streak {
-    font-size: 14px; color: #f07a00; font-weight: var(--fw-medium);
+    font-size: 14px;
+    color: #f07a00;
+    font-weight: var(--fw-medium);
   }
 
   .group-meta {
-    display: flex; align-items: center; gap: 8px;
-    font-size: var(--fs-small); color: var(--text-3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-small);
+    color: var(--text-3);
     margin-bottom: 8px;
-    .meta-dot { color: var(--text-4); }
-    .all-done { color: #0e9384; }
-    .not-all { color: var(--text-3); }
+    .meta-dot {
+      color: var(--text-4);
+    }
+    .all-done {
+      color: #0e9384;
+    }
+    .not-all {
+      color: var(--text-3);
+    }
   }
 
   .group-code {
-    font-size: 12px; color: var(--text-3);
-    font-family: monospace; letter-spacing: 0.08em;
+    font-size: 12px;
+    color: var(--text-3);
+    font-family: monospace;
+    letter-spacing: 0.08em;
   }
 }
 
@@ -304,41 +357,71 @@ onMounted(() => {
 }
 
 .detail-head {
-  display: flex; justify-content: space-between; align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 32px;
 
   h3 {
-    font-size: 24px; color: var(--text-1); font-weight: var(--fw-heavy);
-    letter-spacing: var(--tracking-tight); margin: 0;
+    font-size: 24px;
+    color: var(--text-1);
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+    margin: 0;
   }
 }
 
 .leave-btn {
-  padding: 8px 16px; border: 1px solid #d90429; background: none;
-  color: #d90429; font-size: 13px; cursor: pointer;
-  font-weight: var(--fw-medium); transition: all 0.15s;
-  &:hover { background: #d90429; color: #fff; }
+  padding: 8px 16px;
+  border: 1px solid #d90429;
+  background: none;
+  color: #d90429;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: var(--fw-medium);
+  transition: all 0.15s;
+  &:hover {
+    background: #d90429;
+    color: #fff;
+  }
 }
 
 .detail-stats {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
-  background: var(--border-light); border: 1px solid var(--border-light);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border-light);
+  border: 1px solid var(--border-light);
   margin-bottom: 40px;
 }
 
 .detail-stat {
-  background: var(--bg-page); padding: 24px;
+  background: var(--bg-page);
+  padding: 24px;
   text-align: center;
-  .stat-label { font-size: 11px; letter-spacing: 0.15em; color: var(--text-3); display: block; margin-bottom: 8px; }
-  .stat-value { font-size: 24px; font-weight: var(--fw-heavy); color: var(--text-1); }
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--text-3);
+    display: block;
+    margin-bottom: 8px;
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+  }
 }
 
 .detail-section {
   margin-bottom: 40px;
 
   h4 {
-    font-size: 16px; color: var(--text-1); font-weight: var(--fw-bold);
-    margin: 0 0 16px; letter-spacing: var(--tracking-tight);
+    font-size: 16px;
+    color: var(--text-1);
+    font-weight: var(--fw-bold);
+    margin: 0 0 16px;
+    letter-spacing: var(--tracking-tight);
   }
 }
 
@@ -347,72 +430,149 @@ onMounted(() => {
 }
 
 .member-row {
-  display: flex; align-items: center; gap: 16px;
-  padding: 14px 0; border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-light);
 
-  .member-id { flex: 1; font-size: 14px; color: var(--text-1); font-weight: var(--fw-medium); }
-  .member-contribution { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .member-id {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text-1);
+    font-weight: var(--fw-medium);
+  }
+  .member-contribution {
+    font-size: 13px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
   .member-status {
-    font-size: 12px; color: var(--text-3);
-    &.studied { color: #0e9384; }
+    font-size: 12px;
+    color: var(--text-3);
+    &.studied {
+      color: #0e9384;
+    }
   }
 }
 
 .invite-box {
-  display: flex; align-items: center; gap: 16px;
-  padding: 16px 0; border-top: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border-light);
 
   code {
-    font-size: 20px; letter-spacing: 0.16em; color: var(--text-1);
-    font-weight: var(--fw-bold); background: var(--bg-soft); padding: 6px 12px;
+    font-size: 20px;
+    letter-spacing: 0.16em;
+    color: var(--text-1);
+    font-weight: var(--fw-bold);
+    background: var(--bg-soft);
+    padding: 6px 12px;
   }
-  .invite-hint { font-size: var(--fs-small); color: var(--text-3); }
+  .invite-hint {
+    font-size: var(--fs-small);
+    color: var(--text-3);
+  }
 }
 
-.no-data { font-size: var(--fs-small); color: var(--text-3); padding: 16px 0; }
+.no-data {
+  font-size: var(--fs-small);
+  color: var(--text-3);
+  padding: 16px 0;
+}
 
 /* 弹窗 */
 .modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.15);
-  display: flex; align-items: center; justify-content: center;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   z-index: 200;
 }
 
 .modal-card {
-  background: var(--bg-page); padding: 40px; max-width: 420px; width: 90%;
+  background: var(--bg-page);
+  padding: 40px;
+  max-width: 420px;
+  width: 90%;
 
-  h3 { font-size: 22px; color: var(--text-1); margin: 0 0 28px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
+  h3 {
+    font-size: 22px;
+    color: var(--text-1);
+    margin: 0 0 28px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
 
   .form-group {
     margin-bottom: 20px;
-    label { display: block; font-size: 13px; color: var(--text-2); margin-bottom: 8px; font-weight: var(--fw-medium); }
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 8px;
+      font-weight: var(--fw-medium);
+    }
     input {
-      width: 100%; padding: 10px 0; border: none; border-bottom: 1px solid var(--border-light);
-      font-size: 15px; color: var(--text-1); outline: none; background: transparent;
+      width: 100%;
+      padding: 10px 0;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 15px;
+      color: var(--text-1);
+      outline: none;
+      background: transparent;
       font-family: inherit;
-      &:focus { border-bottom-color: var(--text-1); }
-      &::placeholder { color: var(--text-4); }
+      &:focus {
+        border-bottom-color: var(--text-1);
+      }
+      &::placeholder {
+        color: var(--text-4);
+      }
     }
   }
 
   .modal-actions {
-    display: flex; gap: 12px; margin-top: 32px;
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
   }
 
   .form-error {
-    font-size: 13px; color: #d90429; margin-top: 12px;
+    font-size: 13px;
+    color: #d90429;
+    margin-top: 12px;
   }
 }
 
 .no-group {
-  padding: 64px 0; text-align: center;
-  p { font-size: var(--fs-body); color: var(--text-3); margin: 0; }
-  .sub { margin-top: 8px; font-size: var(--fs-small); }
+  padding: 64px 0;
+  text-align: center;
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+    margin: 0;
+  }
+  .sub {
+    margin-top: 8px;
+    font-size: var(--fs-small);
+  }
 }
 
-.loading { padding: 32px 0; text-align: center; font-size: var(--fs-link); color: var(--text-3); }
+.loading {
+  padding: 32px 0;
+  text-align: center;
+  font-size: var(--fs-link);
+  color: var(--text-3);
+}
 
 @media (max-width: 768px) {
-  .detail-stats { grid-template-columns: repeat(2, 1fr); }
+  .detail-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 </style>

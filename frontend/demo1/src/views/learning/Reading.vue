@@ -7,7 +7,10 @@
         <p>AI 生成阅读材料与选择题，提升阅读分析能力</p>
       </div>
 
-      <div class="reading-content animate-fade-up" v-if="article.text && questions.length && !showResult">
+      <div
+        class="reading-content animate-fade-up"
+        v-if="article.text && questions.length && !showResult"
+      >
         <section class="article-section">
           <span class="meeko-eyebrow">ARTICLE</span>
           <h2 class="article-title">{{ article.title }}</h2>
@@ -58,15 +61,15 @@
           <span class="score-num">{{ result.score }}</span>
           <span class="score-label">/ 100</span>
         </div>
-        <div class="result-meta">
-          正确 {{ result.correctCount }} / {{ result.totalCount }} 题
-        </div>
+        <div class="result-meta">正确 {{ result.correctCount }} / {{ result.totalCount }} 题</div>
         <div class="result-feedback" v-if="result.aiFeedback">
           <p>{{ result.aiFeedback }}</p>
         </div>
         <div class="result-actions">
           <button class="meeko-btn" @click="retryQuestions">再做一次</button>
-          <button class="meeko-btn btn-outline" @click="$router.push('/learning/tasks')">返回学习中心</button>
+          <button class="meeko-btn btn-outline" @click="$router.push('/learning/tasks')">
+            返回学习中心
+          </button>
         </div>
       </div>
     </div>
@@ -93,8 +96,10 @@ const answers = ref([])
 const showResult = ref(false)
 const result = ref({})
 
-const answeredCount = computed(() => answers.value.filter(a => a !== null && a !== '').length)
-const allAnswered = computed(() => questions.value.length > 0 && answeredCount.value === questions.value.length)
+const answeredCount = computed(() => answers.value.filter((a) => a !== null && a !== '').length)
+const allAnswered = computed(
+  () => questions.value.length > 0 && answeredCount.value === questions.value.length
+)
 
 function extractLetter(opt) {
   if (!opt) return ''
@@ -164,7 +169,7 @@ async function submitAnswers() {
   submitting.value = true
   try {
     const taskId = route.query.taskId
-    const answerList = answers.value.map(a => extractLetter(a))
+    const answerList = answers.value.map((a) => extractLetter(a))
 
     if (taskId) {
       const submitRes = await learningAPI.submitTask({
@@ -172,7 +177,7 @@ async function submitAnswers() {
         taskId: Number(taskId),
         duration: 15,
         answers: answers.value.map((a, i) => ({
-          questionId: questions.value[i]?.questionId || (i + 1),
+          questionId: questions.value[i]?.questionId || i + 1,
           answer: a,
           correctAnswer: questions.value[i]?.answer
         }))
@@ -226,64 +231,209 @@ function retryQuestions() {
 
 <style scoped lang="scss">
 .reading-page {
-  padding: 48px 24px; background: var(--bg-page); min-height: calc(100vh - 56px);
-  display: flex; align-items: center; justify-content: center;
+  padding: 48px 24px;
+  background: var(--bg-page);
+  min-height: calc(100vh - 56px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.page-wrap { max-width: 860px; margin: 0 auto; width: 100%; }
-.page-head { margin-bottom: 48px; text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 { font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1; }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+.page-wrap {
+  max-width: 860px;
+  margin: 0 auto;
+  width: 100%;
+}
+.page-head {
+  margin-bottom: 48px;
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
 }
 
-.reading-content { border: 1px solid var(--border-light); padding: 48px 40px; }
+.reading-content {
+  border: 1px solid var(--border-light);
+  padding: 48px 40px;
+}
 
-.article-section { margin-bottom: 48px; padding-bottom: 32px; border-bottom: 1px solid var(--border-light);
-  .meeko-eyebrow { display: block; margin-bottom: 16px; }
-  .article-title { font-size: var(--fs-h3); color: var(--text-1); margin: 0 0 20px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); line-height: 1.3; }
-  .article-text { font-size: 15px; color: var(--text-2); line-height: 1.9; margin: 0; white-space: pre-wrap; }
+.article-section {
+  margin-bottom: 48px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 16px;
+  }
+  .article-title {
+    font-size: var(--fs-h3);
+    color: var(--text-1);
+    margin: 0 0 20px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.3;
+  }
+  .article-text {
+    font-size: 15px;
+    color: var(--text-2);
+    line-height: 1.9;
+    margin: 0;
+    white-space: pre-wrap;
+  }
 }
 
 .questions-section {
-  .meeko-eyebrow { display: block; margin-bottom: 8px; }
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+  }
 }
-.questions-hint { font-size: 13px; color: var(--text-3); margin: 0 0 24px; }
+.questions-hint {
+  font-size: 13px;
+  color: var(--text-3);
+  margin: 0 0 24px;
+}
 
-.question-item { margin-bottom: 28px;
-  &:last-child { margin-bottom: 0; }
+.question-item {
+  margin-bottom: 28px;
+  &:last-child {
+    margin-bottom: 0;
+  }
 }
-.q-stem { display: flex; gap: 10px; margin-bottom: 12px; font-size: 15px; color: var(--text-1); line-height: 1.6;
-  .q-no { font-size: 13px; color: var(--text-3); font-weight: var(--fw-heavy); flex-shrink: 0; padding-top: 2px; }
+.q-stem {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--text-1);
+  line-height: 1.6;
+  .q-no {
+    font-size: 13px;
+    color: var(--text-3);
+    font-weight: var(--fw-heavy);
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
 }
-.q-options { display: flex; flex-direction: column; gap: 6px; padding-left: 28px; }
+.q-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 28px;
+}
 
 .option-item {
-  display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px;
-  border: 1px solid var(--border-light); cursor: pointer; transition: var(--transition);
-  &:hover { border-color: var(--text-3); }
-  &.selected { border-color: var(--text-1); background: #f8f8f8; }
-  .opt-letter { font-size: 13px; font-weight: var(--fw-heavy); color: var(--text-3); flex-shrink: 0; width: 18px; }
-  .opt-text { font-size: 14px; color: var(--text-1); line-height: 1.5; }
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: var(--transition);
+  &:hover {
+    border-color: var(--text-3);
+  }
+  &.selected {
+    border-color: var(--text-1);
+    background: #f8f8f8;
+  }
+  .opt-letter {
+    font-size: 13px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+    flex-shrink: 0;
+    width: 18px;
+  }
+  .opt-text {
+    font-size: 14px;
+    color: var(--text-1);
+    line-height: 1.5;
+  }
 }
 
-.action-row { display: flex; align-items: center; gap: 16px; justify-content: center; padding-top: 28px; margin-top: 8px; border-top: 1px solid var(--border-light); }
-.answered-hint { font-size: 13px; color: var(--text-3); }
-
-.loading-section { text-align: center; padding: 60px 0; border: 1px solid var(--border-light);
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  p { font-size: 14px; color: var(--text-3); }
+.action-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+  padding-top: 28px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-light);
+}
+.answered-hint {
+  font-size: 13px;
+  color: var(--text-3);
 }
 
-.result-section { text-align: center; padding: 40px; border: 1px solid var(--border-light);
-  .meeko-eyebrow { display: block; margin-bottom: 16px; }
+.loading-section {
+  text-align: center;
+  padding: 60px 0;
+  border: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  p {
+    font-size: 14px;
+    color: var(--text-3);
+  }
 }
-.result-score { margin-bottom: 8px;
-  .score-num { font-size: 56px; font-weight: var(--fw-heavy); color: var(--text-1); letter-spacing: var(--tracking-h2); line-height: 1; }
-  .score-label { font-size: 18px; color: var(--text-3); }
+
+.result-section {
+  text-align: center;
+  padding: 40px;
+  border: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 16px;
+  }
 }
-.result-meta { font-size: 14px; color: var(--text-3); margin-bottom: 20px; }
-.result-feedback { text-align: left; padding: 16px; border: 1px solid var(--border-light); margin-bottom: 20px;
-  p { font-size: 14px; color: var(--text-1); line-height: 1.8; margin: 0; }
+.result-score {
+  margin-bottom: 8px;
+  .score-num {
+    font-size: 56px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1;
+  }
+  .score-label {
+    font-size: 18px;
+    color: var(--text-3);
+  }
 }
-.result-actions { display: flex; gap: 12px; justify-content: center; }
+.result-meta {
+  font-size: 14px;
+  color: var(--text-3);
+  margin-bottom: 20px;
+}
+.result-feedback {
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  margin-bottom: 20px;
+  p {
+    font-size: 14px;
+    color: var(--text-1);
+    line-height: 1.8;
+    margin: 0;
+  }
+}
+.result-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
 </style>

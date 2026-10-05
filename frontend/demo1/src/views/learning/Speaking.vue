@@ -4,7 +4,13 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">SPEAKING</span>
         <h1>口语陪练</h1>
-        <p>{{ supportSupported ? '点击录音开始说话，AI 智能评测你的口语水平' : '当前浏览器不支持语音识别，请使用 Chrome 或 Edge' }}</p>
+        <p>
+          {{
+            supportSupported
+              ? '点击录音开始说话，AI 智能评测你的口语水平'
+              : '当前浏览器不支持语音识别，请使用 Chrome 或 Edge'
+          }}
+        </p>
       </div>
 
       <div class="speaking-content animate-fade-up">
@@ -31,7 +37,9 @@
           >
             {{ isRecording ? '停止录音 →' : '开始录音 →' }}
           </button>
-          <p v-if="!supportSupported" class="recording-hint">⚠ Web Speech API 仅支持 Chrome / Edge 浏览器</p>
+          <p v-if="!supportSupported" class="recording-hint">
+            ⚠ Web Speech API 仅支持 Chrome / Edge 浏览器
+          </p>
         </section>
 
         <!-- 实时转写 -->
@@ -161,7 +169,7 @@ let recognition = null
 const wordCount = computed(() => {
   const text = finalText.value.trim()
   if (!text) return 0
-  return text.split(/\s+/).filter(w => w.length > 0).length
+  return text.split(/\s+/).filter((w) => w.length > 0).length
 })
 
 const wpm = computed(() => {
@@ -170,7 +178,9 @@ const wpm = computed(() => {
 })
 
 const formatTime = (seconds) => {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0')
+  const m = Math.floor(seconds / 60)
+    .toString()
+    .padStart(2, '0')
   const s = (seconds % 60).toString().padStart(2, '0')
   return `${m}:${s}`
 }
@@ -222,7 +232,9 @@ const initRecognition = () => {
 
   recognition.onend = () => {
     if (isRecording.value) {
-      try { recognition.start() } catch (e) {}
+      try {
+        recognition.start()
+      } catch (e) { /* 语音识别状态切换失败可忽略 */ }
     }
   }
 }
@@ -253,7 +265,9 @@ const stopRecording = () => {
     timerInterval = null
   }
   if (recognition) {
-    try { recognition.stop() } catch (e) {}
+    try {
+      recognition.stop()
+    } catch (e) { /* 语音识别状态切换失败可忽略 */ }
   }
   interimText.value = ''
   recordingComplete.value = true
@@ -398,7 +412,9 @@ onMounted(async () => {
 onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval)
   if (recognition) {
-    try { recognition.abort() } catch (e) {}
+    try {
+      recognition.abort()
+    } catch (e) { /* 语音识别状态切换失败可忽略 */ }
   }
 })
 </script>
@@ -412,70 +428,241 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
 }
-.page-wrap { max-width: 800px; margin: 0 auto; width: 100%; }
-.page-head { margin-bottom: 48px; text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 { font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1; }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+.page-wrap {
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+.page-head {
+  margin-bottom: 48px;
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
+  }
 }
 
-.speaking-content { border: 1px solid var(--border-light); border-radius: var(--radius-md); padding: 48px 40px; text-align: center; }
-
-.topic-section { margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border-light);
-  .topic-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .meeko-eyebrow { display: block; }
-  .topic-text { font-size: 18px; color: var(--text-1); font-style: italic; margin: 0; line-height: 1.6; font-weight: var(--fw-medium); }
-  .topic-translation { font-size: 14px; color: var(--text-3); line-height: 1.7; margin: 10px 0 0; }
+.speaking-content {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 48px 40px;
+  text-align: center;
 }
 
-.recorder-section { margin-bottom: 28px; }
+.topic-section {
+  margin-bottom: 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+  .topic-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .meeko-eyebrow {
+    display: block;
+  }
+  .topic-text {
+    font-size: 18px;
+    color: var(--text-1);
+    font-style: italic;
+    margin: 0;
+    line-height: 1.6;
+    font-weight: var(--fw-medium);
+  }
+  .topic-translation {
+    font-size: 14px;
+    color: var(--text-3);
+    line-height: 1.7;
+    margin: 10px 0 0;
+  }
+}
+
+.recorder-section {
+  margin-bottom: 28px;
+}
 .timer-display {
-  font-size: 48px; font-weight: var(--fw-heavy); font-variant-numeric: tabular-nums;
-  letter-spacing: var(--tracking-tight); color: var(--text-1); margin-bottom: 24px;
+  font-size: 48px;
+  font-weight: var(--fw-heavy);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-1);
+  margin-bottom: 24px;
   transition: var(--transition);
-  &.timer-active { color: var(--text-1); }
+  &.timer-active {
+    color: var(--text-1);
+  }
 }
-.record-btn { min-width: 200px; }
-.meeko-btn-recording { background: var(--text-1); border-color: var(--text-1); color: var(--bg-page); }
-.recording-hint { margin-top: 12px; color: var(--text-3); font-size: var(--fs-small); }
+.record-btn {
+  min-width: 200px;
+}
+.meeko-btn-recording {
+  background: var(--text-1);
+  border-color: var(--text-1);
+  color: var(--bg-page);
+}
+.recording-hint {
+  margin-top: 12px;
+  color: var(--text-3);
+  font-size: var(--fs-small);
+}
 
-.transcript-section { margin-bottom: 28px; padding: 20px; border: 1px solid var(--border-light); text-align: left;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
+.transcript-section {
+  margin-bottom: 28px;
+  padding: 20px;
+  border: 1px solid var(--border-light);
+  text-align: left;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
 }
-.transcript-box { font-size: 16px; line-height: 1.8; color: var(--text-1); }
-.transcript-final { color: var(--text-1); }
-.transcript-interim { color: var(--text-3); font-style: italic; }
+.transcript-box {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--text-1);
+}
+.transcript-final {
+  color: var(--text-1);
+}
+.transcript-interim {
+  color: var(--text-3);
+  font-style: italic;
+}
 
-.stats-section { margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border-light); }
-.stat-row { display: flex; justify-content: center; gap: 48px; }
-.stat { display: flex; flex-direction: column; gap: 6px; align-items: center;
-  .stat-label { font-size: 11px; letter-spacing: 0.18em; font-weight: var(--fw-heavy); color: var(--text-3); }
-  .stat-value { font-size: 24px; font-weight: var(--fw-heavy); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.stats-section {
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
 }
-.evaluating-hint { margin-top: 20px; padding: 12px; border: 1px solid var(--border-light); font-size: 14px; color: var(--text-3); }
+.stat-row {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+  }
+  .stat-value {
+    font-size: 24px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.evaluating-hint {
+  margin-top: 20px;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  font-size: 14px;
+  color: var(--text-3);
+}
 
 .feedback-section {
-  text-align: left; padding-bottom: 24px; border-bottom: 1px solid var(--border-light);
-  .meeko-eyebrow { display: block; margin-bottom: 20px; }
+  text-align: left;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 20px;
+  }
 }
-.feedback-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-.feedback-item { text-align: center; padding: 16px; border: 1px solid var(--border-light);
-  .item-label { display: block; font-size: 11px; letter-spacing: 0.18em; font-weight: var(--fw-heavy); color: var(--text-3); margin-bottom: 8px; }
-  .item-score { font-size: 28px; font-weight: var(--fw-heavy); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
 }
-.overall-score { text-align: center; padding: 20px 0; margin-bottom: 20px; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);
-  .overall-label { display: block; font-size: 11px; letter-spacing: 0.18em; font-weight: var(--fw-heavy); color: var(--text-3); margin-bottom: 8px; }
-  .overall-value { font-size: 48px; font-weight: var(--fw-heavy); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.feedback-item {
+  text-align: center;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  .item-label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+    margin-bottom: 8px;
+  }
+  .item-score {
+    font-size: 28px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
 }
-.feedback-suggestion { margin-bottom: 8px;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  p { font-size: 15px; color: var(--text-2); line-height: 1.8; margin: 0; }
+.overall-score {
+  text-align: center;
+  padding: 20px 0;
+  margin-bottom: 20px;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  .overall-label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+    margin-bottom: 8px;
+  }
+  .overall-value {
+    font-size: 48px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.feedback-suggestion {
+  margin-bottom: 8px;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  p {
+    font-size: 15px;
+    color: var(--text-2);
+    line-height: 1.8;
+    margin: 0;
+  }
 }
 
-.action-section { padding-top: 24px;
-  .meeko-btn { display: block; margin: 0 auto; }
-  .retry-link { display: block; margin-top: 16px; text-align: center; font-size: var(--fs-link); }
+.action-section {
+  padding-top: 24px;
+  .meeko-btn {
+    display: block;
+    margin: 0 auto;
+  }
+  .retry-link {
+    display: block;
+    margin-top: 16px;
+    text-align: center;
+    font-size: var(--fs-link);
+  }
 }
 
-.back-link { margin-top: 32px; text-align: center; }
+.back-link {
+  margin-top: 32px;
+  text-align: center;
+}
 </style>

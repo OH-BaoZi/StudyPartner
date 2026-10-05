@@ -68,6 +68,9 @@ public class AgentContext {
      */
     private final Map<String, String> questionKnowledgeMap = new ConcurrentHashMap<>();
 
+    /** 题目→难度（1-5）登记：与上表同键，批改时用于难度加权掌握度更新 */
+    private final Map<String, Integer> questionDifficultyMap = new ConcurrentHashMap<>();
+
     /** 本次运行是否发生过出题交互（供会话级学情重估防抖判断） */
     private boolean quizGenerated;
 
@@ -93,10 +96,37 @@ public class AgentContext {
 
     /** 出题成功后登记题目对应的知识点（knowledgePoint 缺失时通常传考点主题） */
     public void registerQuestionKnowledge(String stem, String knowledgePoint) {
+        registerQuestionKnowledge(stem, knowledgePoint, null);
+    }
+
+    /** 同上，并登记题目难度（1-5），供批改后按难度加权更新掌握度 */
+    public void registerQuestionKnowledge(String stem, String knowledgePoint, Integer difficulty) {
         if (stem == null || stem.isBlank() || knowledgePoint == null || knowledgePoint.isBlank()) {
             return;
         }
         questionKnowledgeMap.put(normalizeStem(stem), knowledgePoint.trim());
+        if (difficulty != null && difficulty >= 1 && difficulty <= 5) {
+            questionDifficultyMap.put(normalizeStem(stem), difficulty);
+        }
+    }
+
+    /** 按题干匹配已登记的题目难度（同 findKnowledgeByStem 的匹配规则）；找不到返回 null */
+    public Integer findDifficultyByStem(String stem) {
+        if (stem == null || stem.isBlank() || questionDifficultyMap.isEmpty()) {
+            return null;
+        }
+        String key = normalizeStem(stem);
+        Integer exact = questionDifficultyMap.get(key);
+        if (exact != null) {
+            return exact;
+        }
+        for (Map.Entry<String, Integer> entry : questionDifficultyMap.entrySet()) {
+            if (!entry.getKey().isEmpty()
+                    && (key.contains(entry.getKey()) || entry.getKey().contains(key))) {
+                return entry.getValue();
+            }
+        }
+        return null;
     }
 
     /** 按题干匹配已登记的知识点；先精确匹配归一化键，再做包含匹配。找不到返回 null */

@@ -48,18 +48,24 @@
                 <div class="score-top">
                   <span class="score-name">{{ d.label }}</span>
                   <span class="score-meta">
-                    <span class="score-value" :style="{ color: d.color }">{{ d.score == null ? '-' : d.score }}</span>
+                    <span class="score-value" :style="{ color: d.color }">{{
+                      d.score == null ? '-' : d.score
+                    }}</span>
                     <!-- 较上一次诊断快照的变化徽章 -->
                     <span
                       v-if="d.delta != null"
                       class="score-delta"
                       :class="d.delta > 0 ? 'up' : 'down'"
                       :title="'较上次诊断 ' + (d.delta > 0 ? '+' : '') + d.delta + ' 分'"
-                    >{{ d.delta > 0 ? '↑' : '↓' }}{{ Math.abs(d.delta) }}</span>
+                      >{{ d.delta > 0 ? '↑' : '↓' }}{{ Math.abs(d.delta) }}</span
+                    >
                   </span>
                 </div>
                 <div class="score-bar">
-                  <div class="score-fill" :style="{ width: (d.score || 0) + '%', background: d.color }"></div>
+                  <div
+                    class="score-fill"
+                    :style="{ width: (d.score || 0) + '%', background: d.color }"
+                  ></div>
                 </div>
               </div>
             </div>
@@ -125,7 +131,11 @@
                 <h3>今日计划</h3>
                 <span class="date-label">{{ today }}</span>
               </div>
-              <a class="ai-generate-btn" @click="handleAIGenerate" :class="{ loading: aiGenerating }">
+              <a
+                class="ai-generate-btn"
+                @click="handleAIGenerate"
+                :class="{ loading: aiGenerating }"
+              >
                 <span class="ai-icon">✨</span>
                 <span>{{ aiGenerating ? 'AI 生成中...' : '智能根据学情生成' }}</span>
               </a>
@@ -158,14 +168,14 @@
                     @dragend="onDragEnd"
                     @click="removeItem(slot.id, idx)"
                   >
-                    <span class="sched-icon">{{ getModuleIcon(item.category, item.moduleId) }}</span>
+                    <span class="sched-icon">{{
+                      getModuleIcon(item.category, item.moduleId)
+                    }}</span>
                     <span class="sched-name">{{ item.name }}</span>
                     <span class="sched-dur">{{ item.duration }}分</span>
                     <span class="sched-remove">×</span>
                   </div>
-                  <div v-if="!slot.items.length" class="slot-empty">
-                    拖拽模块到这里
-                  </div>
+                  <div v-if="!slot.items.length" class="slot-empty">拖拽模块到这里</div>
                 </div>
               </div>
             </div>
@@ -176,7 +186,11 @@
                 <span class="dot">·</span>
                 <span>预计 {{ totalDuration }} 分钟</span>
               </div>
-              <a class="meeko-btn" @click="handleGenerate" :class="{ disabled: !totalTasks, 'btn-saved': planSaved }">
+              <a
+                class="meeko-btn"
+                @click="handleGenerate"
+                :class="{ disabled: !totalTasks, 'btn-saved': planSaved }"
+              >
                 {{ planSaved ? '✓ 编辑学习计划' : '生成学习计划' }}
               </a>
             </div>
@@ -206,8 +220,13 @@ const profile = ref(null)
 const profileLoaded = ref(false)
 
 const EXAM_TYPE_LABELS = {
-  PRIMARY: '小学英语', JUNIOR: '初中英语', SENIOR: '高中英语',
-  CET4: 'CET4', CET6: 'CET6', IELTS: '雅思', TOEFL: '托福'
+  PRIMARY: '小学英语',
+  JUNIOR: '初中英语',
+  SENIOR: '高中英语',
+  CET4: 'CET4',
+  CET6: 'CET6',
+  IELTS: '雅思',
+  TOEFL: '托福'
 }
 
 const examTypeLabel = computed(() => {
@@ -220,7 +239,11 @@ const formatDiagnosedAt = computed(() => {
   if (!t) return '-'
   try {
     return new Date(t.replace(' ', 'T')).toLocaleString('zh-CN', {
-      year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
     })
   } catch {
     return t
@@ -240,18 +263,58 @@ const dimensions = computed(() => {
   const p = profile.value || {}
   const prev = prevSnapshot.value || {}
   return [
-    { key: 'vocab',     label: '词汇', score: p.vocabularyScore, color: '#0e9384', delta: deltaOf(p.vocabularyScore, prev.vocabularyScore) },
-    { key: 'grammar',   label: '语法', score: p.grammarScore,   color: '#d90429', delta: deltaOf(p.grammarScore, prev.grammarScore) },
-    { key: 'reading',   label: '阅读', score: p.readingScore,   color: '#2557e0', delta: deltaOf(p.readingScore, prev.readingScore) },
-    { key: 'listening', label: '听力', score: p.listeningScore, color: '#f07a00', delta: deltaOf(p.listeningScore, prev.listeningScore) },
-    { key: 'writing',   label: '写作', score: p.writingScore,   color: '#8338ec', delta: deltaOf(p.writingScore, prev.writingScore) },
-    { key: 'speaking',  label: '口语', score: p.speakingScore,  color: '#db2777', delta: deltaOf(p.speakingScore, prev.speakingScore) }
+    {
+      key: 'vocab',
+      label: '词汇',
+      score: p.vocabularyScore,
+      color: '#0e9384',
+      delta: deltaOf(p.vocabularyScore, prev.vocabularyScore)
+    },
+    {
+      key: 'grammar',
+      label: '语法',
+      score: p.grammarScore,
+      color: '#d90429',
+      delta: deltaOf(p.grammarScore, prev.grammarScore)
+    },
+    {
+      key: 'reading',
+      label: '阅读',
+      score: p.readingScore,
+      color: '#2557e0',
+      delta: deltaOf(p.readingScore, prev.readingScore)
+    },
+    {
+      key: 'listening',
+      label: '听力',
+      score: p.listeningScore,
+      color: '#f07a00',
+      delta: deltaOf(p.listeningScore, prev.listeningScore)
+    },
+    {
+      key: 'writing',
+      label: '写作',
+      score: p.writingScore,
+      color: '#8338ec',
+      delta: deltaOf(p.writingScore, prev.writingScore)
+    },
+    {
+      key: 'speaking',
+      label: '口语',
+      score: p.speakingScore,
+      color: '#db2777',
+      delta: deltaOf(p.speakingScore, prev.speakingScore)
+    }
   ]
 })
 
 const parseJsonArray = (str) => {
   if (!str) return []
-  try { return JSON.parse(str) } catch { return [] }
+  try {
+    return JSON.parse(str)
+  } catch {
+    return []
+  }
 }
 const weaknessList = computed(() => parseJsonArray(profile.value?.weaknesses))
 const strengthList = computed(() => parseJsonArray(profile.value?.strengths))
@@ -284,48 +347,78 @@ const totalDuration = computed(() => planStore.totalDuration)
 const today = new Date().toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
 
 const categories = [
-  { key: 'vocab', name: '词汇', icon: '📖', modules: [
-    { id: 'v1', name: '核心词汇背诵', duration: 30, difficulty: '基础' },
-    { id: 'v2', name: '词根词缀解析', duration: 20, difficulty: '中级' },
-    { id: 'v3', name: '高频词听写', duration: 25, difficulty: '中级' },
-    { id: 'v4', name: '同义词辨析', duration: 20, difficulty: '高级' },
-  ]},
-  { key: 'listen', name: '听力', icon: '🎧', modules: [
-    { id: 'l1', name: 'Section 1 精听', duration: 25, difficulty: '基础' },
-    { id: 'l2', name: 'Section 2 听写', duration: 30, difficulty: '中级' },
-    { id: 'l3', name: '真题听力模拟', duration: 35, difficulty: '高级' },
-    { id: 'l4', name: '听力笔记训练', duration: 20, difficulty: '中级' },
-  ]},
-  { key: 'speak', name: '口语', icon: '🗣️', modules: [
-    { id: 's1', name: 'Part 1 日常对话', duration: 15, difficulty: '基础' },
-    { id: 's2', name: 'Part 2 话题陈述', duration: 20, difficulty: '中级' },
-    { id: 's3', name: '发音纠正练习', duration: 20, difficulty: '基础' },
-    { id: 's4', name: '英语口语流利度', duration: 25, difficulty: '高级' },
-  ]},
-  { key: 'read', name: '阅读', icon: '📝', modules: [
-    { id: 'r1', name: '精读 Passage', duration: 30, difficulty: '中级' },
-    { id: 'r2', name: '快速阅读训练', duration: 20, difficulty: '中级' },
-    { id: 'r3', name: '长难句解析', duration: 25, difficulty: '高级' },
-    { id: 'r4', name: '阅读技巧总结', duration: 15, difficulty: '基础' },
-  ]},
-  { key: 'grammar', name: '语法', icon: '✍️', modules: [
-    { id: 'g1', name: '虚拟语气', duration: 25, difficulty: '高级' },
-    { id: 'g2', name: '时态综合', duration: 20, difficulty: '中级' },
-    { id: 'g3', name: '从句分析', duration: 30, difficulty: '高级' },
-    { id: 'g4', name: '基础语法填空', duration: 15, difficulty: '基础' },
-  ]},
-  { key: 'write', name: '写作', icon: '📊', modules: [
-    { id: 'w1', name: '小作文模板', duration: 20, difficulty: '基础' },
-    { id: 'w2', name: '大作文框架', duration: 30, difficulty: '中级' },
-    { id: 'w3', name: '句式升级训练', duration: 25, difficulty: '高级' },
-    { id: 'w4', name: '范文精读', duration: 20, difficulty: '中级' },
-    { id: 'w5', name: '翻译训练', duration: 20, difficulty: '中级' },
-  ]},
+  {
+    key: 'vocab',
+    name: '词汇',
+    icon: '📖',
+    modules: [
+      { id: 'v1', name: '核心词汇背诵', duration: 30, difficulty: '基础' },
+      { id: 'v2', name: '词根词缀解析', duration: 20, difficulty: '中级' },
+      { id: 'v3', name: '高频词听写', duration: 25, difficulty: '中级' },
+      { id: 'v4', name: '同义词辨析', duration: 20, difficulty: '高级' }
+    ]
+  },
+  {
+    key: 'listen',
+    name: '听力',
+    icon: '🎧',
+    modules: [
+      { id: 'l1', name: 'Section 1 精听', duration: 25, difficulty: '基础' },
+      { id: 'l2', name: 'Section 2 听写', duration: 30, difficulty: '中级' },
+      { id: 'l3', name: '真题听力模拟', duration: 35, difficulty: '高级' },
+      { id: 'l4', name: '听力笔记训练', duration: 20, difficulty: '中级' }
+    ]
+  },
+  {
+    key: 'speak',
+    name: '口语',
+    icon: '🗣️',
+    modules: [
+      { id: 's1', name: 'Part 1 日常对话', duration: 15, difficulty: '基础' },
+      { id: 's2', name: 'Part 2 话题陈述', duration: 20, difficulty: '中级' },
+      { id: 's3', name: '发音纠正练习', duration: 20, difficulty: '基础' },
+      { id: 's4', name: '英语口语流利度', duration: 25, difficulty: '高级' }
+    ]
+  },
+  {
+    key: 'read',
+    name: '阅读',
+    icon: '📝',
+    modules: [
+      { id: 'r1', name: '精读 Passage', duration: 30, difficulty: '中级' },
+      { id: 'r2', name: '快速阅读训练', duration: 20, difficulty: '中级' },
+      { id: 'r3', name: '长难句解析', duration: 25, difficulty: '高级' },
+      { id: 'r4', name: '阅读技巧总结', duration: 15, difficulty: '基础' }
+    ]
+  },
+  {
+    key: 'grammar',
+    name: '语法',
+    icon: '✍️',
+    modules: [
+      { id: 'g1', name: '虚拟语气', duration: 25, difficulty: '高级' },
+      { id: 'g2', name: '时态综合', duration: 20, difficulty: '中级' },
+      { id: 'g3', name: '从句分析', duration: 30, difficulty: '高级' },
+      { id: 'g4', name: '基础语法填空', duration: 15, difficulty: '基础' }
+    ]
+  },
+  {
+    key: 'write',
+    name: '写作',
+    icon: '📊',
+    modules: [
+      { id: 'w1', name: '小作文模板', duration: 20, difficulty: '基础' },
+      { id: 'w2', name: '大作文框架', duration: 30, difficulty: '中级' },
+      { id: 'w3', name: '句式升级训练', duration: 25, difficulty: '高级' },
+      { id: 'w4', name: '范文精读', duration: 20, difficulty: '中级' },
+      { id: 'w5', name: '翻译训练', duration: 20, difficulty: '中级' }
+    ]
+  }
 ]
 
 const activeCategory = ref('vocab')
 const currentModules = computed(() => {
-  const cat = categories.find(c => c.key === activeCategory.value)
+  const cat = categories.find((c) => c.key === activeCategory.value)
   return cat ? cat.modules : []
 })
 
@@ -334,7 +427,7 @@ const dragOverSlot = ref(null)
 const reorderData = ref(null)
 
 const getModuleIcon = (category, moduleId) => {
-  const cat = categories.find(c => c.key === category)
+  const cat = categories.find((c) => c.key === category)
   return cat?.icon || '📌'
 }
 
@@ -344,7 +437,7 @@ const onDragStart = (e, mod) => {
     moduleId: mod.id,
     name: mod.name,
     duration: mod.duration,
-    difficulty: mod.difficulty,
+    difficulty: mod.difficulty
   }
   e.dataTransfer.effectAllowed = 'copy'
   e.dataTransfer.setData('text/plain', mod.id)
@@ -371,7 +464,7 @@ const onDrop = (e, slot) => {
 
   if (reorderData.value) {
     const { fromSlotId, fromIdx } = reorderData.value
-    const fromSlot = timeSlots.value.find(s => s.id === fromSlotId)
+    const fromSlot = timeSlots.value.find((s) => s.id === fromSlotId)
     if (fromSlot && fromSlotId !== slot.id) {
       const [moved] = fromSlot.items.splice(fromIdx, 1)
       slot.items.push(moved)
@@ -393,7 +486,7 @@ const onReorderStart = (e, slotId, idx) => {
 }
 
 const removeItem = (slotId, idx) => {
-  const slot = timeSlots.value.find(s => s.id === slotId)
+  const slot = timeSlots.value.find((s) => s.id === slotId)
   if (slot) slot.items.splice(idx, 1)
   planStore.markModified()
 }
@@ -566,8 +659,14 @@ const handleGenerate = async () => {
   padding: 0 5px;
   border-radius: 8px;
 
-  &.up { color: #177a4c; background: rgba(34, 160, 107, 0.12); }
-  &.down { color: #c53537; background: rgba(229, 72, 77, 0.1); }
+  &.up {
+    color: #177a4c;
+    background: rgba(34, 160, 107, 0.12);
+  }
+  &.down {
+    color: #c53537;
+    background: rgba(229, 72, 77, 0.1);
+  }
 }
 
 .score-bar {
@@ -693,7 +792,10 @@ const handleGenerate = async () => {
     background: var(--text-1);
     color: #fff;
 
-    .cat-count { background: rgba(255,255,255,0.2); color: #fff; }
+    .cat-count {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
   }
 
   .cat-icon {
@@ -861,7 +963,9 @@ const handleGenerate = async () => {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 让builder-right相对定位以遮罩 */
@@ -923,17 +1027,34 @@ const handleGenerate = async () => {
 
   &:hover {
     opacity: 0.9;
-    .sched-remove { opacity: 1; }
+    .sched-remove {
+      opacity: 1;
+    }
   }
 
   &:active {
     cursor: grabbing;
   }
 
-  .sched-icon { font-size: 20px; }
-  .sched-name { flex: 1; font-size: 15px; font-weight: var(--fw-medium); }
-  .sched-dur { font-size: 13px; opacity: 0.7; }
-  .sched-remove { opacity: 0; font-size: 18px; line-height: 1; transition: var(--transition); padding: 0 4px; }
+  .sched-icon {
+    font-size: 20px;
+  }
+  .sched-name {
+    flex: 1;
+    font-size: 15px;
+    font-weight: var(--fw-medium);
+  }
+  .sched-dur {
+    font-size: 13px;
+    opacity: 0.7;
+  }
+  .sched-remove {
+    opacity: 0;
+    font-size: 18px;
+    line-height: 1;
+    transition: var(--transition);
+    padding: 0 4px;
+  }
 }
 
 .timeline-footer {
@@ -950,7 +1071,9 @@ const handleGenerate = async () => {
     gap: 8px;
     font-size: var(--fs-link);
     color: var(--text-3);
-    .dot { color: var(--text-4); }
+    .dot {
+      color: var(--text-4);
+    }
   }
 
   .meeko-btn.disabled {
@@ -969,7 +1092,9 @@ const handleGenerate = async () => {
   .builder-layout {
     grid-template-columns: 1fr;
   }
-  .builder-left { position: static; }
+  .builder-left {
+    position: static;
+  }
   .builder-right {
     border-left: none;
     padding-left: 0;

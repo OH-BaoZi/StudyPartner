@@ -38,9 +38,7 @@ export default {
 
     // 读取延迟参数
     const delay =
-      typeof binding.value === 'number'
-        ? binding.value
-        : parseFloat(el.dataset.revealDelay) || 0
+      typeof binding.value === 'number' ? binding.value : parseFloat(el.dataset.revealDelay) || 0
     el.__revealDelay__ = delay
 
     el.classList.add('reveal-init')

@@ -11,17 +11,13 @@
           <div class="hero-eyebrow">
             <span class="meeko-eyebrow">AI STUDY COMPANION</span>
           </div>
-          <h1>
-            让 AI 成为你的<br />专属英语学伴
-          </h1>
+          <h1>让 AI 成为你的<br />专属英语学伴</h1>
           <p class="hero-desc">
             智能学情诊断 · 个性化学习计划 · 多维功能训练 · 持续跟踪调整<br />
             一个闭环,让每个学生都能真正学会英语
           </p>
           <div class="hero-actions">
-            <a class="hero-link" @click="startExperience">
-              立即开始 →
-            </a>
+            <a class="hero-link" @click="startExperience"> 立即开始 → </a>
             <a class="meeko-link" @click="scrollToFeatures">了解更多</a>
           </div>
         </div>
@@ -76,12 +72,7 @@
           <p class="section-subtitle">对标智能教育赛题要求,构建完整学习闭环</p>
         </div>
         <div class="feature-list">
-          <div
-            v-for="(f, i) in features"
-            :key="f.title"
-            class="feature-card"
-            v-reveal="0.08 * i"
-          >
+          <div v-for="(f, i) in features" :key="f.title" class="feature-card" v-reveal="0.08 * i">
             <span class="meeko-num feature-num">({{ String(i + 1).padStart(2, '0') }})</span>
             <h3 class="meeko-h4">{{ f.title }}</h3>
             <p>{{ f.desc }}</p>
@@ -99,12 +90,7 @@
           <p class="section-subtitle">四步循环,持续优化</p>
         </div>
         <div class="workflow-steps">
-          <div
-            v-for="(step, idx) in steps"
-            :key="idx"
-            class="step"
-            v-reveal="0.08 * idx"
-          >
+          <div v-for="(step, idx) in steps" :key="idx" class="step" v-reveal="0.08 * idx">
             <span class="meeko-num step-num">{{ String(idx + 1).padStart(2, '0') }}</span>
             <h4>{{ step.title }}</h4>
             <p>{{ step.desc }}</p>
@@ -147,9 +133,7 @@
           <span class="meeko-eyebrow">(04) — GET STARTED</span>
           <h2 class="meeko-h2 cta-title">准备好开始了吗？</h2>
           <p class="cta-desc">注册即可免费体验 AI 智能学伴</p>
-          <a class="cta-link" @click="startExperience">
-            立即开始学习 →
-          </a>
+          <a class="cta-link" @click="startExperience"> 立即开始学习 → </a>
         </div>
       </div>
     </section>
@@ -575,7 +559,9 @@ onMounted(() => {
   cursor: default;
   padding-right: 0;
 
-  &:hover { background: none; }
+  &:hover {
+    background: none;
+  }
 
   .meeko-link {
     font-size: 14px;

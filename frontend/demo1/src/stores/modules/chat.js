@@ -4,14 +4,14 @@ import { chatAPI } from '@/api/modules/chat'
 
 //组合式API
 export const useChatStore = defineStore('chat', () => {
-   // 定义state
-   const sessions = ref([])
-   const currentSessionId = ref('')
-   const messages = ref([])
-   const loading = ref(false)
+  // 定义state
+  const sessions = ref([])
+  const currentSessionId = ref('')
+  const messages = ref([])
+  const loading = ref(false)
 
-    //定义action
-    //添加消息
+  //定义action
+  //添加消息
   const addMessage = (msg) => {
     const message = {
       id: Date.now() + Math.random(),
@@ -22,7 +22,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   const updateMessage = (id, patch) => {
-    const index = messages.value.findIndex(message => message.id === id)
+    const index = messages.value.findIndex((message) => message.id === id)
     if (index === -1) return null
     messages.value[index] = { ...messages.value[index], ...patch }
     messages.value = [...messages.value]
@@ -30,7 +30,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   const removeMessage = (id) => {
-    messages.value = messages.value.filter(message => message.id !== id)
+    messages.value = messages.value.filter((message) => message.id !== id)
   }
 
   const sendMessage = async (data) => {
@@ -42,7 +42,7 @@ export const useChatStore = defineStore('chat', () => {
         formData.append('studentId', data.studentId)
         formData.append('sessionId', currentSessionId.value)
         formData.append('description', data.content)
-        data.files.forEach(file => formData.append('file', file))
+        data.files.forEach((file) => formData.append('file', file))
         // 使用聊天文件上传接口（不触发学情诊断）
         response = await chatAPI.uploadFile(formData)
       } else {
@@ -75,7 +75,7 @@ export const useChatStore = defineStore('chat', () => {
     currentSessionId.value = sessionId
     try {
       const resp = await chatAPI.getHistory(sessionId)
-      messages.value = (resp || []).map(item => ({
+      messages.value = (resp || []).map((item) => ({
         id: item.id,
         role: item.role,
         content: item.content
@@ -92,7 +92,8 @@ export const useChatStore = defineStore('chat', () => {
       {
         id: Date.now(),
         role: 'assistant',
-        content: '您好！我是您的 AI 学伴。您可以问我任何英语学习相关的问题，也可以上传资料让我帮您分析。\n\n比如：\n·「帮我解释一下虚拟语气」\n·「这道阅读题为什么选 C」\n·「帮我看看这个文件里的语法错误」\n·「给我一些雅思口语 Part 2 的话题练习」'
+        content:
+          '您好！我是您的 AI 学伴。您可以问我任何英语学习相关的问题，也可以上传资料让我帮您分析。\n\n比如：\n·「帮我解释一下虚拟语气」\n·「这道阅读题为什么选 C」\n·「帮我看看这个文件里的语法错误」\n·「给我一些雅思口语 Part 2 的话题练习」'
       }
     ]
   }

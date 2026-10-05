@@ -48,7 +48,11 @@
             </el-upload>
           </div>
 
-          <button class="meeko-btn submit-btn" :disabled="submitting || (!essayText && !uploadFile)" @click="submitEssay">
+          <button
+            class="meeko-btn submit-btn"
+            :disabled="submitting || (!essayText && !uploadFile)"
+            @click="submitEssay"
+          >
             {{ submitting ? 'AI 评估中...' : '提交 AI 评估 →' }}
           </button>
         </section>
@@ -107,12 +111,7 @@ const studentStore = useStudentStore()
 const defaultTask = {
   title: route.query.taskName || '雅思小作文 Task 1',
   detail: '请根据以下图表描述数据变化趋势,字数不少于 150 字。',
-  requirements: [
-    '至少 150 字',
-    '包含总体趋势概述',
-    '使用具体数据支撑',
-    '语法正确,用词多样'
-  ]
+  requirements: ['至少 150 字', '包含总体趋势概述', '使用具体数据支撑', '语法正确,用词多样']
 }
 const currentTask = ref({
   title: 'AI 生成中...',
@@ -150,8 +149,12 @@ const uploadFile = ref(null)
 const submitting = ref(false)
 const result = ref(null)
 
-const onFileChange = (file) => { uploadFile.value = file.raw }
-const onFileRemove = () => { uploadFile.value = null }
+const onFileChange = (file) => {
+  uploadFile.value = file.raw
+}
+const onFileRemove = () => {
+  uploadFile.value = null
+}
 
 const submitEssay = async () => {
   if (!essayText.value && !uploadFile.value) {
@@ -166,7 +169,10 @@ const submitEssay = async () => {
       formData.append('file', uploadFile.value)
       formData.append('taskName', currentTask.value.title)
       formData.append('taskType', 'WRITING')
-      formData.append('taskDetail', currentTask.value.detail + ' ' + currentTask.value.requirements.join(';'))
+      formData.append(
+        'taskDetail',
+        currentTask.value.detail + ' ' + currentTask.value.requirements.join(';')
+      )
       const data = await planAPI.verifySubmission(formData)
       result.value = data
     } else {
@@ -176,7 +182,10 @@ const submitEssay = async () => {
       formData.append('file', file)
       formData.append('taskName', currentTask.value.title)
       formData.append('taskType', 'WRITING')
-      formData.append('taskDetail', currentTask.value.detail + ' ' + currentTask.value.requirements.join(';'))
+      formData.append(
+        'taskDetail',
+        currentTask.value.detail + ' ' + currentTask.value.requirements.join(';')
+      )
       const data = await planAPI.verifySubmission(formData)
       result.value = data
     }
@@ -214,50 +223,180 @@ const confirmDone = () => {
   align-items: center;
   justify-content: center;
 }
-.page-wrap { max-width: 1000px; margin: 0 auto; width: 100%; }
-.page-head { margin-bottom: 48px; text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  h1 { font-size: var(--fs-h2); color: var(--text-1); margin-bottom: 12px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-h2); line-height: 1.1; }
-  p { font-size: var(--fs-body); color: var(--text-3); }
+.page-wrap {
+  max-width: 1000px;
+  margin: 0 auto;
+  width: 100%;
 }
-
-.writing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-bottom: 48px; }
-@media (max-width: 768px) { .writing-grid { grid-template-columns: 1fr; gap: 32px; } }
-
-.task-panel, .submit-panel {
-  .meeko-eyebrow { display: block; margin-bottom: 14px; }
-  .section-h2 { font-size: var(--fs-h3); color: var(--text-1); margin: 0 0 16px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-  .panel-h3 { font-size: 18px; color: var(--text-1); margin: 0 0 20px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
-}
-
-.task-detail { font-size: 15px; color: var(--text-2); line-height: 1.8; margin: 0 0 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border-light); }
-.task-req { .meeko-eyebrow { margin-bottom: 12px; }
-  ul { margin: 0; padding-left: 20px;
-    li { font-size: 14px; color: var(--text-3); line-height: 1.9; }
+.page-head {
+  margin-bottom: 48px;
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: var(--fs-h2);
+    color: var(--text-1);
+    margin-bottom: 12px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-h2);
+    line-height: 1.1;
+  }
+  p {
+    font-size: var(--fs-body);
+    color: var(--text-3);
   }
 }
 
-.essay-input { margin-bottom: 24px; }
-.upload-area { margin-bottom: 24px; padding: 20px 0; border-top: 1px solid var(--border-light); border-bottom: 1px solid var(--border-light);
-  .meeko-eyebrow { margin-bottom: 12px; }
+.writing-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 48px;
 }
-.submit-btn { width: 100%; }
-.regen-btn { margin-top: 16px; }
+@media (max-width: 768px) {
+  .writing-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
 
-.result-panel { padding: 40px; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--bg-page); text-align: center;
-  .meeko-eyebrow { display: block; margin-bottom: 14px; }
-  .panel-h3 { font-size: 18px; color: var(--text-1); margin: 0 0 24px; font-weight: var(--fw-heavy); letter-spacing: var(--tracking-tight); }
+.task-panel,
+.submit-panel {
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .section-h2 {
+    font-size: var(--fs-h3);
+    color: var(--text-1);
+    margin: 0 0 16px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+  .panel-h3 {
+    font-size: 18px;
+    color: var(--text-1);
+    margin: 0 0 20px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
 }
-.result-stats { display: flex; justify-content: center; gap: 56px; padding: 24px 0; border-bottom: 1px solid var(--border-light); margin-bottom: 24px; }
-.stat { display: flex; flex-direction: column; gap: 6px; align-items: center;
-  .stat-label { font-size: 11px; letter-spacing: 0.18em; font-weight: var(--fw-heavy); color: var(--text-3); }
-  .stat-value { font-size: 28px; font-weight: var(--fw-heavy); color: var(--text-1); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
-  .stat-pass { color: var(--text-1); }
+
+.task-detail {
+  font-size: 15px;
+  color: var(--text-2);
+  line-height: 1.8;
+  margin: 0 0 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
 }
-.result-feedback { padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid var(--border-light); text-align: left;
-  .meeko-eyebrow { display: block; margin-bottom: 12px; }
-  p { font-size: 15px; color: var(--text-2); line-height: 1.8; margin: 0; }
+.task-req {
+  .meeko-eyebrow {
+    margin-bottom: 12px;
+  }
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    li {
+      font-size: 14px;
+      color: var(--text-3);
+      line-height: 1.9;
+    }
+  }
 }
-.result-actions { display: flex; justify-content: center; gap: 24px; align-items: center; }
-.redo-btn { font-size: var(--fs-link); }
+
+.essay-input {
+  margin-bottom: 24px;
+}
+.upload-area {
+  margin-bottom: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  .meeko-eyebrow {
+    margin-bottom: 12px;
+  }
+}
+.submit-btn {
+  width: 100%;
+}
+.regen-btn {
+  margin-top: 16px;
+}
+
+.result-panel {
+  padding: 40px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  text-align: center;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .panel-h3 {
+    font-size: 18px;
+    color: var(--text-1);
+    margin: 0 0 24px;
+    font-weight: var(--fw-heavy);
+    letter-spacing: var(--tracking-tight);
+  }
+}
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 56px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--border-light);
+  margin-bottom: 24px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  .stat-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    font-weight: var(--fw-heavy);
+    color: var(--text-3);
+  }
+  .stat-value {
+    font-size: 28px;
+    font-weight: var(--fw-heavy);
+    color: var(--text-1);
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-pass {
+    color: var(--text-1);
+  }
+}
+.result-feedback {
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: left;
+  .meeko-eyebrow {
+    display: block;
+    margin-bottom: 12px;
+  }
+  p {
+    font-size: 15px;
+    color: var(--text-2);
+    line-height: 1.8;
+    margin: 0;
+  }
+}
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  align-items: center;
+}
+.redo-btn {
+  font-size: var(--fs-link);
+}
 </style>

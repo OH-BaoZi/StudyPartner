@@ -7,6 +7,7 @@ import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.util.JsonTolerance;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -112,9 +113,10 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
         result.put("questions", questions);
         result.put("instruction", "请引导学生作答，不要直接给出正确答案。");
 
-        // 记忆闭环：登记「题目→知识点」，批改工具按题干匹配后回写掌握度
+        // 记忆闭环：登记「题目→知识点(+难度)」，批改工具按题干匹配后加权回写掌握度
         if (context != null) {
             context.setQuizGenerated(true);
+            Integer difficultyLevel = difficultyLevel(difficulty);
             for (int i = 0; i < questions.size(); i++) {
                 JSONObject q = questions.getJSONObject(i);
                 if (q == null) continue;
@@ -122,16 +124,24 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
                 if (knowledgePoint == null || knowledgePoint.isBlank()) {
                     knowledgePoint = topic;
                 }
-                context.registerQuestionKnowledge(q.getString("stem"), knowledgePoint);
+                context.registerQuestionKnowledge(q.getString("stem"), knowledgePoint, difficultyLevel);
             }
         }
         return result;
     }
 
+    /** easy/medium/hard → 数字难度 2/3/4（SM-2 式加权用），未知按 3 */
+    private Integer difficultyLevel(String difficulty) {
+        return switch (difficulty == null ? "" : difficulty) {
+            case "easy" -> 2;
+            case "hard" -> 4;
+            default -> 3;
+        };
+    }
+
     /** 解析模型返回的题目 JSON；容错处理 markdown 代码块包裹 */
     private JSONArray parseQuestions(String content) {
-        String cleaned = content.replaceAll("(?s)```json\\s*", "")
-                .replaceAll("(?s)```\\s*", "").trim();
+        String cleaned = JsonTolerance.stripFences(content);
         try {
             // 优先尝试整体是数组
             if (cleaned.startsWith("[")) {

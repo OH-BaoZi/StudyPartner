@@ -19,24 +19,42 @@
         </el-form-item>
 
         <el-form-item label="调整原因" required>
-          <el-input v-model="adjustForm.reason" type="textarea" :rows="3" placeholder="请说明调整原因..." />
+          <el-input
+            v-model="adjustForm.reason"
+            type="textarea"
+            :rows="3"
+            placeholder="请说明调整原因..."
+          />
         </el-form-item>
 
         <template v-if="adjustForm.mode === 'AI'">
           <el-form-item label="用户反馈">
-            <el-input v-model="adjustForm.feedback" type="textarea" :rows="3" placeholder="如：上周听力很差、作业太多完成不了..." />
+            <el-input
+              v-model="adjustForm.feedback"
+              type="textarea"
+              :rows="3"
+              placeholder="如：上周听力很差、作业太多完成不了..."
+            />
           </el-form-item>
           <el-form-item label="困难点">
             <el-input v-model="adjustForm.difficulties" placeholder="如：虚拟语气、定语从句..." />
           </el-form-item>
           <el-form-item label="时间调整">
-            <el-input v-model="adjustForm.timeAdjustment" placeholder="如：每天只有15分钟、增加到1小时..." />
+            <el-input
+              v-model="adjustForm.timeAdjustment"
+              placeholder="如：每天只有15分钟、增加到1小时..."
+            />
           </el-form-item>
         </template>
 
         <template v-else>
           <el-form-item label="调整内容">
-            <el-input v-model="adjustForm.adjustments" type="textarea" :rows="5" placeholder="请描述具体的调整内容..." />
+            <el-input
+              v-model="adjustForm.adjustments"
+              type="textarea"
+              :rows="5"
+              placeholder="请描述具体的调整内容..."
+            />
           </el-form-item>
         </template>
 
@@ -87,6 +105,13 @@ const handleAdjust = async () => {
 </script>
 
 <style scoped>
-.header { display: flex; justify-content: space-between; align-items: center; }
-.page-title { font-size: 18px; font-weight: 600; }
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+}
 </style>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.WrongQuestionMapper">
+
+    <select id="selectByStudentAndStem" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question
+        where student_id = #{studentId}
+          and stem = #{stem}
+        order by id desc
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into wrong_question (
+            student_id, source_type, source_question_id, stem, options,
+            user_answer, correct_answer, analysis, knowledge_id, knowledge_name,
+            difficulty, status, wrong_count, last_practiced_at, due_at
+        ) values (
+            #{studentId}, #{sourceType}, #{sourceQuestionId}, #{stem}, #{options},
+            #{userAnswer}, #{correctAnswer}, #{analysis}, #{knowledgeId}, #{knowledgeName},
+            #{difficulty}, #{status}, #{wrongCount}, #{lastPracticedAt}, #{dueAt}
+        )
+    </insert>
+
+    <update id="update">
+        update wrong_question
+        set source_type        = #{sourceType},
+            user_answer        = #{userAnswer},
+            correct_answer     = #{correctAnswer},
+            analysis           = #{analysis},
+            knowledge_id       = #{knowledgeId},
+            knowledge_name     = #{knowledgeName},
+            difficulty         = #{difficulty},
+            status             = #{status},
+            wrong_count        = #{wrongCount},
+            last_practiced_at  = #{lastPracticedAt},
+            due_at             = #{dueAt}
+        where id = #{id}
+    </update>
+
+    <select id="selectByStudent" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question
+        where student_id = #{studentId}
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        <if test="knowledgeId != null and knowledgeId != ''">
+            and knowledge_id = #{knowledgeId}
+        </if>
+        order by created_at desc, id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectUnresolvedByKnowledge" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question
+        where student_id = #{studentId}
+          and knowledge_id = #{knowledgeId}
+          and status = 'UNRESOLVED'
+        order by created_at desc, id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectById" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question where id = #{id}
+    </select>
+
+    <update id="markResolved">
+        update wrong_question
+        set status = 'RESOLVED',
+            last_practiced_at = now()
+        where id = #{id}
+    </update>
+
+    <select id="countUnresolved" resultType="int">
+        select count(*) from wrong_question
+        where student_id = #{studentId} and status = 'UNRESOLVED'
+    </select>
+
+    <select id="countUnresolvedByKnowledge" resultType="int">
+        select count(*) from wrong_question
+        where student_id = #{studentId}
+          and knowledge_id = #{knowledgeId}
+          and status = 'UNRESOLVED'
+    </select>
+
+    <select id="selectDue" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question
+        where student_id = #{studentId}
+          and status = 'UNRESOLVED'
+          and due_at is not null
+          and due_at &lt;= #{before}
+        order by due_at asc
+        limit #{limit}
+    </select>
+
+    <select id="countDue" resultType="int">
+        select count(*) from wrong_question
+        where student_id = #{studentId}
+          and status = 'UNRESOLVED'
+          and due_at is not null
+          and due_at &lt;= #{before}
+    </select>
+</mapper>

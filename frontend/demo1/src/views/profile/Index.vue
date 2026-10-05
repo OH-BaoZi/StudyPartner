@@ -22,9 +22,9 @@
         </el-col>
 
         <el-col :span="16">
-          <div class="form-card animate-fade-up" style="animation-delay: 0.15s;">
+          <div class="form-card animate-fade-up" style="animation-delay: 0.15s">
             <div class="card-head">
-              <span class="meeko-eyebrow" style="margin-bottom: 0;">PERSONAL INFO</span>
+              <span class="meeko-eyebrow" style="margin-bottom: 0">PERSONAL INFO</span>
             </div>
 
             <el-form :model="editForm" label-width="100px">
@@ -51,16 +51,33 @@
 
             <el-form :model="pwdForm" label-width="100px">
               <el-form-item label="当前密码">
-                <el-input v-model="pwdForm.oldPassword" type="password" show-password placeholder="请输入当前密码" />
+                <el-input
+                  v-model="pwdForm.oldPassword"
+                  type="password"
+                  show-password
+                  placeholder="请输入当前密码"
+                />
               </el-form-item>
               <el-form-item label="新密码">
-                <el-input v-model="pwdForm.newPassword" type="password" show-password placeholder="请输入新密码" />
+                <el-input
+                  v-model="pwdForm.newPassword"
+                  type="password"
+                  show-password
+                  placeholder="请输入新密码"
+                />
               </el-form-item>
               <el-form-item label="确认密码">
-                <el-input v-model="pwdForm.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
+                <el-input
+                  v-model="pwdForm.confirmPassword"
+                  type="password"
+                  show-password
+                  placeholder="请再次输入新密码"
+                />
               </el-form-item>
               <el-form-item>
-                <el-button type="warning" plain @click="handleChangePwd" :loading="changingPwd">修改密码</el-button>
+                <el-button type="warning" plain @click="handleChangePwd" :loading="changingPwd"
+                  >修改密码</el-button
+                >
               </el-form-item>
             </el-form>
           </div>

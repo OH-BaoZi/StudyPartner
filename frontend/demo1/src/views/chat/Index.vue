@@ -8,10 +8,10 @@
           <a class="new-session-btn" @click="newSession">+ 新会话</a>
         </div>
         <div class="session-list">
-          <div 
-            v-for="s in sessions" 
-            :key="s.sessionId" 
-            class="session-item" 
+          <div
+            v-for="s in sessions"
+            :key="s.sessionId"
+            class="session-item"
             :class="{ active: s.sessionId === currentSessionId }"
             @click="loadSession(s.sessionId)"
           >
@@ -24,201 +24,204 @@
       <!-- 右侧聊天区域 -->
       <div class="chat-main">
         <div class="chat-card">
-      <!-- 顶部 - 黑色粗体标题 -->
-      <div class="chat-header">
-        <div class="header-left">
-          <span class="meeko-eyebrow">AI CHAT</span>
-          <h2>AI 学伴对话</h2>
-          <p>和 AI 学伴自由对话,问问题、练口语、查知识点</p>
-        </div>
-        <button class="toggle-sidebar" @click="showSidebar = !showSidebar">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M1 3h18v2H1V3zm0 6h18v2H1V9zm0 6h18v2H1v-2z"/>
-          </svg>
-        </button>
-      </div>
+          <!-- 顶部 - 黑色粗体标题 -->
+          <div class="chat-header">
+            <div class="header-left">
+              <span class="meeko-eyebrow">AI CHAT</span>
+              <h2>AI 学伴对话</h2>
+              <p>和 AI 学伴自由对话,问问题、练口语、查知识点</p>
+            </div>
+            <button class="toggle-sidebar" @click="showSidebar = !showSidebar">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M1 3h18v2H1V3zm0 6h18v2H1V9zm0 6h18v2H1v-2z" />
+              </svg>
+            </button>
+          </div>
 
-      <!-- 消息区（支持拖拽上传） -->
-      <div
-        class="chat-messages"
-        ref="messageContainer"
-        @dragover.prevent="onDragOver"
-        @dragleave.prevent="onDragLeave"
-        @drop.prevent="onDrop"
-      >
-        <div v-if="isDragging" class="drag-overlay">
-          <p>松开鼠标即可上传文件</p>
-        </div>
+          <!-- 消息区（支持拖拽上传） -->
+          <div
+            class="chat-messages"
+            ref="messageContainer"
+            @dragover.prevent="onDragOver"
+            @dragleave.prevent="onDragLeave"
+            @drop.prevent="onDrop"
+          >
+            <div v-if="isDragging" class="drag-overlay">
+              <p>松开鼠标即可上传文件</p>
+            </div>
 
-        <div
-          v-for="msg in messages"
-          :key="msg.id"
-          class="message"
-          :class="msg.role"
-        >
-          <div class="msg-role">{{ msg.role === 'user' ? '我' : 'AI' }}</div>
-          <div class="msg-content">
-            <!-- Agent 决策过程：展示 AI 为回答这个问题调用了哪些能力 -->
-            <div v-if="msg.agentTrace && msg.agentTrace.length" class="agent-trace">
-              <div class="agent-trace-title">
-                <span class="agent-dot"></span>
-                AI 的思考步骤
-              </div>
-              <div
-                v-for="(step, si) in msg.agentTrace"
-                :key="si"
-                class="agent-step"
-                :class="{ failed: step.success === false }"
-              >
-                <span class="step-index">{{ si + 1 }}</span>
-                <span class="step-label">{{ step.label || step.tool }}</span>
-                <span class="step-cost">{{ step.costMs }}ms</span>
-                <div v-if="step.detail" class="step-detail">
-                  {{ stepDetailText(step.detail) }}
+            <div v-for="msg in messages" :key="msg.id" class="message" :class="msg.role">
+              <div class="msg-role">{{ msg.role === 'user' ? '我' : 'AI' }}</div>
+              <div class="msg-content">
+                <!-- Agent 决策过程：展示 AI 为回答这个问题调用了哪些能力 -->
+                <div v-if="msg.agentTrace && msg.agentTrace.length" class="agent-trace">
+                  <div class="agent-trace-title">
+                    <span class="agent-dot"></span>
+                    AI 的思考步骤
+                  </div>
+                  <div
+                    v-for="(step, si) in msg.agentTrace"
+                    :key="si"
+                    class="agent-step"
+                    :class="{ failed: step.success === false }"
+                  >
+                    <span class="step-index">{{ si + 1 }}</span>
+                    <span class="step-label">{{ step.label || step.tool }}</span>
+                    <span class="step-cost">{{ step.costMs }}ms</span>
+                    <div v-if="step.detail" class="step-detail">
+                      {{ stepDetailText(step.detail) }}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <!-- 记忆注入提示：展示本次实际结合的学情（与后端注入内容同源） -->
-            <div v-if="msg.memoryInjected" class="memory-hint">
-              {{ msg.contextSummary || '已结合你的学情画像作答' }}
-            </div>
-
-            <div v-if="msg.phase" class="agent-live-hint">
-              <span class="agent-live-dot"></span>
-              <span>{{ msg.phase }}</span>
-            </div>
-            <div v-if="msg.agentUsed && msg.agentTrace && msg.agentTrace.length" class="agent-mini-hint">
-              <span>✦</span>
-              <span>本次回答已调用 {{ msg.agentTrace.length }} 项学习能力</span>
-            </div>
-            <div
-              class="msg-bubble"
-              :class="{ streaming: msg.state === 'streaming' }"
-            >
-              <!-- 用户消息保持纯文本渲染，避免把输入当 HTML 执行 -->
-              <template v-if="msg.role === 'user'">{{ msg.content }}</template>
-              <div v-else class="markdown-body" v-html="renderAssistantContent(msg)"></div>
-            </div>
-
-            <!-- 生成被用户主动停止：保留部分内容 -->
-            <div v-if="msg.state === 'stopped'" class="msg-stopped">
-              已停止生成，可继续提问或重新发送
-            </div>
-
-            <!-- 失败终态：分级错误文案 + 手动重试 -->
-            <div v-if="msg.state === 'error'" class="msg-error">
-              <span class="error-text">{{ msg.errorInfo?.message || '抱歉，我遇到了一些问题，请稍后再试。' }}</span>
-              <a v-if="msg.retryContent" class="retry-btn" @click="retryMessage(msg)">重试</a>
-            </div>
-
-            <!-- 掌握度变化卡片：批改回写的直接证据，"越用越懂你"看得见 -->
-            <div v-if="msg.masteryDelta && msg.masteryDelta.length" class="mastery-delta">
-              <div class="mastery-delta-title">
-                <span>📈</span>
-                <span>掌握度已更新</span>
-              </div>
-              <div v-for="d in msg.masteryDelta" :key="d.knowledgeId" class="mastery-delta-item">
-                <span class="delta-name">{{ d.knowledgeName || d.knowledgeId }}</span>
-                <span class="delta-values">
-                  <template v-if="d.before != null">{{ d.before }}% → {{ d.after }}%</template>
-                  <template v-else>首次记录 {{ d.after }}%</template>
-                </span>
-                <span class="delta-trend" :class="deltaTrend(d)">{{ deltaTrendText(d) }}</span>
-              </div>
-            </div>
-
-            <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
-            <div v-if="msg.citations && msg.citations.length" class="citations">
-              <div class="citations-title">
-                <span>{{ citationsTitle(msg) }}</span>
-                <span class="citations-count">{{ msg.citations.length }}</span>
-              </div>
-              <div
-                v-for="c in msg.citations"
-                :key="(c.id ?? 'x') + '-' + c.index"
-                class="citation-card"
-                :class="{ linked: !!c.sourceUrl }"
-                @click="openCitation(msg, c)"
-              >
-                <div class="citation-head">
-                  <span class="citation-index">[{{ c.index }}]</span>
-                  <span class="citation-title">{{ c.title || '未命名资料' }}</span>
-                  <span v-if="typeLabel(c.materialType)" class="citation-tag">{{ typeLabel(c.materialType) }}</span>
-                  <span v-if="c.difficulty" class="citation-tag">难度{{ c.difficulty }}</span>
-                  <span v-if="c.snippet" class="citation-toggle" @click.stop="toggleCitation(msg.id, c.index)">
-                    {{ expandedCitations[msg.id + ':' + c.index] ? '收起' : '摘录' }}
-                  </span>
+                <!-- 记忆注入提示：展示本次实际结合的学情（与后端注入内容同源） -->
+                <div v-if="msg.memoryInjected" class="memory-hint">
+                  {{ msg.contextSummary || '已结合你的学情画像作答' }}
                 </div>
-                <div v-if="c.source" class="citation-source">来源：{{ c.source }}</div>
-                <div v-if="c.snippet && expandedCitations[msg.id + ':' + c.index]" class="citation-snippet">
-                  {{ c.snippet }}
+
+                <div v-if="msg.phase" class="agent-live-hint">
+                  <span class="agent-live-dot"></span>
+                  <span>{{ msg.phase }}</span>
                 </div>
-              </div>
-            </div>
-            <div v-if="msg.files && msg.files.length" class="msg-files">
-              <div v-for="(file, idx) in msg.files" :key="idx" class="file-chip">
-                <span class="file-name">{{ file.name }}</span>
-                <span class="file-size">{{ formatSize(file.size) }}</span>
+                <div
+                  v-if="msg.agentUsed && msg.agentTrace && msg.agentTrace.length"
+                  class="agent-mini-hint"
+                >
+                  <span>✦</span>
+                  <span>本次回答已调用 {{ msg.agentTrace.length }} 项学习能力</span>
+                </div>
+                <div class="msg-bubble" :class="{ streaming: msg.state === 'streaming' }">
+                  <!-- 用户消息保持纯文本渲染，避免把输入当 HTML 执行 -->
+                  <template v-if="msg.role === 'user'">{{ msg.content }}</template>
+                  <div v-else class="markdown-body" v-html="renderAssistantContent(msg)"></div>
+                </div>
+
+                <!-- 生成被用户主动停止：保留部分内容 -->
+                <div v-if="msg.state === 'stopped'" class="msg-stopped">
+                  已停止生成，可继续提问或重新发送
+                </div>
+
+                <!-- 失败终态：分级错误文案 + 手动重试 -->
+                <div v-if="msg.state === 'error'" class="msg-error">
+                  <span class="error-text">{{
+                    msg.errorInfo?.message || '抱歉，我遇到了一些问题，请稍后再试。'
+                  }}</span>
+                  <a v-if="msg.retryContent" class="retry-btn" @click="retryMessage(msg)">重试</a>
+                </div>
+
+                <!-- 掌握度变化卡片：批改回写的直接证据，"越用越懂你"看得见 -->
+                <div v-if="msg.masteryDelta && msg.masteryDelta.length" class="mastery-delta">
+                  <div class="mastery-delta-title">
+                    <span>📈</span>
+                    <span>掌握度已更新</span>
+                  </div>
+                  <div
+                    v-for="d in msg.masteryDelta"
+                    :key="d.knowledgeId"
+                    class="mastery-delta-item"
+                  >
+                    <span class="delta-name">{{ d.knowledgeName || d.knowledgeId }}</span>
+                    <span class="delta-values">
+                      <template v-if="d.before != null">{{ d.before }}% → {{ d.after }}%</template>
+                      <template v-else>首次记录 {{ d.after }}%</template>
+                    </span>
+                    <span class="delta-trend" :class="deltaTrend(d)">{{ deltaTrendText(d) }}</span>
+                  </div>
+                </div>
+
+                <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
+                <div v-if="msg.citations && msg.citations.length" class="citations">
+                  <div class="citations-title">
+                    <span>{{ citationsTitle(msg) }}</span>
+                    <span class="citations-count">{{ msg.citations.length }}</span>
+                  </div>
+                  <div
+                    v-for="c in msg.citations"
+                    :key="(c.id ?? 'x') + '-' + c.index"
+                    class="citation-card"
+                    :class="{ linked: !!c.sourceUrl }"
+                    @click="openCitation(msg, c)"
+                  >
+                    <div class="citation-head">
+                      <span class="citation-index">[{{ c.index }}]</span>
+                      <span class="citation-title">{{ c.title || '未命名资料' }}</span>
+                      <span v-if="typeLabel(c.materialType)" class="citation-tag">{{
+                        typeLabel(c.materialType)
+                      }}</span>
+                      <span v-if="c.difficulty" class="citation-tag">难度{{ c.difficulty }}</span>
+                      <span
+                        v-if="c.snippet"
+                        class="citation-toggle"
+                        @click.stop="toggleCitation(msg.id, c.index)"
+                      >
+                        {{ expandedCitations[msg.id + ':' + c.index] ? '收起' : '摘录' }}
+                      </span>
+                    </div>
+                    <div v-if="c.source" class="citation-source">来源：{{ c.source }}</div>
+                    <div
+                      v-if="c.snippet && expandedCitations[msg.id + ':' + c.index]"
+                      class="citation-snippet"
+                    >
+                      {{ c.snippet }}
+                    </div>
+                  </div>
+                </div>
+                <div v-if="msg.files && msg.files.length" class="msg-files">
+                  <div v-for="(file, idx) in msg.files" :key="idx" class="file-chip">
+                    <span class="file-name">{{ file.name }}</span>
+                    <span class="file-size">{{ formatSize(file.size) }}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-      </div>
+          <!-- 已选文件预览 -->
+          <div v-if="selectedFiles.length" class="selected-files">
+            <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-chip removable">
+              <span class="file-name">{{ file.name }}</span>
+              <span class="file-size">{{ formatSize(file.size) }}</span>
+              <span class="remove-btn" @click="removeFile(idx)">×</span>
+            </div>
+          </div>
 
-      <!-- 已选文件预览 -->
-      <div v-if="selectedFiles.length" class="selected-files">
-        <div v-for="(file, idx) in selectedFiles" :key="idx" class="file-chip removable">
-          <span class="file-name">{{ file.name }}</span>
-          <span class="file-size">{{ formatSize(file.size) }}</span>
-          <span class="remove-btn" @click="removeFile(idx)">×</span>
-        </div>
-      </div>
+          <!-- 输入区 - 去圆角 -->
+          <div class="chat-input">
+            <input
+              ref="fileInputRef"
+              type="file"
+              multiple
+              accept=".pdf,.doc,.docx,.txt,.jpg,.png,.xlsx,.xls"
+              style="display: none"
+              @change="onFileSelected"
+            />
+            <a class="upload-btn" @click="fileInputRef?.click()" title="上传文件">+ 文件</a>
+            <input
+              class="text-input"
+              v-model="userInput"
+              placeholder="输入消息,或拖拽文件到聊天区上传..."
+              :disabled="loading || isStreaming"
+              @keyup.enter="handleSend"
+            />
+            <!-- 流式进行中：发送按钮切换为停止按钮，中断生成 -->
+            <a v-if="isStreaming" class="send-btn stop-btn" @click="stopGeneration"> ■ 停止 </a>
+            <a
+              v-else
+              class="send-btn"
+              @click="handleSend"
+              :class="{ disabled: loading || (!userInput.trim() && !selectedFiles.length) }"
+            >
+              {{ loading ? '发送中...' : '发送 →' }}
+            </a>
+          </div>
 
-      <!-- 输入区 - 去圆角 -->
-      <div class="chat-input">
-        <input
-          ref="fileInputRef"
-          type="file"
-          multiple
-          accept=".pdf,.doc,.docx,.txt,.jpg,.png,.xlsx,.xls"
-          style="display: none"
-          @change="onFileSelected"
-        />
-        <a class="upload-btn" @click="fileInputRef?.click()" title="上传文件">+ 文件</a>
-        <input
-          class="text-input"
-          v-model="userInput"
-          placeholder="输入消息,或拖拽文件到聊天区上传..."
-          :disabled="loading || isStreaming"
-          @keyup.enter="handleSend"
-        />
-        <!-- 流式进行中：发送按钮切换为停止按钮，中断生成 -->
-        <a
-          v-if="isStreaming"
-          class="send-btn stop-btn"
-          @click="stopGeneration"
-        >
-          ■ 停止
-        </a>
-        <a
-          v-else
-          class="send-btn"
-          @click="handleSend"
-          :class="{ disabled: loading || (!userInput.trim() && !selectedFiles.length) }"
-        >
-          {{ loading ? '发送中...' : '发送 →' }}
-        </a>
-      </div>
-
-      <!-- 未登录提示 -->
-      <div v-if="!userStore.isLoggedIn" class="login-mask">
-        <div class="login-mask-content">
-          <p>登录后即可开始对话</p>
-          <a class="meeko-btn" @click="openLogin">登录 / 注册 →</a>
-        </div>
-      </div>
+          <!-- 未登录提示 -->
+          <div v-if="!userStore.isLoggedIn" class="login-mask">
+            <div class="login-mask-content">
+              <p>登录后即可开始对话</p>
+              <a class="meeko-btn" @click="openLogin">登录 / 注册 →</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -283,9 +286,13 @@ onBeforeUnmount(() => {
 })
 
 // 监听 sessions 变化，触发侧边栏更新
-watch(sessions, () => {
-  nextTick(() => {})
-}, { deep: true })
+watch(
+  sessions,
+  () => {
+    nextTick(() => {})
+  },
+  { deep: true }
+)
 
 // 监听当前会话ID变化，确保active状态正确
 watch(currentSessionId, () => {
@@ -325,7 +332,7 @@ const renderAssistantContent = (msg) => {
 // ===== 掌握度变化卡片 =====
 const deltaTrend = (d) => {
   if (d.before == null) return 'new'
-  return d.after > d.before ? 'up' : (d.after < d.before ? 'down' : 'flat')
+  return d.after > d.before ? 'up' : d.after < d.before ? 'down' : 'flat'
 }
 const deltaTrendText = (d) => {
   const trend = deltaTrend(d)
@@ -339,7 +346,7 @@ const deltaTrendText = (d) => {
 // 没有时把面板标题改为"本次检索过的资料"，避免"展示了引用却无标记"的观感矛盾
 const citesInBody = (msg) => {
   if (!msg?.citations || !msg.citations.length) return false
-  const known = new Set(msg.citations.map(c => c.index))
+  const known = new Set(msg.citations.map((c) => c.index))
   const regex = /\[(\d{1,3})\]/g
   let m
   while ((m = regex.exec(msg.content || '')) !== null) {
@@ -401,7 +408,7 @@ const onFileSelected = (e) => {
 
 const addFiles = (files) => {
   const validTypes = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.png', '.xlsx', '.xls']
-  files.forEach(file => {
+  files.forEach((file) => {
     const ext = '.' + file.name.split('.').pop().toLowerCase()
     if (validTypes.includes(ext)) {
       selectedFiles.value.push(file)
@@ -448,7 +455,7 @@ const handleSend = async () => {
   const userMsg = {
     role: 'user',
     content: content || '(上传了文件)',
-    files: files.length ? files.map(f => ({ name: f.name, size: f.size })) : undefined
+    files: files.length ? files.map((f) => ({ name: f.name, size: f.size })) : undefined
   }
   chatStore.addMessage(userMsg)
   userInput.value = ''
@@ -803,7 +810,7 @@ const stopGeneration = () => {
 
   &.user {
     flex-direction: row-reverse;
-    
+
     .msg-role {
       background: var(--text-1);
       color: #fff;
@@ -814,7 +821,7 @@ const stopGeneration = () => {
       display: flex;
       flex-direction: column;
     }
-  .msg-bubble {
+    .msg-bubble {
       background: var(--text-1);
       color: #fff;
     }
@@ -850,7 +857,10 @@ const stopGeneration = () => {
   }
 
   @keyframes agent-pulse {
-    50% { opacity: 0.35; transform: scale(0.75); }
+    50% {
+      opacity: 0.35;
+      transform: scale(0.75);
+    }
   }
 
   &.assistant {
@@ -897,8 +907,15 @@ const stopGeneration = () => {
 }
 
 @keyframes agentPulse {
-  0%, 100% { opacity: 0.35; transform: scale(0.85); }
-  50%      { opacity: 1;    transform: scale(1); }
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .agent-step {
@@ -1081,21 +1098,49 @@ const stopGeneration = () => {
 .markdown-body {
   white-space: normal; /* 覆盖 msg-bubble 的 pre-wrap，避免 HTML 源码换行产生多余空行 */
 
-  p { margin: 0 0 8px; &:last-child { margin-bottom: 0; } }
-  h1, h2, h3, h4 {
+  p {
+    margin: 0 0 8px;
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
     margin: 10px 0 6px;
     font-weight: var(--fw-bold);
     line-height: 1.4;
-    &:first-child { margin-top: 0; }
+    &:first-child {
+      margin-top: 0;
+    }
   }
-  h1 { font-size: 16px; }
-  h2 { font-size: 15px; }
-  h3, h4 { font-size: 14px; }
-  ul, ol { margin: 4px 0 8px; padding-left: 20px;
-    li { margin: 2px 0; }
+  h1 {
+    font-size: 16px;
   }
-  a { color: #2b6de5; text-decoration: underline; text-underline-offset: 2px; }
-  strong { font-weight: var(--fw-bold); }
+  h2 {
+    font-size: 15px;
+  }
+  h3,
+  h4 {
+    font-size: 14px;
+  }
+  ul,
+  ol {
+    margin: 4px 0 8px;
+    padding-left: 20px;
+    li {
+      margin: 2px 0;
+    }
+  }
+  a {
+    color: #2b6de5;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  strong {
+    font-weight: var(--fw-bold);
+  }
   code {
     padding: 1px 5px;
     border-radius: 4px;
@@ -1110,7 +1155,12 @@ const stopGeneration = () => {
     border-radius: 6px;
     background: #1f2430;
     overflow-x: auto;
-    code { background: transparent; color: #e6e9f0; padding: 0; font-size: 12px; }
+    code {
+      background: transparent;
+      color: #e6e9f0;
+      padding: 0;
+      font-size: 12px;
+    }
   }
   blockquote {
     margin: 6px 0;
@@ -1123,10 +1173,22 @@ const stopGeneration = () => {
     border-collapse: collapse;
     margin: 6px 0 8px;
     font-size: 12px;
-    th, td { border: 1px solid var(--border-light); padding: 4px 8px; text-align: left; }
-    th { background: var(--bg-soft); font-weight: var(--fw-bold); }
+    th,
+    td {
+      border: 1px solid var(--border-light);
+      padding: 4px 8px;
+      text-align: left;
+    }
+    th {
+      background: var(--bg-soft);
+      font-weight: var(--fw-bold);
+    }
   }
-  hr { border: none; border-top: 1px solid var(--border-light); margin: 8px 0; }
+  hr {
+    border: none;
+    border-top: 1px solid var(--border-light);
+    margin: 8px 0;
+  }
 }
 
 /* 流式进行中：末尾打字光标 */
@@ -1140,7 +1202,9 @@ const stopGeneration = () => {
 }
 
 @keyframes cursor-blink {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
 }
 
 /* ===== 终态：错误（可重试）与已停止 ===== */
@@ -1155,7 +1219,9 @@ const stopGeneration = () => {
   font-size: 12px;
   color: #c53537;
 
-  .error-text { flex: 1; }
+  .error-text {
+    flex: 1;
+  }
   .retry-btn {
     flex-shrink: 0;
     font-weight: var(--fw-bold);
@@ -1215,10 +1281,18 @@ const stopGeneration = () => {
   .delta-trend {
     font-weight: var(--fw-bold);
     font-variant-numeric: tabular-nums;
-    &.up { color: #22a06b; }
-    &.down { color: #e5484d; }
-    &.flat { color: var(--text-3); }
-    &.new { color: #2b6de5; }
+    &.up {
+      color: #22a06b;
+    }
+    &.down {
+      color: #e5484d;
+    }
+    &.flat {
+      color: var(--text-3);
+    }
+    &.new {
+      color: #2b6de5;
+    }
   }
 }
 
@@ -1251,8 +1325,12 @@ const stopGeneration = () => {
     border-radius: 50%;
     animation: blink 1.4s ease-in-out infinite;
 
-    &:nth-child(2) { animation-delay: 0.2s; }
-    &:nth-child(3) { animation-delay: 0.4s; }
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+    }
   }
 }
 
@@ -1292,7 +1370,9 @@ const stopGeneration = () => {
       transition: var(--transition-fast);
       font-size: 14px;
       line-height: 1;
-      &:hover { color: var(--danger); }
+      &:hover {
+        color: var(--danger);
+      }
     }
   }
 }
@@ -1380,7 +1460,9 @@ const stopGeneration = () => {
       color: #c53537;
       text-decoration: none;
 
-      &:hover { color: #e5484d; }
+      &:hover {
+        color: #e5484d;
+      }
     }
   }
 }

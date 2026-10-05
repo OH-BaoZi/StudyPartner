@@ -18,7 +18,9 @@
         </div>
 
         <div v-if="!history.length" class="growth-empty">
-          还没有学情诊断记录。完成一次<a class="growth-link" @click="$router.push('/diagnosis')">学情诊断</a>后，这里会画出你的成长曲线。
+          还没有学情诊断记录。完成一次<a class="growth-link" @click="$router.push('/diagnosis')"
+            >学情诊断</a
+          >后，这里会画出你的成长曲线。
         </div>
 
         <template v-else>
@@ -41,28 +43,42 @@
 
           <!-- SVG 六维折线：快照≥2 才有曲线 -->
           <div v-if="history.length > 1" class="growth-chart">
-            <svg :viewBox="'0 0 ' + chartW + ' ' + chartH" preserveAspectRatio="xMidYMid meet" role="img">
+            <svg
+              :viewBox="'0 0 ' + chartW + ' ' + chartH"
+              preserveAspectRatio="xMidYMid meet"
+              role="img"
+            >
               <!-- 横向网格线 -->
               <line
                 v-for="g in gridScores"
                 :key="'g' + g"
-                :x1="pad.l" :x2="chartW - pad.r"
-                :y1="yAt(g)" :y2="yAt(g)"
-                stroke="#eceef2" stroke-width="1"
+                :x1="pad.l"
+                :x2="chartW - pad.r"
+                :y1="yAt(g)"
+                :y2="yAt(g)"
+                stroke="#eceef2"
+                stroke-width="1"
               />
               <text
                 v-for="g in gridScores"
                 :key="'gt' + g"
-                :x="pad.l - 6" :y="yAt(g) + 3"
-                text-anchor="end" font-size="9" fill="#9aa1ac"
-              >{{ g }}</text>
+                :x="pad.l - 6"
+                :y="yAt(g) + 3"
+                text-anchor="end"
+                font-size="9"
+                fill="#9aa1ac"
+              >
+                {{ g }}
+              </text>
 
               <!-- AI 反思重估时点：橙色竖带 -->
               <rect
                 v-for="(b, bi) in reflectionBands"
                 :key="'b' + bi"
-                :x="b.x - b.w / 2" :y="pad.t"
-                :width="b.w" :height="chartH - pad.t - pad.b"
+                :x="b.x - b.w / 2"
+                :y="pad.t"
+                :width="b.w"
+                :height="chartH - pad.t - pad.b"
                 fill="rgba(240, 122, 0, 0.07)"
               />
 
@@ -71,16 +87,26 @@
                 <polyline
                   v-if="s.points.length > 1"
                   :points="s.polyline"
-                  fill="none" :stroke="s.color" stroke-width="2"
-                  stroke-linejoin="round" stroke-linecap="round"
+                  fill="none"
+                  :stroke="s.color"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
                 />
                 <circle
                   v-for="(p, pi) in s.points"
                   :key="s.key + '-' + pi"
-                  :cx="p.x" :cy="p.y" r="3"
-                  :fill="s.color" stroke="#fff" stroke-width="1"
+                  :cx="p.x"
+                  :cy="p.y"
+                  r="3"
+                  :fill="s.color"
+                  stroke="#fff"
+                  stroke-width="1"
                 >
-                  <title>{{ s.label }} {{ p.score }} 分 · {{ fmtDate(p.snap.diagnosedAt) }} · {{ sourceLabel(p.snap.source) }}</title>
+                  <title>
+                    {{ s.label }} {{ p.score }} 分 · {{ fmtDate(p.snap.diagnosedAt) }} ·
+                    {{ sourceLabel(p.snap.source) }}
+                  </title>
                 </circle>
               </g>
 
@@ -88,10 +114,14 @@
               <text
                 v-for="t in xLabels"
                 :key="'x' + t.i"
-                :x="t.x" :y="chartH - 8"
-                text-anchor="middle" font-size="9"
+                :x="t.x"
+                :y="chartH - 8"
+                text-anchor="middle"
+                font-size="9"
                 :fill="t.source === 'REFLECTION' ? '#f07a00' : '#9aa1ac'"
-              >{{ t.date }}</text>
+              >
+                {{ t.date }}
+              </text>
             </svg>
             <div class="growth-legend">
               <span v-for="d in dimensions" :key="d.key" class="legend-item">
@@ -103,7 +133,9 @@
             </p>
           </div>
           <div v-else class="growth-empty">
-            已有 1 次学情记录（{{ sourceLabel(history[0].source) }}）。继续学习后，这里将展示学习前后的对比曲线。
+            已有 1 次学情记录（{{
+              sourceLabel(history[0].source)
+            }}）。继续学习后，这里将展示学习前后的对比曲线。
           </div>
         </template>
       </section>
@@ -147,7 +179,10 @@
         </section>
 
         <!-- 按类型统计 -->
-        <section class="type-section animate-fade-up" v-if="stats.typeBreakdown && stats.typeBreakdown.length">
+        <section
+          class="type-section animate-fade-up"
+          v-if="stats.typeBreakdown && stats.typeBreakdown.length"
+        >
           <span class="meeko-eyebrow">BY TYPE</span>
           <div class="type-grid">
             <div
@@ -175,7 +210,10 @@
         </section>
 
         <!-- 最近7天热力图 -->
-        <section class="daily-section animate-fade-up" v-if="stats.last7Days && stats.last7Days.length">
+        <section
+          class="daily-section animate-fade-up"
+          v-if="stats.last7Days && stats.last7Days.length"
+        >
           <span class="meeko-eyebrow">LAST 7 DAYS</span>
           <div class="daily-grid">
             <div
@@ -195,19 +233,15 @@
         </section>
 
         <!-- 周趋势 -->
-        <section class="weekly-section animate-fade-up" v-if="stats.weeklyTrend && stats.weeklyTrend.length">
+        <section
+          class="weekly-section animate-fade-up"
+          v-if="stats.weeklyTrend && stats.weeklyTrend.length"
+        >
           <span class="meeko-eyebrow">WEEKLY TREND</span>
           <div class="weekly-chart">
-            <div
-              v-for="w in stats.weeklyTrend"
-              :key="w.week"
-              class="weekly-bar-group"
-            >
+            <div v-for="w in stats.weeklyTrend" :key="w.week" class="weekly-bar-group">
               <div class="bar-stack">
-                <div
-                  class="bar-fill"
-                  :style="{ height: Math.max(4, w.avgScore) + '%' }"
-                ></div>
+                <div class="bar-fill" :style="{ height: Math.max(4, w.avgScore) + '%' }"></div>
               </div>
               <span class="bar-label">{{ w.week }}</span>
               <span class="bar-sub">{{ w.taskCount }}项</span>
@@ -233,25 +267,31 @@ import { ref, computed, onMounted } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { learningAPI } from '@/api/modules/learning'
 import { diagnosisAPI } from '@/api/modules/diagnosis'
+import { lineX, scaleY, pickLabelIndexes } from '@/utils/chartGeometry'
 
 const studentStore = useStudentStore()
 const stats = ref(null)
 const loading = ref(true)
 
 // ===== 能力成长对比（诊断快照） =====
-const history = ref([])          // 诊断快照列表（后端按时间倒序，使用时翻转为升序）
+const history = ref([]) // 诊断快照列表（后端按时间倒序，使用时翻转为升序）
 const historyLoading = ref(true)
 
 const dimensions = [
   { key: 'vocabularyScore', label: '词汇', color: '#0e9384' },
-  { key: 'grammarScore',    label: '语法', color: '#d90429' },
-  { key: 'readingScore',    label: '阅读', color: '#2557e0' },
-  { key: 'listeningScore',  label: '听力', color: '#f07a00' },
-  { key: 'writingScore',    label: '写作', color: '#8338ec' },
-  { key: 'speakingScore',   label: '口语', color: '#db2777' }
+  { key: 'grammarScore', label: '语法', color: '#d90429' },
+  { key: 'readingScore', label: '阅读', color: '#2557e0' },
+  { key: 'listeningScore', label: '听力', color: '#f07a00' },
+  { key: 'writingScore', label: '写作', color: '#8338ec' },
+  { key: 'speakingScore', label: '口语', color: '#db2777' }
 ]
 
-const SOURCE_LABELS = { EXAM: '试卷诊断', CHAT: '对话诊断', FILE: '资料诊断', REFLECTION: 'AI 反思重估' }
+const SOURCE_LABELS = {
+  EXAM: '试卷诊断',
+  CHAT: '对话诊断',
+  FILE: '资料诊断',
+  REFLECTION: 'AI 反思重估'
+}
 const sourceLabel = (s) => SOURCE_LABELS[s] || '学情诊断'
 
 const chartW = 640
@@ -263,11 +303,10 @@ const num = (v) => {
   const n = Number(v)
   return Number.isFinite(n) ? Math.round(n) : 0
 }
-const clamp = (v) => Math.max(0, Math.min(100, v))
 
 // 后端按 diagnosed_at desc 返回，图表 x 轴需要时间升序
 const sortedHistory = computed(() => [...history.value].slice().reverse())
-const hasReflection = computed(() => sortedHistory.value.some(h => h.source === 'REFLECTION'))
+const hasReflection = computed(() => sortedHistory.value.some((h) => h.source === 'REFLECTION'))
 
 // 首次诊断 vs 最新：六维差值
 const deltaList = computed(() => {
@@ -275,25 +314,28 @@ const deltaList = computed(() => {
   if (!snaps.length) return []
   const first = snaps[0]
   const latest = snaps[snaps.length - 1]
-  return dimensions.map(d => {
+  return dimensions.map((d) => {
     const a = num(first[d.key])
     const b = num(latest[d.key])
     const diff = b - a
     return {
-      key: d.key, label: d.label, color: d.color,
-      first: a, latest: b, diff,
+      key: d.key,
+      label: d.label,
+      color: d.color,
+      first: a,
+      latest: b,
+      diff,
       trend: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat'
     }
   })
 })
 
-// ===== SVG 几何计算 =====
-const xAt = (i, n) => n <= 1
-  ? pad.l + (chartW - pad.l - pad.r) / 2
-  : pad.l + i * (chartW - pad.l - pad.r) / (n - 1)
-const yAt = (score) => pad.t + (100 - clamp(num(score))) / 100 * (chartH - pad.t - pad.b)
+// ===== SVG 几何计算（纯函数已抽到 utils/chartGeometry.js，便于单测） =====
+const xAt = (i, n) => lineX(i, n, chartW, pad)
+const yAt = (score) => scaleY(score, chartH, pad)
 
-const shortDate = (iso) => (iso == null || iso === '' ? '' : String(iso).slice(5, 10).replace('-', '/'))
+const shortDate = (iso) =>
+  iso == null || iso === '' ? '' : String(iso).slice(5, 10).replace('-', '/')
 const fmtDate = (iso) => (iso == null || iso === '' ? '' : String(iso).slice(0, 10))
 
 // X 轴标签：点多时隔抽稀，末点必显示
@@ -301,31 +343,33 @@ const xLabels = computed(() => {
   const snaps = sortedHistory.value
   const n = snaps.length
   if (!n) return []
-  const step = Math.max(1, Math.ceil(n / 6))
-  return snaps.map((h, i) => ({
-    i,
-    x: xAt(i, n),
-    date: shortDate(h.diagnosedAt),
-    source: h.source,
-    show: n <= 6 || i % step === 0 || i === n - 1
-  })).filter(t => t.show)
+  const shown = new Set(pickLabelIndexes(n, 6))
+  return snaps
+    .map((h, i) => ({
+      i,
+      x: xAt(i, n),
+      date: shortDate(h.diagnosedAt),
+      source: h.source,
+      show: shown.has(i)
+    }))
+    .filter((t) => t.show)
 })
 
 const reflectionBands = computed(() => {
   const snaps = sortedHistory.value
   const n = snaps.length
-  const w = n > 1 ? Math.max(3, (chartW - pad.l - pad.r) / (n - 1) * 0.5) : 8
+  const w = n > 1 ? Math.max(3, ((chartW - pad.l - pad.r) / (n - 1)) * 0.5) : 8
   return snaps
     .map((h, i) => ({ x: xAt(i, n), source: h.source }))
-    .filter(p => p.source === 'REFLECTION')
-    .map(p => ({ x: p.x, w }))
+    .filter((p) => p.source === 'REFLECTION')
+    .map((p) => ({ x: p.x, w }))
 })
 
 // 每个维度的折线点集
 const series = computed(() => {
   const snaps = sortedHistory.value
   const n = snaps.length
-  return dimensions.map(d => {
+  return dimensions.map((d) => {
     const points = snaps.map((h, i) => ({
       x: xAt(i, n),
       y: yAt(h[d.key]),
@@ -335,15 +379,20 @@ const series = computed(() => {
     return {
       ...d,
       points,
-      polyline: points.map(p => p.x + ',' + p.y).join(' ')
+      polyline: points.map((p) => p.x + ',' + p.y).join(' ')
     }
   })
 })
 
-
 const todayStr = computed(() => {
   const d = new Date()
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  return (
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0')
+  )
 })
 
 const paddedLast7Days = computed(() => {
@@ -351,12 +400,19 @@ const paddedLast7Days = computed(() => {
   const result = []
   const map = {}
   if (stats.value.last7Days) {
-    stats.value.last7Days.forEach(d => { map[d.date] = d })
+    stats.value.last7Days.forEach((d) => {
+      map[d.date] = d
+    })
   }
   for (let i = 6; i >= 0; i--) {
     const d = new Date()
     d.setDate(d.getDate() - i)
-    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+    const key =
+      d.getFullYear() +
+      '-' +
+      String(d.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(d.getDate()).padStart(2, '0')
     result.push(map[key] || { date: key, taskCount: 0, totalDuration: 0 })
   }
   return result
@@ -398,18 +454,28 @@ onMounted(async () => {
     return
   }
   // 学情统计与诊断快照并行加载；快照失败不阻塞报告主体
-  learningAPI.getStats(studentId)
-    .then(res => { stats.value = res })
-    .catch(e => console.error('获取学习统计失败:', e))
-    .finally(() => { loading.value = false })
+  learningAPI
+    .getStats(studentId)
+    .then((res) => {
+      stats.value = res
+    })
+    .catch((e) => console.error('获取学习统计失败:', e))
+    .finally(() => {
+      loading.value = false
+    })
   // 拉满 50 份：保证"首次诊断 vs 最新"差值是真实首末对比（折线 x 轴标签会自动抽稀）
-  diagnosisAPI.getHistory(studentId, 50)
-    .then(res => { history.value = res || [] })
-    .catch(e => {
+  diagnosisAPI
+    .getHistory(studentId, 50)
+    .then((res) => {
+      history.value = res || []
+    })
+    .catch((e) => {
       console.error('获取诊断历史失败:', e)
       history.value = []
     })
-    .finally(() => { historyLoading.value = false })
+    .finally(() => {
+      historyLoading.value = false
+    })
 })
 </script>
 
@@ -505,9 +571,18 @@ onMounted(async () => {
     padding: 1px 7px;
     border-radius: 10px;
 
-    &.up { color: #177a4c; background: rgba(34, 160, 107, 0.12); }
-    &.down { color: #c53537; background: rgba(229, 72, 77, 0.1); }
-    &.flat { color: var(--text-3); background: var(--bg-page); }
+    &.up {
+      color: #177a4c;
+      background: rgba(34, 160, 107, 0.12);
+    }
+    &.down {
+      color: #c53537;
+      background: rgba(229, 72, 77, 0.1);
+    }
+    &.flat {
+      color: var(--text-3);
+      background: var(--bg-page);
+    }
   }
 }
 
@@ -549,7 +624,6 @@ onMounted(async () => {
   color: var(--text-3);
 }
 
-
 /* 概览卡片 */
 .overview-cards {
   display: grid;
@@ -574,7 +648,11 @@ onMounted(async () => {
   font-weight: 700;
   color: var(--text-1);
   letter-spacing: -0.5px;
-  .unit { font-size: 16px; font-weight: 400; margin-left: 2px; }
+  .unit {
+    font-size: 16px;
+    font-weight: 400;
+    margin-left: 2px;
+  }
 }
 
 .card-label {
@@ -699,7 +777,10 @@ onMounted(async () => {
   }
 
   &.is-today {
-    .daily-date { font-weight: 700; color: var(--text-1); }
+    .daily-date {
+      font-weight: 700;
+      color: var(--text-1);
+    }
   }
 
   .daily-date {
@@ -774,7 +855,10 @@ onMounted(async () => {
 .empty-state {
   text-align: center;
   padding: 60px 0;
-  p { color: var(--text-3); margin-bottom: 20px; }
+  p {
+    color: var(--text-3);
+    margin-bottom: 20px;
+  }
 }
 
 .loading-state {

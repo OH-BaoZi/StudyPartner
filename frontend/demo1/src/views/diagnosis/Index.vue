@@ -31,15 +31,26 @@
 
         <!-- 测试阶段指示器（仅 exam 模式 Step 2 时显示） -->
         <div v-if="currentStep === 2 && mode === 'exam'" class="phase-indicator">
-          <span class="phase-item" :class="{ active: testPhase === 'written', done: testPhase !== 'written' }">
+          <span
+            class="phase-item"
+            :class="{ active: testPhase === 'written', done: testPhase !== 'written' }"
+          >
             笔试
           </span>
           <span v-if="includeListening" class="phase-arrow">→</span>
-          <span v-if="includeListening" class="phase-item" :class="{ active: testPhase === 'listening', done: testPhase === 'speaking' }">
+          <span
+            v-if="includeListening"
+            class="phase-item"
+            :class="{ active: testPhase === 'listening', done: testPhase === 'speaking' }"
+          >
             听力
           </span>
           <span v-if="includeSpeaking" class="phase-arrow">→</span>
-          <span v-if="includeSpeaking" class="phase-item" :class="{ active: testPhase === 'speaking', done: false }">
+          <span
+            v-if="includeSpeaking"
+            class="phase-item"
+            :class="{ active: testPhase === 'speaking', done: false }"
+          >
             口语
           </span>
         </div>
@@ -69,7 +80,10 @@
         </div>
 
         <!-- Step 2A: 上传资料 -->
-        <div v-else-if="currentStep === 1 && mode === 'upload'" class="step-content animate-fade-up">
+        <div
+          v-else-if="currentStep === 1 && mode === 'upload'"
+          class="step-content animate-fade-up"
+        >
           <div class="form-card">
             <h3>上传学习资料</h3>
             <p class="form-desc">支持图片(JPG/PNG)、文档(PDF/Word/TXT)、Excel 等格式</p>
@@ -195,11 +209,7 @@
 
             <div class="form-actions">
               <a class="meeko-link" @click="currentStep = 0">← 返回</a>
-              <a
-                class="meeko-btn"
-                :class="{ disabled: !examForm.examType }"
-                @click="startExam"
-              >
+              <a class="meeko-btn" :class="{ disabled: !examForm.examType }" @click="startExam">
                 {{ submitting ? '生成题目中...' : '开始测试 →' }}
               </a>
             </div>
@@ -219,12 +229,7 @@
             </div>
 
             <div class="chat-messages" ref="chatMessageRef">
-              <div
-                v-for="(m, idx) in chatMessages"
-                :key="idx"
-                class="chat-msg"
-                :class="m.role"
-              >
+              <div v-for="(m, idx) in chatMessages" :key="idx" class="chat-msg" :class="m.role">
                 <div class="chat-bubble">{{ m.content }}</div>
               </div>
               <div v-if="chatLoading" class="chat-msg assistant">
@@ -245,7 +250,8 @@
                 class="meeko-btn"
                 :class="{ disabled: !chatInput.trim() || chatLoading }"
                 @click="sendChatAnswer"
-              >发送 →</a>
+                >发送 →</a
+              >
             </div>
 
             <div v-if="chatCompleted" class="form-actions chat-actions">
@@ -257,7 +263,6 @@
 
         <!-- Step 3A: 答题中 -->
         <div v-else-if="currentStep === 2 && mode === 'exam'" class="step-content animate-fade-up">
-
           <!-- ===== 笔试阶段 ===== -->
           <div v-if="testPhase === 'written'" class="exam-card">
             <div class="exam-head">
@@ -271,7 +276,10 @@
                   <span class="q-no">{{ String(idx + 1).padStart(2, '0') }}</span>
                   <span>{{ q.stem }}</span>
                 </div>
-                <div class="question-options" v-if="q.questionType !== 'FILL' && q.options && q.options.length">
+                <div
+                  class="question-options"
+                  v-if="q.questionType !== 'FILL' && q.options && q.options.length"
+                >
                   <label
                     v-for="(opt, oi) in q.options"
                     :key="oi"
@@ -306,7 +314,13 @@
                 :class="{ disabled: answeredCount < questions.length }"
                 @click="goToNextPhase"
               >
-                {{ includeListening ? '下一部分: 听力测试 →' : includeSpeaking ? '下一部分: 口语测试 →' : '提交测试 →' }}
+                {{
+                  includeListening
+                    ? '下一部分: 听力测试 →'
+                    : includeSpeaking
+                      ? '下一部分: 口语测试 →'
+                      : '提交测试 →'
+                }}
               </a>
             </div>
           </div>
@@ -315,7 +329,9 @@
           <div v-else-if="testPhase === 'listening'" class="exam-card">
             <div class="exam-head">
               <h3>听力测试</h3>
-              <span class="exam-progress">{{ listeningAnsweredCount }} / {{ listeningData?.questions?.length || 0 }}</span>
+              <span class="exam-progress"
+                >{{ listeningAnsweredCount }} / {{ listeningData?.questions?.length || 0 }}</span
+              >
             </div>
 
             <div v-if="listeningData" class="listening-section">
@@ -338,7 +354,11 @@
               </div>
 
               <div class="question-list">
-                <div v-for="(q, idx) in (listeningData.questions || [])" :key="q.questionId" class="question-item">
+                <div
+                  v-for="(q, idx) in listeningData.questions || []"
+                  :key="q.questionId"
+                  class="question-item"
+                >
                   <div class="question-stem">
                     <span class="q-no">{{ String(idx + 1).padStart(2, '0') }}</span>
                     <span>{{ q.stem }}</span>
@@ -348,7 +368,9 @@
                       v-for="(opt, oi) in q.options"
                       :key="oi"
                       class="option-item"
-                      :class="{ selected: listeningAnswers[q.questionId] === String.fromCharCode(65 + oi) }"
+                      :class="{
+                        selected: listeningAnswers[q.questionId] === String.fromCharCode(65 + oi)
+                      }"
                     >
                       <input
                         type="radio"
@@ -368,7 +390,9 @@
               <a class="meeko-link" @click="testPhase = 'written'">← 返回笔试</a>
               <a
                 class="meeko-btn"
-                :class="{ disabled: listeningAnsweredCount < (listeningData?.questions?.length || 0) }"
+                :class="{
+                  disabled: listeningAnsweredCount < (listeningData?.questions?.length || 0)
+                }"
                 @click="goToNextPhase"
               >
                 {{ includeSpeaking ? '下一部分: 口语测试 →' : '提交测试 →' }}
@@ -380,13 +404,19 @@
           <div v-else-if="testPhase === 'speaking'" class="exam-card">
             <div class="exam-head">
               <h3>口语测试</h3>
-              <span class="exam-progress">{{ speakingCompletedCount }} / {{ speakingData?.prompts?.length || 0 }}</span>
+              <span class="exam-progress"
+                >{{ speakingCompletedCount }} / {{ speakingData?.prompts?.length || 0 }}</span
+              >
             </div>
 
             <div v-if="speakingData" class="speaking-section">
               <p class="form-desc">请朗读以下句子，点击录音按钮开始，完成后点击"停止录音"</p>
 
-              <div v-for="(p, idx) in (speakingData.prompts || [])" :key="p.promptId" class="speaking-item">
+              <div
+                v-for="(p, idx) in speakingData.prompts || []"
+                :key="p.promptId"
+                class="speaking-item"
+              >
                 <div class="speaking-prompt">
                   <span class="q-no">{{ String(idx + 1).padStart(2, '0') }}</span>
                   <span class="prompt-text">{{ p.text }}</span>
@@ -400,11 +430,7 @@
                   >
                     🎙️ 开始录音
                   </button>
-                  <button
-                    v-else
-                    class="record-btn recording"
-                    @click="stopRecording(idx)"
-                  >
+                  <button v-else class="record-btn recording" @click="stopRecording(idx)">
                     ⏹ 停止录音
                   </button>
                   <span v-if="speakingResults[idx]?.recognizedText" class="recognized-text">
@@ -418,10 +444,15 @@
             </div>
 
             <div class="form-actions">
-              <a class="meeko-link" @click="testPhase = includeListening ? 'listening' : 'written'">← 返回上一步</a>
+              <a class="meeko-link" @click="testPhase = includeListening ? 'listening' : 'written'"
+                >← 返回上一步</a
+              >
               <a
                 class="meeko-btn"
-                :class="{ disabled: speakingCompletedCount < (speakingData?.prompts?.length || 0) || submitting }"
+                :class="{
+                  disabled:
+                    speakingCompletedCount < (speakingData?.prompts?.length || 0) || submitting
+                }"
                 @click="submitExam"
               >
                 {{ submitting ? '提交中...' : '提交测试 →' }}
@@ -436,7 +467,11 @@
             <div class="result-head">
               <span class="meeko-eyebrow">RESULT</span>
               <h3>您的学情画像</h3>
-              <p>AI 已根据您的{{ mode === 'upload' ? '资料' : mode === 'chat' ? '对话回答' : '测试结果' }}生成画像</p>
+              <p>
+                AI 已根据您的{{
+                  mode === 'upload' ? '资料' : mode === 'chat' ? '对话回答' : '测试结果'
+                }}生成画像
+              </p>
             </div>
 
             <div class="profile-grid">
@@ -513,7 +548,7 @@ const { openLogin } = useAuth()
 
 const stepLabels = ref(['选择方式', '提供信息', '查看结果'])
 const currentStep = ref(0)
-const mode = ref('')        // 'upload' | 'exam'
+const mode = ref('') // 'upload' | 'exam'
 const testPhase = ref('written') // 'written' | 'listening' | 'speaking'
 const submitting = ref(false)
 const isDragging = ref(false)
@@ -535,16 +570,16 @@ const chatMessageRef = ref(null)
 
 // 听力相关
 const includeListening = ref(false)
-const listeningData = ref(null)      // { audioUrl, audioTitle, questions }
+const listeningData = ref(null) // { audioUrl, audioTitle, questions }
 const listeningAnswers = reactive({})
 const listeningPlaying = ref(false)
 const audioRef = ref(null)
 
 // 口语相关
 const includeSpeaking = ref(false)
-const speakingData = ref(null)       // { prompts: [{promptId, text}] }
-const speakingResults = ref([])      // [{promptId, promptText, recognizedText, score, feedback}]
-const speakingRecording = ref(-1)    // 当前正在录音的 promptId
+const speakingData = ref(null) // { prompts: [{promptId, text}] }
+const speakingResults = ref([]) // [{promptId, promptText, recognizedText, score, feedback}]
+const speakingRecording = ref(-1) // 当前正在录音的 promptId
 const recognition = ref(null)
 
 const uploadForm = reactive({
@@ -563,7 +598,9 @@ const weaknesses = computed(() => {
   try {
     const v = JSON.parse(profile.value.weaknesses)
     return Array.isArray(v) ? v : []
-  } catch { return [] }
+  } catch {
+    return []
+  }
 })
 
 const strengths = computed(() => {
@@ -571,11 +608,13 @@ const strengths = computed(() => {
   try {
     const v = JSON.parse(profile.value.strengths)
     return Array.isArray(v) ? v : []
-  } catch { return [] }
+  } catch {
+    return []
+  }
 })
 
 const answeredCount = computed(() => {
-  return questions.value.filter(q => {
+  return questions.value.filter((q) => {
     const ans = answers[q.questionId]
     return ans !== undefined && ans !== null && ans !== ''
   }).length
@@ -583,14 +622,14 @@ const answeredCount = computed(() => {
 
 const listeningAnsweredCount = computed(() => {
   if (!listeningData.value?.questions) return 0
-  return listeningData.value.questions.filter(q => {
+  return listeningData.value.questions.filter((q) => {
     const ans = listeningAnswers[q.questionId]
     return ans !== undefined && ans !== null && ans !== ''
   }).length
 })
 
 const speakingCompletedCount = computed(() => {
-  return speakingResults.value.filter(r => r && r.score != null).length
+  return speakingResults.value.filter((r) => r && r.score != null).length
 })
 
 const formatSize = (bytes) => {
@@ -713,7 +752,7 @@ const goToNextPhase = () => {
 const submitExam = async () => {
   submitting.value = true
   try {
-    const answerList = questions.value.map(q => ({
+    const answerList = questions.value.map((q) => ({
       questionId: q.questionId,
       studentAnswer: answers[q.questionId]
     }))
@@ -722,12 +761,12 @@ const submitExam = async () => {
       studentId: userStore.getUserId,
       testId: testId.value,
       examType: examForm.examType,
-      answers: answerList,
+      answers: answerList
     }
 
     // 附带听力答案
     if (includeListening.value && listeningData.value?.questions) {
-      payload.listeningAnswers = listeningData.value.questions.map(q => ({
+      payload.listeningAnswers = listeningData.value.questions.map((q) => ({
         questionId: q.questionId,
         stem: q.stem,
         options: q.options,
@@ -739,8 +778,8 @@ const submitExam = async () => {
     // 附带口语结果
     if (includeSpeaking.value && speakingResults.value.length > 0) {
       payload.speakingResults = speakingResults.value
-        .filter(r => r && r.score != null)
-        .map(r => ({
+        .filter((r) => r && r.score != null)
+        .map((r) => ({
           promptId: r.promptId,
           promptText: r.promptText,
           recognizedText: r.recognizedText,
@@ -790,11 +829,13 @@ const startRecording = async (idx) => {
       const evalRes = await diagnosisAPI.evaluateSpeaking({
         studentId: userStore.getUserId,
         examType: examForm.examType,
-        answers: [{
-          promptId: prompt.promptId,
-          promptText: prompt.text,
-          recognizedText: transcript
-        }]
+        answers: [
+          {
+            promptId: prompt.promptId,
+            promptText: prompt.text,
+            recognizedText: transcript
+          }
+        ]
       })
       speakingResults.value[idx].score = evalRes.score
       speakingResults.value[idx].feedback = evalRes.feedback
@@ -908,11 +949,11 @@ const resetDiagnosis = () => {
   uploadFile.value = null
   profile.value = null
   questions.value = []
-  Object.keys(answers).forEach(k => delete answers[k])
+  Object.keys(answers).forEach((k) => delete answers[k])
   includeListening.value = false
   includeSpeaking.value = false
   listeningData.value = null
-  Object.keys(listeningAnswers).forEach(k => delete listeningAnswers[k])
+  Object.keys(listeningAnswers).forEach((k) => delete listeningAnswers[k])
   speakingData.value = null
   speakingResults.value = []
   speakingRecording.value = -1
@@ -1229,7 +1270,9 @@ const resetDiagnosis = () => {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border-light);
 
-  h3 { margin: 0; }
+  h3 {
+    margin: 0;
+  }
 
   .exam-progress {
     font-size: var(--fs-small);
@@ -1285,7 +1328,7 @@ const resetDiagnosis = () => {
   cursor: pointer;
   transition: var(--transition);
 
-  input[type="radio"] {
+  input[type='radio'] {
     margin-top: 3px;
     accent-color: var(--text-1);
   }
@@ -1496,7 +1539,7 @@ const resetDiagnosis = () => {
   cursor: pointer;
   font-weight: var(--fw-regular) !important;
 
-  input[type="checkbox"] {
+  input[type='checkbox'] {
     width: 16px;
     height: 16px;
     accent-color: var(--text-1);
@@ -1614,8 +1657,13 @@ const resetDiagnosis = () => {
 }
 
 @keyframes pulse-rec {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
 }
 
 .recognized-text {
@@ -1732,8 +1780,12 @@ const resetDiagnosis = () => {
     outline: none;
     transition: var(--transition);
 
-    &::placeholder { color: var(--text-3); }
-    &:focus { border-color: var(--text-1); }
+    &::placeholder {
+      color: var(--text-3);
+    }
+    &:focus {
+      border-color: var(--text-1);
+    }
   }
 
   .meeko-btn.disabled {
