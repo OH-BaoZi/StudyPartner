@@ -117,9 +117,16 @@ const router = createRouter({
   }
 })
 
+// 公开页：首页（营销落地）、学情诊断（先体验后登录）、认证页、404
+// 其余功能页未登录一律跳转登录页，登录后按 redirect 参数回跳
+const PUBLIC_PREFIXES = ['/diagnosis', '/auth']
+
 router.beforeEach((to) => {
-  if (to.name === 'Profile' && !getToken()) {
-    return '/'
+  if (to.name === 'NotFound' || to.path === '/' || PUBLIC_PREFIXES.some((p) => to.path.startsWith(p))) {
+    return true
+  }
+  if (!getToken()) {
+    return { path: '/auth/login', query: { redirect: to.fullPath } }
   }
 })
 

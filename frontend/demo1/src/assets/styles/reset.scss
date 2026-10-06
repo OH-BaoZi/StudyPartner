@@ -63,7 +63,20 @@
   --fw-regular: 400;
 }
 
-/* ===== 字体声明 (路径保留) ===== */
+/* ===== 字体声明 ===== */
+/* 展示字体（得意黑，仅标题类按需触发下载）；swap 保证首屏文字不被字体阻塞 */
+@font-face {
+  font-family: 'SmileySans';
+  src: url('../fonts/SmileySans-Oblique.ttf') format('truetype');
+  font-display: swap;
+}
+/* 正文字体（拉丁字符；中文回落系统字体栈） */
+@font-face {
+  font-family: 'LoveIsFree';
+  src: url('../fonts/Love-is-free-2.ttf') format('truetype');
+  font-display: swap;
+}
+
 
 
 /* ===== 全局重置 ===== */

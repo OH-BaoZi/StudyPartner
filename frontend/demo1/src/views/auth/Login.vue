@@ -41,12 +41,13 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const route = useRoute()
 const studentStore = useStudentStore()
 
 const loginFormRef = ref(null)
@@ -70,7 +71,8 @@ const handleLogin = async () => {
     try {
       await studentStore.login(loginForm.value)
       ElMessage.success('登录成功')
-      router.push('/dashboard')
+      // 支持守卫带回来的回跳地址；无回跳时回首页（首页路径是 /，不是 /dashboard）
+      router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
     } catch (error) {
       console.error('登录失败:', error)
     } finally {

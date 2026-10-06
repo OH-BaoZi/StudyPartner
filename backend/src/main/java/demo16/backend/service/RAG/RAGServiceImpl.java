@@ -92,56 +92,56 @@ public class RAGServiceImpl implements RAGService {
             log.warn("RAG读取缓存失败，继续检索：{}", e.getMessage());
         }
 
-        //2、优先向量检索（语义检索）；失败或未命中则继续走关键词检索
+        //2、关键词提取（混合检索与纯关键词路径共用）
+        List<String> keywords = extraKeywords(content);
+        log.debug("RAG 检索关键词：{}", keywords);
+
+        //3、向量+关键词混合检索（HYBRID）：语义路保意图相关，关键词路保字面精确，互补去盲区；
+        //   任一路失败自动退化为另一路，不会因融合引入新的故障面
         if (vectorRetrievalEnabled && vectorStore != null) {
+            List<LearningMaterial> vectorHits = Collections.emptyList();
             try {
-                List<LearningMaterial> vectorHits = retrieveByVector(content, k);
-                if (vectorHits != null && !vectorHits.isEmpty()) {
-                    log.debug("向量检索命中 {} 条（{}）", vectorHits.size(), vectorStore.implementationName());
+                int recallDepth = Math.min(CANDIDATE_LIMIT, k * 2);
+                vectorHits = retrieveByVector(content, recallDepth);
+            } catch (Exception e) {
+                log.warn("向量检索异常，退化为关键词检索：{}", e.getMessage());
+            }
+            if (!vectorHits.isEmpty()) {
+                //3.1、关键词路召回（失败/未命中时为空 → 退化为纯向量结果）
+                List<LearningMaterial> keywordRanked = keywordSearchRanked(keywords);
+                if (keywordRanked.isEmpty()) {
+                    log.debug("关键词路未命中，返回纯向量结果（{} 条）", vectorHits.size());
+                    List<LearningMaterial> top = truncateTop(vectorHits, k);
                     result.setMode(RetrievalResult.MODE_VECTOR);
-                    result.setMaterials(new ArrayList<>(vectorHits));
-                    result.setCitations(toCitations(vectorHits, null));
+                    result.setKeywords(keywords);
+                    result.setMaterials(new ArrayList<>(top));
+                    result.setCitations(toCitations(top, null));
                     cacheResult(cacheKey, result);
                     return result;
                 }
-                log.debug("向量检索未命中，回退关键词检索");
-            } catch (Exception e) {
-                log.warn("向量检索异常，回退关键词检索：{}", e.getMessage());
+                //3.2、RRF 融合：只按名次合分，规避余弦相似度与关键词打分两套量纲不可比的问题
+                FuseResult fused = rrfFuse(vectorHits, keywordRanked, k);
+                result.setMode(RetrievalResult.MODE_HYBRID);
+                result.setKeywords(keywords);
+                result.setMaterials(new ArrayList<>(fused.materials));
+                result.setCitations(toCitations(fused.materials, fused.scores));
+                cacheResult(cacheKey, result);
+                log.info("RAG 混合检索完成：向量 {} 条 + 关键词 {} 条 → 融合返回 {} 条",
+                        vectorHits.size(), keywordRanked.size(), fused.materials.size());
+                return result;
             }
+            log.debug("向量检索未命中，继续走关键词检索");
         }
 
-        //3、关键词检索
-        List<String> keywords = extraKeywords(content);
-        log.debug("RAG 检索关键词：{}", keywords);
+        //4、关键词检索
         if (!keywords.isEmpty()) {
-            //4、多关键词检索 + 候选去重
-            List<LearningMaterial> candidates = new ArrayList<>();
-            Set<Long> addedIds = new HashSet<>();
-            for (String keyword : keywords) {
-                if (keyword.length()<2) continue;
-                try{
-                    List<LearningMaterial> hits = learningMaterialMapper.searchByKeyword(keyword, CANDIDATE_LIMIT);
-                    for (LearningMaterial m : hits) {
-                        if (m !=null && m.getId() !=null && addedIds.add(m.getId())){
-                            candidates.add(m);
-                        }
-                    }
-                }catch (Exception e){
-                    log.warn("关键词检索失败：{} - {}", keyword, e.getMessage());
-                }
-            }
-
-            // 5. 相关性打分排序 + 截取 topK
-            if (!candidates.isEmpty()) {
-                Map<Long, Double> scores = scoreByRelevance(candidates, keywords);
-                List<LearningMaterial> ranked = sortedByScore(candidates, scores);
-                List<LearningMaterial> top = ranked.size() > k
-                        ? new ArrayList<>(ranked.subList(0, k))
-                        : ranked;
+            List<LearningMaterial> ranked = keywordSearchRanked(keywords);
+            if (!ranked.isEmpty()) {
+                List<LearningMaterial> top = truncateTop(ranked, k);
                 result.setMode(RetrievalResult.MODE_KEYWORD);
                 result.setKeywords(keywords);
-                result.setMaterials(top);
-                result.setCitations(toCitations(top, scores));
+                result.setMaterials(new ArrayList<>(top));
+                result.setCitations(toCitations(top, scoreByRelevance(top, keywords)));
                 cacheResult(cacheKey, result);
                 log.info("RAG 关键词检索完成，返回 {} 条学习资料", top.size());
                 return result;
@@ -311,6 +311,95 @@ public class RAGServiceImpl implements RAGService {
         return sb.toString().trim();
     }
 
+    /** RRF 常数：值越大，名次差距对合分的影响越平缓；60 为论文经验值 */
+    private static final int RRF_K = 60;
+
+    /** 两路融合结果：材料列表 + 每条材料的 RRF 合分（随引用卡透出） */
+    private static class FuseResult {
+        final List<LearningMaterial> materials;
+        final Map<Long, Double> scores;
+
+        FuseResult(List<LearningMaterial> materials, Map<Long, Double> scores) {
+            this.materials = materials;
+            this.scores = scores;
+        }
+    }
+
+    /**
+     * RRF（Reciprocal Rank Fusion）融合：每路按名次给 1/(k+rank) 的分，同一材料相加。
+     * 相比加权线性合分，只依赖排名不依赖原始分数，天然规避两套打分量纲不可比的问题。
+     */
+    private FuseResult rrfFuse(List<LearningMaterial> vectorRanked, List<LearningMaterial> keywordRanked, int topK) {
+        Map<Long, Double> fused = new HashMap<>();
+        addRrfScores(vectorRanked, fused);
+        addRrfScores(keywordRanked, fused);
+
+        Map<Long, LearningMaterial> byId = new LinkedHashMap<>();
+        for (LearningMaterial m : vectorRanked) {
+            if (m != null && m.getId() != null) {
+                byId.putIfAbsent(m.getId(), m);
+            }
+        }
+        for (LearningMaterial m : keywordRanked) {
+            if (m != null && m.getId() != null) {
+                byId.putIfAbsent(m.getId(), m);
+            }
+        }
+
+        List<LearningMaterial> ranked = byId.values().stream()
+                .sorted((a, b) -> Double.compare(
+                        fused.getOrDefault(b.getId(), 0.0),
+                        fused.getOrDefault(a.getId(), 0.0)))
+                .collect(Collectors.toList());
+        List<LearningMaterial> top = truncateTop(ranked, topK);
+        Map<Long, Double> topScores = new HashMap<>();
+        for (LearningMaterial m : top) {
+            topScores.put(m.getId(), fused.getOrDefault(m.getId(), 0.0));
+        }
+        return new FuseResult(top, topScores);
+    }
+
+    /** 单路名次合分：rank 从 1 计 */
+    private void addRrfScores(List<LearningMaterial> ranked, Map<Long, Double> fused) {
+        for (int i = 0; i < ranked.size(); i++) {
+            LearningMaterial m = ranked.get(i);
+            if (m == null || m.getId() == null) {
+                continue;
+            }
+            fused.merge(m.getId(), 1.0 / (RRF_K + i + 1), Double::sum);
+        }
+    }
+
+    /** 关键词召回 + 相关性打分排序；无关键词/异常/未命中返回空列表（混合路与纯关键词路共用，绝不抛出） */
+    private List<LearningMaterial> keywordSearchRanked(List<String> keywords) {
+        if (keywords == null || keywords.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<LearningMaterial> candidates = new ArrayList<>();
+        Set<Long> addedIds = new HashSet<>();
+        for (String keyword : keywords) {
+            if (keyword.length() < 2) continue;
+            try {
+                List<LearningMaterial> hits = learningMaterialMapper.searchByKeyword(keyword, CANDIDATE_LIMIT);
+                for (LearningMaterial m : hits) {
+                    if (m != null && m.getId() != null && addedIds.add(m.getId())) {
+                        candidates.add(m);
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("关键词检索失败：{} - {}", keyword, e.getMessage());
+            }
+        }
+        if (candidates.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return sortedByScore(candidates, scoreByRelevance(candidates, keywords));
+    }
+
+    private List<LearningMaterial> truncateTop(List<LearningMaterial> ranked, int k) {
+        return ranked.size() > k ? new ArrayList<>(ranked.subList(0, k)) : ranked;
+    }
+
     private String safeLower(String s) {
         return s == null ? "" : s.toLowerCase();
     }
@@ -341,11 +430,17 @@ public class RAGServiceImpl implements RAGService {
             return Collections.emptyList();
         }
 
-        //3、根据ID查询材料情况
+        //3、根据ID查询材料，并按向量库返回的名次重排（selectBatchIds 不保序，名次供引用排序与 RRF 融合使用）
         if (materialIds == null || materialIds.isEmpty()) {
             // 向量库无命中时仍给关键词检索一次机会，避免直接返回空
             return Collections.emptyList();
         }
-        return learningMaterialMapper.selectBatchIds(materialIds);
+        Map<Long, LearningMaterial> byId = learningMaterialMapper.selectBatchIds(materialIds).stream()
+                .filter(m -> m != null && m.getId() != null)
+                .collect(Collectors.toMap(LearningMaterial::getId, m -> m, (a, b) -> a));
+        return materialIds.stream()
+                .map(byId::get)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
     }
 }

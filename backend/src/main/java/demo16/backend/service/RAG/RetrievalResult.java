@@ -17,6 +17,8 @@ import java.util.List;
 @Data
 public class RetrievalResult {
 
+    /** 向量+关键词双路召回 RRF 融合命中 */
+    public static final String MODE_HYBRID = "HYBRID";
     /** 向量语义检索命中 */
     public static final String MODE_VECTOR = "VECTOR";
     /** 关键词检索命中 */

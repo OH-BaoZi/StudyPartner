@@ -14,9 +14,10 @@ import AuthDialog from '@/components/AuthDialog.vue'
 #app {
   width: 100%;
   min-height: 100vh;
+  /* 正文字体栈：LoveIsFree 只覆盖拉丁字符，中文走系统字体；
+     SmileySans（2.6MB）不在全局栈，仅 .meeko-h1 标题按需加载 */
   font-family:
     'LoveIsFree',
-    'SmileySans',
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',

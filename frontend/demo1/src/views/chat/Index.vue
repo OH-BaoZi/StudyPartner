@@ -96,6 +96,16 @@
                   <div v-else class="markdown-body" v-html="renderAssistantContent(msg)"></div>
                 </div>
 
+                <!-- 语音朗读：生成结束后可一键收听（Web Speech，浏览器本能力，无需后端） -->
+                <div
+                  v-if="msg.role === 'assistant' && ttsSupported && !['pending', 'streaming'].includes(msg.state)"
+                  class="msg-actions"
+                >
+                  <a class="voice-btn" @click="toggleSpeak(msg.id, msg.content)">
+                    {{ speakingKey === msg.id ? '⏹ 停止朗读' : '🔊 朗读回答' }}
+                  </a>
+                </div>
+
                 <!-- 生成被用户主动停止：保留部分内容 -->
                 <div v-if="msg.state === 'stopped'" class="msg-stopped">
                   已停止生成，可继续提问或重新发送
@@ -196,6 +206,16 @@
               @change="onFileSelected"
             />
             <a class="upload-btn" @click="fileInputRef?.click()" title="上传文件">+ 文件</a>
+            <!-- 语音输入：按一次说一句，识别结果填入输入框（Chromium 系浏览器支持） -->
+            <a
+              v-if="sttSupported"
+              class="mic-btn"
+              :class="{ active: listening }"
+              :title="listening ? '停止语音输入' : '语音输入'"
+              @click="toggleListening"
+            >
+              🎤
+            </a>
             <input
               class="text-input"
               v-model="userInput"
@@ -235,6 +255,7 @@ import { useChatStore } from '@/stores/modules/chat'
 import { storeToRefs } from 'pinia'
 import { useAuth } from '@/composables/useAuth'
 import { useChatStream } from '@/composables/useChatStream'
+import { useSpeech } from '@/composables/useSpeech'
 import { renderMarkdown, linkCitations } from '@/utils/markdown'
 import { ElMessage } from 'element-plus'
 
@@ -244,6 +265,18 @@ const { openLogin } = useAuth()
 
 // 流式编排：状态机 + 分级重试 + 停止 + 生命周期清理
 const { streaming: isStreaming, run: runStream, stop: stopStream } = useChatStream()
+
+// 语音多模态：TTS 朗读回答 + 语音输入（浏览器 Web Speech，不支持的浏览器入口自动隐藏）
+const {
+  ttsSupported,
+  sttSupported,
+  speakingKey,
+  listening,
+  toggleSpeak,
+  stopSpeaking,
+  startListening,
+  stopListening
+} = useSpeech()
 
 const showSidebar = ref(true)
 const userInput = ref('')
@@ -365,6 +398,7 @@ const TYPE_LABELS = {
 const typeLabel = (type) => TYPE_LABELS[type] || ''
 
 const MODE_LABELS = {
+  HYBRID: '向量+关键词混合检索',
   VECTOR: '向量语义检索',
   KEYWORD: '关键词检索',
   FALLBACK_POPULAR: '热门资料兜底',
@@ -447,6 +481,9 @@ const handleSend = async () => {
   }
   // 流式进行中禁止并发发送（输入框已禁用，这里兜底）
   if (isStreaming.value) return
+
+  // 发送新问题前收掉上一条回答的朗读，避免声音与新一轮回答交叠
+  stopSpeaking()
 
   const content = userInput.value.trim()
   const files = [...selectedFiles.value]
@@ -598,6 +635,22 @@ const retryMessage = async (msg) => {
 // 停止当前生成（后端会同步取消 LLM 订阅并保存已生成的部分）
 const stopGeneration = () => {
   stopStream()
+}
+
+// 语音输入开关：识别完成的文字追加进输入框（留出空格便于续写）
+const toggleListening = () => {
+  if (listening.value) {
+    stopListening()
+    return
+  }
+  startListening(
+    (text) => {
+      userInput.value = userInput.value ? userInput.value + ' ' + text : text
+    },
+    (message) => {
+      ElMessage.warning(message)
+    }
+  )
 }
 </script>
 
@@ -1170,6 +1223,10 @@ const stopGeneration = () => {
     background: var(--bg-soft);
   }
   table {
+    // 宽表格在窄气泡里横向滚动，不撑破布局
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     margin: 6px 0 8px;
     font-size: 12px;
@@ -1178,6 +1235,7 @@ const stopGeneration = () => {
       border: 1px solid var(--border-light);
       padding: 4px 8px;
       text-align: left;
+      white-space: nowrap;
     }
     th {
       background: var(--bg-soft);
@@ -1239,6 +1297,59 @@ const stopGeneration = () => {
   border-radius: 4px;
   padding: 3px 8px;
   align-self: flex-start;
+}
+
+/* ===== 语音多模态：朗读按钮 + 麦克风 ===== */
+.msg-actions {
+  margin-top: 2px;
+}
+
+.voice-btn {
+  font-size: 11px;
+  color: var(--text-3);
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    color: var(--text-1);
+  }
+}
+
+.mic-btn {
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  padding: 6px 8px;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  transition: var(--transition);
+  filter: grayscale(0.6);
+  opacity: 0.75;
+
+  &:hover {
+    border-color: var(--text-1);
+    filter: none;
+    opacity: 1;
+  }
+
+  &.active {
+    filter: none;
+    opacity: 1;
+    border-color: #e5484d;
+    background: rgba(229, 72, 77, 0.08);
+    animation: mic-pulse 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(229, 72, 77, 0);
+  }
 }
 
 /* ===== 掌握度变化卡片 ===== */
