@@ -48,7 +48,7 @@ public class AIService {
     @Autowired
     private demo16.backend.service.cache.ProfileCacheService profileCacheService;
     @Autowired
-    private demo16.backend.service.cache.LearingPlanCacheService learningPlanCacheService;
+    private demo16.backend.service.cache.LearningPlanCacheService learningPlanCacheService;
 
     @Autowired
     private demo16.backend.security.CurrentUser currentUser;
@@ -394,95 +394,6 @@ public class AIService {
         }
     }
 
-    //AI意图识别
-    public Map<String,Object> detectIntentByAI(String content){
-        String prompt = buildIntentDetectionPrompt(content);
-        try{
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("model", model);
-            requestBody.put("messages", List.of(
-                    Map.of("role", "system", "content", "你是一个意图识别专家，负责分析用户消息的意图。" + INTERNAL_REASONING_INSTRUCTION),
-                    Map.of("role", "user", "content", prompt)
-            ));
-            requestBody.put("temperature", 0.3);
-            requestBody.put("thinking", Map.of("type", "enabled"));
-            // 意图识别结果会被 extractJSON 解析，开启 JSON 模式降低解析失败率
-            requestBody.put("response_format", Map.of("type", "json_object"));
-
-            String resp = webClient.post()
-                    .uri("/v1/chat/completions")
-                    // 修复：原先漏了 bodyValue，导致请求未携带 messages，模型收不到任何提示词
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(10))
-                    .block();
-
-            JSONObject jsonResponse = JSON.parseObject(resp);
-            if (jsonResponse == null || jsonResponse.getJSONArray("choices") == null
-                    || jsonResponse.getJSONArray("choices").isEmpty()) {
-                throw new IllegalStateException("意图识别响应缺少 choices");
-            }
-            String result = jsonResponse
-                    .getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content");
-
-            return extractJSON(result);
-
-        } catch (Exception e) {
-            log.error("AI 意图识别失败：{}", e.getMessage());
-            Map<String, Object> defaultResult = new HashMap<>();
-            defaultResult.put("intent", "chat");
-            // 置信度用 Double，避免下游取 Number 时类型不一致
-            defaultResult.put("confidence", 0.5d);
-            defaultResult.put("reason", "AI识别失败，使用默认意图");
-            return defaultResult;
-        }
-      }
-
-      //构建意图识别提示词
-    private String buildIntentDetectionPrompt(String content) {
-        StringBuilder prompt = new StringBuilder();
-        prompt.append("请分析以下用户消息的意图，并返回JSON格式的结果：\n\n");
-
-        prompt.append("【用户消息】\n").append(content).append("\n\n");
-
-        prompt.append("【意图类型说明】\n");
-        prompt.append("- diagnose: 学情诊断，用户想要分析自己的学习情况（如：\"帮我分析一下我的英语水平\"）\n");
-        prompt.append("- quiz: 小测练习，用户想要做题或测试（如：\"我想做一些听力题\"）\n");
-        prompt.append("- question: 知识问答，用户有具体英语问题需要解答（如：\"虚拟语法怎么用？\"、\"这道题为什么选B？\"）\n");
-        prompt.append("- plan: 制定计划，用户想要制定学习计划（如：\"帮我制定一个四级复习计划\"）\n");
-        prompt.append("- feedback: 学习反馈，用户反馈学习情况（如：\"今天背了50个单词\"）\n");
-        prompt.append("- tutor: 辅导请求，学生遇到困难需要引导式辅导而非直接答案（如：\"这道题我不会做\"、\"帮我讲解一下\"、\"教教我\"）\n");
-        prompt.append("- chat: 普通聊天，日常对话（如：\"你好\"、\"谢谢\"）\n\n");
-
-        prompt.append("【Few-shot 示例】\n");
-        prompt.append("用户：\"我觉得我的听力很差，想分析一下\"\n");
-        prompt.append("输出：{\"intent\": \"diagnose\", \"confidence\": 0.95, \"reason\": \"用户明确表达想要分析学习情况\"}\n\n");
-
-        prompt.append("用户：\"虚拟语法和定语从句有什么区别？\"\n");
-        prompt.append("输出：{\"intent\": \"question\", \"confidence\": 0.9, \"reason\": \"用户询问具体的语法知识\"}\n\n");
-
-        prompt.append("用户：\"我想做几道阅读理解题\"\n");
-        prompt.append("输出：{\"intent\": \"quiz\", \"confidence\": 0.95, \"reason\": \"用户明确表达想要做题\"}\n\n");
-
-        prompt.append("用户：\"这道题我不会做，可以教我吗？\"\n");
-        prompt.append("输出：{\"intent\": \"tutor\", \"confidence\": 0.9, \"reason\": \"学生遇到困难请求辅导，需要引导式教学\"}\n\n");
-
-        prompt.append("用户：\"你好，今天天气不错\"\n");
-        prompt.append("输出：{\"intent\": \"chat\", \"confidence\": 0.9, \"reason\": \"日常对话，无特定学习意图\"}\n\n");
-
-        prompt.append("【请严格按照以下JSON格式返回结果】\n");
-        prompt.append("{\n");
-        prompt.append("  \"intent\": \"意图类型（diagnose/quiz/question/plan/feedback/tutor/chat）\",\n");
-        prompt.append("  \"confidence\": 0.0-1.0之间的置信度，\n");
-        prompt.append("  \"reason\": \"判断理由\"\n");
-        prompt.append("}\n");
-
-        return prompt.toString();
-    }
 
     /**
      * 默认业务调用：自动解析当前登录学生并注入学情上下文。

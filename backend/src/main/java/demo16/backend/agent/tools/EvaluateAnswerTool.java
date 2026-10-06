@@ -199,6 +199,9 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
                         correctAnswer != null ? correctAnswer : parsed.getString("correctAnswer"),
                         analysis, knowledge, difficulty);
                 result.put("wrongQuestionRecorded", true);
+                result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。"
+                        + "可顺带用一句话告知学生：这道题已自动收进错题本，之后可在错题本里重练同类题"
+                        + (masteryUpdated ? "，本次作答也已计入掌握度。" : "。"));
             } catch (Exception e) {
                 log.warn("错题入库失败（不阻塞主流程）：{}", e.getMessage());
             }

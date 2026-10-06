@@ -472,19 +472,6 @@ public class ChatServiceImpl implements ChatService {
         return chatHistoryService.getSessionList(studentId);
     }
 
-    private Map<String, Object> detectIntent(String content) {
-        Map<String, Object> result = aIService.detectIntentByAI(content);
-        String intent = (String) result.get("intent");
-        double confidence = (Double) result.get("confidence");
-
-        if (confidence < 0.7) {
-            log.warn("意图识别置信度较低：{}，降级为 chat", confidence);
-            return Map.of("intent", "chat", "confidence", confidence);
-        }
-
-        return result;
-    }
-
     private List<ChatHistory> getRecentContext(String sessionId, int limit) {
         if (sessionId == null || sessionId.isEmpty()) {
             return Collections.emptyList();

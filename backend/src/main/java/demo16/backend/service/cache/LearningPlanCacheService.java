@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
-public class LearingPlanCacheService {
+public class LearningPlanCacheService {
 
     private static final String CACHE_PREFIX = "student:plan";
     private static final long CACHE_EXPIRE_MINUTES = 60;

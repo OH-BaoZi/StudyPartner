@@ -30,8 +30,6 @@ public interface WrongQuestionMapper {
 
     WrongQuestion selectById(@Param("id") Long id);
 
-    int markResolved(@Param("id") Long id);
-
     int countUnresolved(@Param("studentId") String studentId);
 
     int countUnresolvedByKnowledge(@Param("studentId") String studentId,

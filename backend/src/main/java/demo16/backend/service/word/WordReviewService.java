@@ -13,6 +13,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 单词间隔复习（SM-2）调度服务。
@@ -114,14 +116,17 @@ public class WordReviewService {
         queue.addAll(dueWords(studentId, dueQuota));
         int newQuota = size - queue.size();
         if (newQuota > 0) {
+            // 一次拉全量调度记录做内存过滤，避免逐词查库（N+1）
+            Set<Long> scheduledWordIds = reviewMapper.selectByStudent(studentId).stream()
+                    .map(StudentWordReview::getWordId)
+                    .collect(Collectors.toSet());
             List<Word> fresh = wordMapper.selectRandomByCategory(category, newQuota * 3);
             for (Word w : fresh) {
                 if (queue.size() >= size) {
                     break;
                 }
-                // 跳过已建立调度且未到期的词，避免新词把复习词挤掉
-                boolean scheduled = reviewMapper.selectByStudentAndWord(studentId, w.getId()) != null;
-                if (!scheduled) {
+                // 跳过已建立调度的词（无论是否到期），避免新词挤掉复习词
+                if (w.getId() != null && !scheduledWordIds.contains(w.getId())) {
                     queue.add(w);
                 }
             }

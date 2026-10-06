@@ -25,7 +25,7 @@
           </button>
           <select v-model="filterKnowledge" class="knowledge-select" @change="loadList()">
             <option value="">全部知识点</option>
-            <option v-for="k in knowledgeOptions" :key="k" :value="k">{{ k }}</option>
+            <option v-for="k in knowledgeOptions" :key="k.id" :value="k.id">{{ k.name }}</option>
           </select>
         </div>
         <div class="actions">
@@ -263,12 +263,15 @@ const SOURCE_LABELS = {
 }
 const sourceLabel = (s) => SOURCE_LABELS[s] || s
 
+// 知识点筛选选项：{id, name} 对——后端按 knowledge_id 精确匹配，不能拿名称当 ID 传
 const knowledgeOptions = computed(() => {
-  const names = new Set()
+  const map = new Map()
   list.value.forEach((wq) => {
-    if (wq.knowledgeName) names.add(wq.knowledgeName)
+    if (wq.knowledgeId && wq.knowledgeName) {
+      map.set(wq.knowledgeId, wq.knowledgeName)
+    }
   })
-  return Array.from(names)
+  return Array.from(map, ([id, name]) => ({ id, name }))
 })
 
 const loadList = async () => {
@@ -491,7 +494,7 @@ const saveForm = async () => {
     : null
   try {
     await wrongQuestionsAPI.add({
-      sourceType: f.photo ? 'MANUAL' : 'MANUAL',
+      sourceType: 'MANUAL',
       stem: f.stem,
       options,
       userAnswer: f.userAnswer,

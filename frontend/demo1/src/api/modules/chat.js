@@ -110,15 +110,6 @@ export const chatAPI = {
       headers: { 'Content-Type': 'multipart/form-data' }
     }),
 
-  // 上传文件并诊断（仅学情诊断页使用）
-  uploadAndDiagnose: (formData) =>
-    request.post('/api/chat/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    }),
-
-  // 提交小测答案
-  submitQuiz: (data) => request.post('/api/chat/quiz/submit', data),
-
   // 获取聊天记录
   getHistory: (sessionId) => request.get(`/api/chat/history/${sessionId}`),
 

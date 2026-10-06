@@ -8,7 +8,7 @@ import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.LearningPlanMapper;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.service.PlanService;
-import demo16.backend.service.cache.LearingPlanCacheService;
+import demo16.backend.service.cache.LearningPlanCacheService;
 import demo16.backend.service.cache.ProfileCacheService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,7 +30,7 @@ public class PlanServiceImpl implements PlanService {
     @Autowired
     private LearningPlanMapper learningPlanMapper;
     @Autowired
-    private LearingPlanCacheService learningPlanCacheService;
+    private LearningPlanCacheService learningPlanCacheService;
 
     //生成学习计划
     @Override

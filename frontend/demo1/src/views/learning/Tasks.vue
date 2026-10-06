@@ -189,6 +189,23 @@
             </div>
             <span class="module-arrow">→</span>
           </div>
+
+          <!-- 错题本入口卡：未解决数角标醒目提示 -->
+          <div
+            class="module-row"
+            :style="{ animationDelay: 0.06 * modules.length + 's' }"
+            @click="goToModule(wrongBookCard.route)"
+          >
+            <div class="module-num">{{ String(modules.length + 1).padStart(2, '0') }}</div>
+            <div class="module-info">
+              <h4>{{ wrongBookCard.name }}</h4>
+              <p>{{ wrongBookCard.desc }}</p>
+            </div>
+            <div v-if="unresolvedWrong > 0" class="module-stat">
+              <span class="stat-text wrong-badge">{{ unresolvedWrong }} 道待解决</span>
+            </div>
+            <span class="module-arrow">→</span>
+          </div>
         </div>
       </template>
     </div>
@@ -210,6 +227,8 @@ const { openLogin } = useAuth()
 const planLoading = ref(false)
 // 到期复习汇总（C4）：{dueWords, dueWrongQuestions}
 const dueSummary = ref(null)
+// 未解决错题数（错题本入口角标）
+const unresolvedWrong = ref(0)
 
 const modules = [
   { name: '背单词', desc: '高频词库 + 间隔重复', route: '/learning/vocabulary', category: 'vocab' },
@@ -235,6 +254,13 @@ const modules = [
     category: 'write'
   }
 ]
+
+// 错题本入口卡：带未解决角标（与模块卡同款式）
+const wrongBookCard = {
+  name: '错题本',
+  desc: '错题留痕 · 同类题重练',
+  route: '/learning/wrong-questions'
+}
 
 // 分类图标映射
 const categoryIcons = {
@@ -348,6 +374,12 @@ onMounted(async () => {
     dueSummary.value = await wrongQuestionsAPI.dueSummary()
   } catch (e) {
     console.error('加载到期复习汇总失败:', e)
+  }
+  try {
+    const count = await wrongQuestionsAPI.unresolvedCount()
+    unresolvedWrong.value = count?.count || 0
+  } catch (e) {
+    console.error('加载错题计数失败:', e)
   }
 })
 
@@ -704,6 +736,12 @@ const goToModule = (route) => router.push(route)
       color: var(--text-3);
       font-variant-numeric: tabular-nums;
       letter-spacing: var(--tracking-tight);
+
+      // 错题本角标：有待解决错题时醒目
+      &.wrong-badge {
+        color: #c53537;
+        font-weight: 600;
+      }
     }
 
     .stat-dot {

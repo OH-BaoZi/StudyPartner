@@ -66,13 +66,6 @@
         select * from wrong_question where id = #{id}
     </select>
 
-    <update id="markResolved">
-        update wrong_question
-        set status = 'RESOLVED',
-            last_practiced_at = now()
-        where id = #{id}
-    </update>
-
     <select id="countUnresolved" resultType="int">
         select count(*) from wrong_question
         where student_id = #{studentId} and status = 'UNRESOLVED'

@@ -52,12 +52,24 @@
             <span class="incentive-label">火花</span>
             <span class="incentive-value">🔥 {{ incentiveStore.currentStreak }} 天</span>
           </div>
+          <div class="incentive-item" :class="{ 'has-alert': hasDue }" @click="$router.push('/learning/vocabulary')">
+            <span class="incentive-label">到期复习</span>
+            <span class="incentive-value">{{ dueSummary ? dueSummary.dueWords : 0 }} 词</span>
+          </div>
+          <div class="incentive-item" :class="{ 'has-alert': unresolvedWrong > 0 }" @click="$router.push('/learning/wrong-questions')">
+            <span class="incentive-label">待解决错题</span>
+            <span class="incentive-value">{{ unresolvedWrong }}</span>
+          </div>
+          <div class="incentive-item" @click="$router.push('/knowledge-graph')">
+            <span class="incentive-label">平均掌握度</span>
+            <span class="incentive-value">{{ avgMastery != null ? avgMastery + '%' : '—' }}</span>
+          </div>
           <div class="incentive-item" @click="$router.push('/group')">
             <span class="incentive-label">小组</span>
             <span class="incentive-value">{{ incentiveStore.myGroups.length }} 个</span>
           </div>
           <div class="incentive-item incentive-cta">
-            <a class="meeko-link" @click="$router.push('/points')">查看积分中心 →</a>
+            <a class="meeko-link" @click="$router.push('/learning/tasks')">进入学习中心 →</a>
           </div>
         </div>
       </div>
@@ -141,17 +153,27 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useIncentiveStore } from '@/stores/modules/incentive'
 import { useAuth } from '@/composables/useAuth'
+import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
+import { kgAPI } from '@/api/modules/knowledgeGraph'
 
 const router = useRouter()
 const userStore = useStudentStore()
 const incentiveStore = useIncentiveStore()
 const { openRegister, requireAuth } = useAuth()
 const featuresRef = ref(null)
+
+// 学习概览（登录后展示）：到期复习 / 待解决错题 / 平均掌握度
+const dueSummary = ref(null)
+const unresolvedWrong = ref(0)
+const avgMastery = ref(null)
+const hasDue = computed(
+  () => (dueSummary.value?.dueWords || 0) + (dueSummary.value?.dueWrongQuestions || 0) > 0
+)
 
 const features = [
   { title: '学情诊断', desc: '通过对话动态分析学生水平,构建完整画像' },
@@ -194,6 +216,30 @@ onMounted(() => {
   if (userStore.isLoggedIn) {
     incentiveStore.fetchPoints(userStore.getUserId)
     incentiveStore.fetchMyGroups(userStore.getUserId)
+    // 学习概览数据（失败静默，不影响营销区渲染）
+    wrongQuestionsAPI
+      .dueSummary()
+      .then((data) => {
+        dueSummary.value = data
+      })
+      .catch(() => {})
+    wrongQuestionsAPI
+      .unresolvedCount()
+      .then((data) => {
+        unresolvedWrong.value = data?.count || 0
+      })
+      .catch(() => {})
+    kgAPI
+      .getMastery(userStore.getUserId)
+      .then((list) => {
+        const levels = (Array.isArray(list) ? list : [])
+          .map((m) => m.masteryLevel)
+          .filter((v) => v != null)
+        avgMastery.value = levels.length
+          ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length)
+          : null
+      })
+      .catch(() => {})
   }
 })
 </script>
@@ -532,6 +578,13 @@ onMounted(() => {
 
   &:hover {
     background: var(--bg-soft);
+  }
+
+  // 有到期/待处理事项时醒目提示
+  &.has-alert {
+    .incentive-value {
+      color: #b45309;
+    }
   }
 
   .incentive-label {
