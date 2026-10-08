@@ -8,6 +8,7 @@ import demo16.backend.service.KnowledgeGraphService;
 import demo16.backend.service.KnowledgeMasteryService;
 import demo16.backend.service.AI.KnowledgeGraphAI;
 import demo16.backend.vo.knowledge.StudentMasteryVO;
+import demo16.backend.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,7 @@ public class KnowledgeGraphController {
     private final KnowledgeGraphAI knowledgeGraphAI;
 
     private final KnowledgeMasteryService masteryService;
+    private final CurrentUser currentUser;
 
     /** 查询所有知识点 */
     @GetMapping("/all")
@@ -66,12 +68,14 @@ public class KnowledgeGraphController {
     /** 获取图谱可视化数据（传 studentId 时附带该学生的掌握度） */
     @GetMapping("/visualize")
     public Result<GraphVisualizeDTO> getVisualization(@RequestParam(required = false) String studentId) {
+        studentId = currentUser.requiredStudentId();
         return Result.success(kgService.getGraphVisualizationData(studentId));
     }
 
     /** 查询学生的知识点掌握度列表 */
     @GetMapping("/mastery/{studentId}")
     public Result<List<StudentMasteryVO>> getMastery(@PathVariable String studentId) {
+        studentId = currentUser.requiredStudentId();
         return Result.success(masteryService.getMasteryList(studentId).stream().map(StudentMasteryVO::from).toList());
     }
 
@@ -84,7 +88,7 @@ public class KnowledgeGraphController {
     /** 根据薄弱项推荐学习路径（核心智能接口） */
     @PostMapping("/recommend")
     public Result<LearningPathDTO> recommend(@RequestBody WeaknessAnalyzeDTO dto) {
-        return Result.success(kgService.recommendLearningPath(dto.getStudentId(), dto.getWeaknesses()));
+        return Result.success(kgService.recommendLearningPath(null, dto.getWeaknesses()));
     }
 
     /** 获取两个知识点之间的学习路径 */

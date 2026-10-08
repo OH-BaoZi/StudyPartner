@@ -7,8 +7,8 @@
         <p>
           {{
             supportSupported
-              ? '点击录音开始说话，AI 智能评测你的口语水平'
-              : '当前浏览器不支持语音识别，请使用 Chrome 或 Edge'
+              ? '浏览器完成语音转写后，AI 根据转写文本给出表达反馈'
+              : '当前浏览器不支持语音转写，可改用文字输入完成表达练习'
           }}
         </p>
       </div>
@@ -38,8 +38,21 @@
             {{ isRecording ? '停止录音 →' : '开始录音 →' }}
           </button>
           <p v-if="!supportSupported" class="recording-hint">
-            ⚠ Web Speech API 仅支持 Chrome / Edge 浏览器
+            语音转写由浏览器 Web Speech 提供，并非服务端语音识别
           </p>
+        </section>
+
+        <section v-if="!supportSupported" class="transcript-section">
+          <span class="meeko-eyebrow">TEXT FALLBACK</span>
+          <textarea
+            v-model="finalText"
+            class="text-fallback"
+            rows="6"
+            placeholder="输入你对当前口语题目的英文回答"
+          ></textarea>
+          <button class="meeko-btn" :disabled="!finalText.trim()" @click="useTextFallback">
+            使用文字回答评测 →
+          </button>
         </section>
 
         <!-- 实时转写 -->
@@ -183,6 +196,12 @@ const formatTime = (seconds) => {
     .padStart(2, '0')
   const s = (seconds % 60).toString().padStart(2, '0')
   return `${m}:${s}`
+}
+
+const useTextFallback = () => {
+  if (!finalText.value.trim()) return
+  recordingComplete.value = true
+  elapsedSeconds.value = Math.max(1, Math.round(wordCount.value / 2))
 }
 
 // 初始化识别器
@@ -527,6 +546,23 @@ onUnmounted(() => {
   .meeko-eyebrow {
     display: block;
     margin-bottom: 12px;
+  }
+}
+.text-fallback {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid var(--border-light);
+  background: var(--bg-page);
+  color: var(--text-1);
+  font: inherit;
+  line-height: 1.6;
+
+  &:focus {
+    outline: none;
+    border-color: var(--text-1);
   }
 }
 .transcript-box {

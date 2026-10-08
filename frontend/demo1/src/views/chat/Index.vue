@@ -234,6 +234,10 @@
               {{ loading ? '发送中...' : '发送 →' }}
             </a>
           </div>
+          <div class="speech-capability" :class="{ unavailable: !sttSupported }">
+            <span v-if="sttSupported">语音输入与朗读由当前浏览器的 Web Speech 能力提供</span>
+            <span v-else>当前浏览器不支持语音输入，请直接使用文字输入</span>
+          </div>
 
           <!-- 未登录提示 -->
           <div v-if="!userStore.isLoggedIn" class="login-mask">
@@ -1575,6 +1579,18 @@ const toggleListening = () => {
         color: #e5484d;
       }
     }
+  }
+}
+
+.speech-capability {
+  min-height: 28px;
+  padding: 6px 16px 8px;
+  color: var(--text-3);
+  font-size: 11px;
+  border-top: 1px solid var(--border-light);
+
+  &.unavailable {
+    color: #92400e;
   }
 }
 

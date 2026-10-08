@@ -80,6 +80,7 @@ public class DiagonsisController {
     //2、提供试卷测试
     @PostMapping("/exam")
     public Result SubmitExam(@RequestBody TestRequestDTO request){
+        request.setStudentId(currentUser.requiredStudentId());
         List<QuestionDTO> result = diagnosisService.SubmitExam(request);
         log.info("上传试卷");
         return Result.success(result);
@@ -89,6 +90,7 @@ public class DiagonsisController {
     @PostMapping("/submit")
     public Result submitTest(@RequestBody SubmitTestDTO dto) {
         try {
+            dto.setStudentId(currentUser.requiredStudentId());
             StudentProfile result = diagnosisService.getExamResult(dto);
             return Result.success(result);
         } catch (Exception e) {
@@ -127,6 +129,7 @@ public class DiagonsisController {
     @PostMapping("/speaking/evaluate")
     public Result evaluateSpeaking(@RequestBody SpeakingSubmitDTO dto) {
         try {
+            dto.setStudentId(currentUser.requiredStudentId());
             Map<String, Object> result = diagnosisService.evaluateSpeaking(dto);
             return Result.success(result);
         } catch (Exception e) {
@@ -138,12 +141,8 @@ public class DiagonsisController {
     //7、对话式诊断：开始诊断（AI 先发问）
     @PostMapping("/chat/start")
     public Result startChatDiagnosis(@RequestBody Map<String, String> body) {
-        String studentId = body.get("studentId");
-        if (studentId == null || studentId.isEmpty()) {
-            return Result.error("学生ID不能为空");
-        }
         ChatRequestDTO dto = new ChatRequestDTO();
-        dto.setStudentId(studentId);
+        dto.setStudentId(currentUser.requiredStudentId());
         // content 留空 => AI 先发第一个问题
         ChatResponseDTO resp = diagnosisFlowService.processDiagnosisStep(dto);
         return Result.success(resp);
@@ -152,9 +151,7 @@ public class DiagonsisController {
     //8、对话式诊断：学生回答后推进
     @PostMapping("/chat/answer")
     public Result answerChatDiagnosis(@RequestBody ChatRequestDTO dto) {
-        if (dto.getStudentId() == null || dto.getStudentId().isEmpty()) {
-            return Result.error("学生ID不能为空");
-        }
+        dto.setStudentId(currentUser.requiredStudentId());
         ChatResponseDTO resp = diagnosisFlowService.processDiagnosisStep(dto);
         return Result.success(resp);
     }

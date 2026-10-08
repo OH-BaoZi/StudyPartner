@@ -2,6 +2,7 @@ package demo16.backend.controller;
 
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentOrchestrator;
+import demo16.backend.agent.AgentMetricsService;
 import demo16.backend.agent.ToolRegistry;
 import demo16.backend.common.Result;
 import demo16.backend.security.CurrentUser;
@@ -22,8 +23,7 @@ import java.util.Map;
  * <p><b>用途</b>：验证 Function Calling 链路是否真正打通 —— 即模型能否在多工具场景下
  * **自主选择正确的工具**，以及工具结果能否被正确回传并生成最终答复。
  *
- * <p><b>注意</b>：本接口在 {@link demo16.backend.config.WebConfig} 中加入了鉴权白名单，
- * 属于开发/评审演示用接口。正式对外发布前应移除白名单或限制访问。
+ * <p><b>注意</b>：本接口同样经过 JWT 鉴权，仅用于开发/评审诊断；生产环境可通过配置关闭工具注册。
  */
 @Slf4j
 @RestController
@@ -33,14 +33,17 @@ public class AgentDiagnosticController {
     private final AgentOrchestrator orchestrator;
     private final ToolRegistry toolRegistry;
     private final CurrentUser currentUser;
+    private final AgentMetricsService metricsService;
 
     @Value("${ai.deepseek.model:deepseek-v4-flash}")
     private String model;
 
-    public AgentDiagnosticController(AgentOrchestrator orchestrator, ToolRegistry toolRegistry, CurrentUser currentUser) {
+    public AgentDiagnosticController(AgentOrchestrator orchestrator, ToolRegistry toolRegistry,
+                                     CurrentUser currentUser, AgentMetricsService metricsService) {
         this.orchestrator = orchestrator;
         this.toolRegistry = toolRegistry;
         this.currentUser = currentUser;
+        this.metricsService = metricsService;
     }
 
     /** 查看当前注册了哪些工具，以及导出给模型的 schema */
@@ -64,12 +67,16 @@ public class AgentDiagnosticController {
      * </ul>
      */
     @PostMapping("/probe")
-    public Result<Map<String, Object>> probe(@RequestParam String message) {
+    public Result<Map<String, Object>> probe(@RequestParam String message,
+                                             @RequestParam(required = false) String expectedTool) {
         AgentContext context = new AgentContext(
                 currentUser.requiredStudentId(), "probe-session");
         context.setWriteAuthorized(currentUser.agentWriteConfirmed());
 
+        long startedAt = System.nanoTime();
         AgentOrchestrator.AgentResult result = orchestrator.run(message, context);
+        metricsService.recordRun(result, (System.nanoTime() - startedAt) / 1_000_000L);
+        boolean selectionCorrect = metricsService.recordToolSelection(expectedTool, result);
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("model", model);
@@ -81,6 +88,16 @@ public class AgentDiagnosticController {
         data.put("finalAnswer", result.getContent());
         data.put("error", result.getError());
         data.put("toolInvocations", result.getInvocations());
+        if (expectedTool != null && !expectedTool.isBlank()) {
+            data.put("expectedTool", expectedTool);
+            data.put("toolSelectionCorrect", selectionCorrect);
+        }
         return Result.success(data);
+    }
+
+    /** 查看当前进程累计的 Agent 质量与性能指标。 */
+    @GetMapping("/metrics")
+    public Result<Map<String, Object>> metrics() {
+        return Result.success(metricsService.snapshot());
     }
 }

@@ -179,7 +179,7 @@
             @change="onPhotoSelected"
           />
           <button class="meeko-btn" @click="photoInputRef?.click()">选择图片并识别</button>
-          <p class="recognize-tip">支持作业/试卷照片，AI 自动提取题目，识别后可修改再入库</p>
+          <p class="recognize-tip">AI 识别后需确认内容再入库；识别失败会切换为手动录入</p>
         </div>
         <div v-if="form.recognizing" class="modal-hint">AI 正在识别图片中的题目…</div>
 
@@ -478,7 +478,8 @@ const onPhotoSelected = async (e) => {
     form.value.analysis = draft?.analysis && draft.analysis !== 'null' ? draft.analysis : ''
     form.value.recognized = true
   } catch (err) {
-    ElMessage.error(err?.message || '识别失败，请重试')
+    form.value.recognized = true
+    ElMessage.warning(err?.message || '图片识别失败，已切换为手动录入')
   } finally {
     form.value.recognizing = false
   }

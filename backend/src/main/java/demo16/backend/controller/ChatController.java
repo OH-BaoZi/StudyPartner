@@ -179,6 +179,7 @@ public class ChatController {
     //上传文件并诊断（仅学情诊断页使用）
     @PostMapping("/upload")
     public Result uploadAndDiagnose(@ModelAttribute UploadDiagnoseDTO dto){
+        dto.setStudentId(currentUser.requiredStudentId());
         ChatResponseDTO resp = chatService.handleFileDiagnosis(dto);
         return Result.success(resp);
     }
@@ -186,6 +187,7 @@ public class ChatController {
     //上传文件进行聊天（AI学伴对话使用，不触发学情诊断）
     @PostMapping("/upload-file")
     public Result uploadFile(@ModelAttribute UploadDiagnoseDTO dto){
+        dto.setStudentId(currentUser.requiredStudentId());
         ChatResponseDTO resp = chatService.handleFileUpload(dto);
         return Result.success(resp);
     }
@@ -193,6 +195,7 @@ public class ChatController {
     //提交小测答案
     @PostMapping("/quiz/submit")
     public Result submitQuiz(@RequestBody QuizSubmitDTO dto){
+        dto.setStudentId(currentUser.requiredStudentId());
         ChatResponseDTO resp = chatService.handleQuizSubmit(dto);
         return Result.success(resp);
     }
@@ -200,7 +203,7 @@ public class ChatController {
     //获取聊天记录
     @GetMapping("/history/{sesssionId}")
     public Result getHistory(@PathVariable String sesssionId){
-        List<ChatHistory> history = chatService.getHistroy(sesssionId);
+        List<ChatHistory> history = chatService.getHistory(currentUser.requiredStudentId(), sesssionId);
         return Result.success(history);
     }
     

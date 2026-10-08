@@ -29,7 +29,7 @@ public interface ChatService {
      */
     void savePartialAssistant(String studentId, String sessionId, String content);
 
-    List<ChatHistory> getHistroy(String sesssionId);
+    List<ChatHistory> getHistory(String studentId, String sessionId);
 
     List<SessionSummaryDTO> getSessionList(String studentId);
 }

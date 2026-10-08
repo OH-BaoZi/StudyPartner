@@ -12,7 +12,9 @@ import java.util.List;
 public class ChatHistoryServiceImpl implements ChatHistoryService {
     private final ChatHistoryMapper mapper;
     public ChatHistoryServiceImpl(ChatHistoryMapper mapper) { this.mapper = mapper; }
-    @Override public List<ChatHistory> getBySessionId(String sessionId) { return mapper.selectBySessionId(sessionId); }
+    @Override public List<ChatHistory> getByStudentAndSession(String studentId, String sessionId) {
+        return mapper.selectByStudentAndSession(studentId, sessionId);
+    }
     @Override public List<SessionSummaryDTO> getSessionList(String studentId) { return mapper.selectSessionListByStudentId(studentId); }
     @Override public void save(String studentId, String sessionId, String role, String content, String intent) {
         ChatHistory history = new ChatHistory();

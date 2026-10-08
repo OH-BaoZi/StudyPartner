@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -15,12 +16,22 @@ import java.util.Date;
 public class JwtUtil {
 
     // 密钥与有效期从配置读取，支持环境变量覆盖
-    @Value("${jwt.secret:StudyHelper-2026-Jwt-Secret-Key-Change-Me-In-Production-0123456789}")
+    @Value("${jwt.secret}")
     private String secret;
 
     // token 有效期（毫秒），默认 7 天
     @Value("${jwt.expiration:604800000}")
     private long expiration;
+
+    @PostConstruct
+    void validateConfiguration() {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET 未配置，拒绝启动");
+        }
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET 至少需要 32 字节（HS256）");
+        }
+    }
 
     //生成密钥（HS256 要求密钥 >= 32 字节）
     private Key getSigningKey() {

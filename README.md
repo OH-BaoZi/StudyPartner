@@ -20,7 +20,7 @@
 
 ## AI 技术架构亮点
 
-- **Agent 编排**：自研 ReAct 循环（DeepSeek Function Calling），10 个注册工具（检索/画像/掌握度/出题/批改/计划等），最多 5 轮自主决策；四道护栏——工具白名单、参数校验、服务端身份强制覆盖、重复调用去重；工具调用轨迹（耗时/成败/命中数）全量透出到前端
+- **Agent 编排**：自研 ReAct 循环（DeepSeek Function Calling），10 个注册工具（检索/画像/掌握度/出题/批改/计划等），最多 5 轮自主决策；四道护栏——工具白名单、参数校验、服务端身份强制覆盖、重复调用去重；工具调用轨迹（耗时/成败/命中数）全量透出到前端，并统计平均轮次、平均响应时延与标注探针的工具选择准确率
 - **RAG 混合检索**：向量语义检索 + 关键词检索双路召回，RRF（Reciprocal Rank Fusion）融合排序，引用编号跨轮连续并随回答标注来源；Embedding 不可用时自动降级关键词检索，两级都未命中再兜底热门资料，检索模式全程对用户可见
 - **多模态**：拍照录错题（GLM-4V 视觉 OCR 结构化识别）、听力真题音频播放、语音输入提问与回答朗读（浏览器 Web Speech，能力检测优雅降级）
 - **输出稳定可控**：JSON 模式 + Few-shot 约束 + 容错解析三层保障；LLM 调用失败自动重试与降级兜底；SSE 流式输出，用户停止时同步取消上游生成并保存部分回答
@@ -98,7 +98,9 @@ Spring Boot 启动前需要将变量注入当前 shell，或使用 IDE/Docker �
 - `frontend/demo1/.env.example`
 - `frontend/frontend-miniapp/.env.example`
 
-关键变量包括数据库、JWT、DeepSeek、视觉模型和 Embedding 服务配置。`EMBEDDING_DIMENSION` 必须与向量模型和向量库集合维度一致，当前默认值为 `384`。
+关键变量包括数据库、JWT、CORS、DeepSeek、视觉模型和 Embedding 服务配置。`JWT_SECRET` 必须提供至少 32 字节的随机值，否则后端拒绝启动；`CORS_ORIGINS` 使用逗号分隔可信前端来源。`EMBEDDING_DIMENSION` 必须与向量模型和向量库集合维度一致，当前默认值为 `384`。
+
+RAG 默认使用 `VECTOR_STORE=local` 的内存向量库；Embedding Key 未配置或服务不可用时自动降级为关键词检索。生产环境切换 Milvus 时设置 `VECTOR_STORE=milvus`、`MILVUS_AUTO_INIT=true` 及对应连接参数，无需修改 YAML。
 
 ## 启动后端
 
@@ -114,6 +116,13 @@ mvn spring-boot:run
 ```
 
 默认服务端口为 `8080`。MySQL 和 Redis 必须先启动；Milvus 未启动时，RAG 使用关键词检索回退能力。
+
+登录后可访问以下 Agent 诊断接口：
+
+- `GET /api/agent/metrics`：运行次数、成功率、平均调用轮次、平均响应时延、工具选择准确率
+- `POST /api/agent/probe?message=...&expectedTool=search_materials`：执行带期望工具标签的探针；只有传入 `expectedTool` 的样本才计入准确率，并以首个工具是否命中标签为准
+
+这些接口已纳入 JWT 鉴权，不属于公开白名单。
 
 ## 启动 Web 前端
 

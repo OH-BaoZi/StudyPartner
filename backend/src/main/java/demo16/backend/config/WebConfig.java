@@ -1,6 +1,7 @@
 package demo16.backend.config;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -24,11 +25,13 @@ public class WebConfig implements WebMvcConfigurer {
             "/api/student/login",
             "/api/student/register",
             "/api/student/check/**", // 注册页查重接口（用户名/手机号/邮箱）
-            "/api/agent/**",         // Agent 能力诊断接口（开发/评审演示用，正式发布前应移除）
             "/v3/api-docs/**",       // Swagger 文档
             "/swagger-ui/**",        // Swagger UI
             "/swagger-ui.html"
     );
+
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:8080}")
+    private String allowedOrigins;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -42,8 +45,12 @@ public class WebConfig implements WebMvcConfigurer {
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+        String[] origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toArray(String[]::new);
         registry.addMapping("/**")
-                .allowedOriginPatterns("*")
+                .allowedOrigins(origins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true)

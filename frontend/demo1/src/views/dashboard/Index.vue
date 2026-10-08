@@ -1,7 +1,73 @@
 <template>
   <div class="home-page">
+    <section v-if="userStore.isLoggedIn" class="study-dashboard">
+      <div class="study-dashboard-inner">
+        <div class="study-dashboard-head">
+          <div>
+            <span class="meeko-eyebrow">TODAY</span>
+            <h1>今天学什么</h1>
+            <p>{{ dashboardSummary }}</p>
+          </div>
+          <button class="meeko-btn" @click="goPrimaryAction">{{ primaryActionLabel }}</button>
+        </div>
+
+        <div class="study-grid">
+          <section class="study-panel task-panel">
+            <div class="panel-head">
+              <h2>今日待完成任务</h2>
+              <a class="meeko-link" @click="$router.push('/learning/tasks')">查看全部 →</a>
+            </div>
+            <div v-if="todayTasks.length" class="dashboard-task-list">
+              <div v-for="task in todayTasks" :key="task.key" class="dashboard-task">
+                <span class="task-time">{{ task.time }}</span>
+                <span class="task-name">{{ task.name }}</span>
+                <span class="task-duration">{{ task.duration }} 分钟</span>
+              </div>
+            </div>
+            <div v-else class="panel-empty">
+              暂无今日任务，先完成学情诊断生成个性化计划。
+            </div>
+          </section>
+
+          <section class="study-panel review-panel">
+            <div class="panel-head"><h2>到期复习提醒</h2></div>
+            <div class="review-counts">
+              <button @click="$router.push('/learning/vocabulary')">
+                <strong>{{ dueSummary?.dueWords || 0 }}</strong><span>个单词</span>
+              </button>
+              <button @click="$router.push('/learning/wrong-questions')">
+                <strong>{{ dueSummary?.dueWrongQuestions || 0 }}</strong><span>道错题</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="study-panel weak-panel">
+            <div class="panel-head">
+              <h2>当前薄弱项</h2>
+              <a class="meeko-link" @click="$router.push('/knowledge-graph')">查看图谱 →</a>
+            </div>
+            <div v-if="weakPoints.length" class="weak-list">
+              <span v-for="point in weakPoints" :key="point.knowledgeId">
+                {{ point.name }} <b>{{ point.masteryLevel }}%</b>
+              </span>
+            </div>
+            <div v-else class="panel-empty">完成诊断与练习后，这里会显示优先补强项。</div>
+          </section>
+
+          <section class="study-panel progress-panel">
+            <div class="panel-head">
+              <h2>最近学习进步</h2>
+              <a class="meeko-link" @click="$router.push('/learning/report')">学习报告 →</a>
+            </div>
+            <strong class="progress-value">{{ recentProgress.value }}</strong>
+            <p>{{ recentProgress.label }}</p>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <!-- Hero 区域 - 超大黑色 H1 + 蓝色链接 + 柔和色块圆装饰 -->
-    <section class="hero">
+    <section v-else class="hero">
       <div class="hero-inner">
         <!-- 柔和装饰圆 -->
         <div class="deco-circle deco-blue"></div>
@@ -157,23 +223,84 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useIncentiveStore } from '@/stores/modules/incentive'
+import { usePlanStore } from '@/stores/modules/plan'
 import { useAuth } from '@/composables/useAuth'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
 import { kgAPI } from '@/api/modules/knowledgeGraph'
+import { learningAPI } from '@/api/modules/learning'
 
 const router = useRouter()
 const userStore = useStudentStore()
 const incentiveStore = useIncentiveStore()
-const { openRegister, requireAuth } = useAuth()
+const planStore = usePlanStore()
+const { requireAuth } = useAuth()
 const featuresRef = ref(null)
 
 // 学习概览（登录后展示）：到期复习 / 待解决错题 / 平均掌握度
 const dueSummary = ref(null)
 const unresolvedWrong = ref(0)
 const avgMastery = ref(null)
+const learningStats = ref(null)
+const masteryList = ref([])
+const knowledgeNames = ref(new Map())
 const hasDue = computed(
   () => (dueSummary.value?.dueWords || 0) + (dueSummary.value?.dueWrongQuestions || 0) > 0
 )
+
+const todayTasks = computed(() =>
+  planStore.timeSlots
+    .flatMap((slot) =>
+      slot.items.map((item) => ({
+        ...item,
+        time: slot.label,
+        slotId: slot.id,
+        key: `${slot.id}|${item.moduleId}`
+      }))
+    )
+    .filter((item) => !planStore.isItemCompleted(item.slotId, item.moduleId))
+    .slice(0, 4)
+)
+
+const weakPoints = computed(() =>
+  [...masteryList.value]
+    .filter((item) => item?.masteryLevel != null)
+    .sort((a, b) => a.masteryLevel - b.masteryLevel)
+    .slice(0, 3)
+    .map((item) => ({
+      ...item,
+      name: knowledgeNames.value.get(item.knowledgeId) || item.knowledgeId
+    }))
+)
+
+const recentProgress = computed(() => {
+  const trend = learningStats.value?.weeklyTrend || []
+  if (trend.length >= 2) {
+    const latest = trend[trend.length - 1]
+    const previous = trend[trend.length - 2]
+    const diff = Number(latest.avgScore || 0) - Number(previous.avgScore || 0)
+    return {
+      value: `${diff >= 0 ? '+' : ''}${diff} 分`,
+      label: `最近一周平均分 ${latest.avgScore || 0}，较上周${diff >= 0 ? '提升' : '变化'} ${Math.abs(diff)} 分`
+    }
+  }
+  return {
+    value: learningStats.value?.averageScore ? `${learningStats.value.averageScore} 分` : '待积累',
+    label: learningStats.value?.completedTasks
+      ? `最近 30 条记录已完成 ${learningStats.value.completedTasks} 项`
+      : '完成一次练习后即可看到进步'
+  }
+})
+
+const primaryActionLabel = computed(() => (planStore.currentPlan ? '继续学习' : '开始诊断'))
+const dashboardSummary = computed(() => {
+  const pending = planStore.pendingCount || 0
+  const due = (dueSummary.value?.dueWords || 0) + (dueSummary.value?.dueWrongQuestions || 0)
+  return pending || due ? `还有 ${pending} 项计划任务、${due} 项到期复习` : '今日任务已清空，保持节奏。'
+})
+
+const goPrimaryAction = () => {
+  router.push(planStore.currentPlan ? '/learning/tasks' : '/diagnosis')
+}
 
 const features = [
   { title: '学情诊断', desc: '通过对话动态分析学生水平,构建完整画像' },
@@ -212,7 +339,7 @@ const goToModule = (route) => {
   requireAuth(() => router.push(route))
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (userStore.isLoggedIn) {
     incentiveStore.fetchPoints(userStore.getUserId)
     incentiveStore.fetchMyGroups(userStore.getUserId)
@@ -229,9 +356,18 @@ onMounted(() => {
         unresolvedWrong.value = data?.count || 0
       })
       .catch(() => {})
-    kgAPI
-      .getMastery(userStore.getUserId)
-      .then((list) => {
+    await Promise.allSettled([
+      planStore.loadTodayPlan(userStore.getUserId),
+      learningAPI.getStats(userStore.getUserId).then((data) => {
+        learningStats.value = data
+      }),
+      kgAPI.getAll().then((nodes) => {
+        knowledgeNames.value = new Map(
+          (Array.isArray(nodes) ? nodes : []).map((node) => [node.knowledgeId || node.id, node.name])
+        )
+      }),
+      kgAPI.getMastery(userStore.getUserId).then((list) => {
+        masteryList.value = Array.isArray(list) ? list : []
         const levels = (Array.isArray(list) ? list : [])
           .map((m) => m.masteryLevel)
           .filter((v) => v != null)
@@ -239,7 +375,7 @@ onMounted(() => {
           ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length)
           : null
       })
-      .catch(() => {})
+    ])
   }
 })
 </script>
@@ -247,6 +383,158 @@ onMounted(() => {
 <style scoped lang="scss">
 .home-page {
   background: var(--bg-page);
+}
+
+.study-dashboard {
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.study-dashboard-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 56px 24px 64px;
+}
+
+.study-dashboard-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 36px;
+
+  h1 {
+    margin: 8px 0 10px;
+    font-size: 46px;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+
+  p {
+    color: var(--text-3);
+  }
+}
+
+.study-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr;
+  border-top: 1px solid var(--border-light);
+}
+
+.study-panel {
+  min-width: 0;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--border-light);
+
+  &:nth-child(odd) {
+    padding-right: 32px;
+    border-right: 1px solid var(--border-light);
+  }
+
+  &:nth-child(even) {
+    padding-left: 32px;
+  }
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  h2 {
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+}
+
+.dashboard-task-list {
+  display: grid;
+  gap: 0;
+}
+
+.dashboard-task {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 40px;
+  border-top: 1px dashed var(--border-light);
+  font-size: 14px;
+
+  .task-time,
+  .task-duration {
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .task-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.review-counts {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1px;
+  background: var(--border-light);
+
+  button {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-height: 76px;
+    padding: 16px;
+    border: 0;
+    background: var(--bg-page);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  strong {
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--text-3);
+    font-size: 13px;
+  }
+}
+
+.weak-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  span {
+    padding: 8px 10px;
+    border: 1px solid var(--border-light);
+    font-size: 13px;
+  }
+
+  b {
+    margin-left: 6px;
+    color: #b45309;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.progress-value {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-panel p,
+.panel-empty {
+  color: var(--text-3);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 /* ===== Hero - 超大黑色 H1 + 蓝色链接 + 柔和色块圆装饰 ===== */
@@ -653,6 +941,28 @@ onMounted(() => {
 
 /* 响应式 */
 @media (max-width: 768px) {
+  .study-dashboard-inner {
+    padding: 36px 20px 44px;
+  }
+
+  .study-dashboard-head {
+    align-items: flex-start;
+    flex-direction: column;
+
+    h1 {
+      font-size: 36px;
+    }
+  }
+
+  .study-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .study-panel:nth-child(n) {
+    padding: 24px 0;
+    border-right: 0;
+  }
+
   .hero-text h1 {
     font-size: 48px;
     letter-spacing: -2px;

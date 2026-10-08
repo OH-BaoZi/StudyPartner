@@ -10,18 +10,27 @@
           <span class="logo-sub">智能学伴</span>
         </div>
 
+        <button
+          class="mobile-menu-button"
+          type="button"
+          :title="mobileMenuOpen ? '关闭导航' : '打开导航'"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          <el-icon><Close v-if="mobileMenuOpen" /><MenuIcon v-else /></el-icon>
+        </button>
+
         <!-- 导航菜单 - 深色醒目大字号链接 -->
-        <nav class="nav-menu">
-          <router-link to="/" class="nav-link" :class="{ 'is-home': true }">首页</router-link>
-          <router-link to="/diagnosis" class="nav-link">学情诊断</router-link>
-          <router-link to="/chat" class="nav-link">AI 对话</router-link>
-          <router-link to="/plan/overview" class="nav-link">学习计划</router-link>
-          <router-link to="/learning/tasks" class="nav-link">学习中心</router-link>
-          <router-link to="/learning/wrong-questions" class="nav-link">错题本</router-link>
-          <router-link to="/knowledge-graph" class="nav-link">知识图谱</router-link>
-          <router-link to="/learning/report" class="nav-link">学习报告</router-link>
-          <router-link to="/group" class="nav-link">学习小组</router-link>
-          <router-link to="/points" class="nav-link">积分</router-link>
+        <nav class="nav-menu" :class="{ open: mobileMenuOpen }">
+          <router-link to="/" class="nav-link" :class="{ 'is-home': true }" @click="closeMobileMenu">首页</router-link>
+          <router-link to="/diagnosis" class="nav-link" @click="closeMobileMenu">学情诊断</router-link>
+          <router-link to="/chat" class="nav-link" @click="closeMobileMenu">AI 对话</router-link>
+          <router-link to="/plan/overview" class="nav-link" @click="closeMobileMenu">学习计划</router-link>
+          <router-link to="/learning/tasks" class="nav-link" @click="closeMobileMenu">学习中心</router-link>
+          <router-link to="/learning/wrong-questions" class="nav-link" @click="closeMobileMenu">错题本</router-link>
+          <router-link to="/knowledge-graph" class="nav-link" @click="closeMobileMenu">知识图谱</router-link>
+          <router-link to="/learning/report" class="nav-link" @click="closeMobileMenu">学习报告</router-link>
+          <router-link to="/group" class="nav-link" @click="closeMobileMenu">学习小组</router-link>
+          <router-link to="/points" class="nav-link" @click="closeMobileMenu">积分</router-link>
         </nav>
 
         <!-- 右侧操作区 -->
@@ -71,14 +80,19 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useAuth } from '@/composables/useAuth'
-import { ArrowDown, User, SwitchButton } from '@element-plus/icons-vue'
+import { ArrowDown, User, SwitchButton, Menu as MenuIcon, Close } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const userStore = useStudentStore()
 const { openLogin, openRegister } = useAuth()
+const mobileMenuOpen = ref(false)
+const closeMobileMenu = () => {
+  mobileMenuOpen.value = false
+}
 
 const handleCommand = (command) => {
   if (command === 'profile') {
@@ -151,6 +165,19 @@ const handleCommand = (command) => {
 .nav-menu {
   display: flex;
   gap: 36px;
+}
+
+.mobile-menu-button {
+  display: none;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-1);
+  cursor: pointer;
+  font-size: 20px;
 }
 
 .nav-link {
@@ -301,6 +328,68 @@ const handleCommand = (command) => {
     margin: 0;
     font-size: var(--fs-link);
     color: var(--text-3);
+  }
+}
+
+@media (max-width: 980px) {
+  .navbar,
+  .navbar-inner {
+    height: 56px !important;
+  }
+
+  .navbar-inner {
+    position: relative;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .mobile-menu-button {
+    display: inline-flex;
+    order: 3;
+  }
+
+  .nav-menu {
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    display: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding: 12px 16px 18px;
+    border-bottom: 1px solid var(--border-light);
+    background: var(--bg-page);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+
+    &.open {
+      display: grid;
+    }
+
+    .nav-link {
+      padding: 11px 8px;
+      font-size: 14px;
+    }
+  }
+
+  .nav-right {
+    margin-left: auto;
+    gap: 12px;
+  }
+
+  .user-info .username {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .logo-dot,
+  .logo-sub {
+    display: none;
+  }
+
+  .nav-right .nav-link {
+    font-size: 13px;
   }
 }
 </style>

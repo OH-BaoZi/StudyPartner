@@ -4,9 +4,10 @@
 
 <mapper namespace="demo16.backend.mapper.ChatHistoryMapper">
 
-    <select id="selectBySessionId" resultType="demo16.backend.entity.ChatHistory">
+    <select id="selectByStudentAndSession" resultType="demo16.backend.entity.ChatHistory">
         SELECT * FROM chat_history
-        WHERE session_id = #{sessionId}
+        WHERE student_id = #{studentId}
+          AND session_id = #{sessionId}
         ORDER BY created_at ASC, id ASC
     </select>
 

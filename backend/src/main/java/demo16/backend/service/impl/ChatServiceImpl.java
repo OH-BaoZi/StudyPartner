@@ -3,6 +3,7 @@ package demo16.backend.service.impl;
 import com.alibaba.fastjson2.JSON;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentOrchestrator;
+import demo16.backend.agent.AgentMetricsService;
 import demo16.backend.dto.*;
 import demo16.backend.dto.RagCitationDTO;
 import demo16.backend.entity.ChatHistory;
@@ -49,6 +50,9 @@ public class ChatServiceImpl implements ChatService {
 
     @Autowired
     private AgentOrchestrator agentOrchestrator;
+
+    @Autowired
+    private AgentMetricsService agentMetricsService;
 
     @Autowired
     private CurrentUser currentUser;
@@ -137,7 +141,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO handleQuizIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("学生想进行小测练习。");
@@ -154,7 +158,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO handleQuestionIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
         RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
@@ -185,7 +189,7 @@ public class ChatServiceImpl implements ChatService {
      * 采用苏格拉底教学法：提问 → 引导 → 提示 → 类比 → 总结。
      */
     private ChatResponseDTO handleTutorIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
         RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
@@ -218,7 +222,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO handlePlanIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("学生想制定学习计划。");
@@ -237,7 +241,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO handleFeedbackIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("学生反馈学习情况。");
@@ -255,7 +259,7 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private ChatResponseDTO handleChatIntent(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
         RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
@@ -277,7 +281,7 @@ public class ChatServiceImpl implements ChatService {
 
     // 引导式回复：chat 意图默认也引导式，不直接给答案
     private ChatResponseDTO handleGuidedAnswer(ChatRequestDTO dto) {
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
         RetrievalResult retrieval = ragService.retrieveWithTrace(dto.getContent(), null);
 
         StringBuilder prompt = new StringBuilder();
@@ -374,7 +378,7 @@ public class ChatServiceImpl implements ChatService {
         saveMessage(dto.getStudentId(), dto.getSessionId(), "user", userMsg, "chat");
 
         // 获取上下文
-        List<ChatHistory> context = getRecentContext(dto.getSessionId(), 10);
+        List<ChatHistory> context = getRecentContext(dto.getStudentId(), dto.getSessionId(), 10);
         RetrievalResult retrieval = ragService.retrieveWithTrace(
                 dto.getDescription() != null ? dto.getDescription() : "", null);
 
@@ -457,11 +461,11 @@ public class ChatServiceImpl implements ChatService {
     }
 
     @Override
-    public List<ChatHistory> getHistroy(String sessionId) {
-        if (sessionId == null || sessionId.isEmpty()) {
+    public List<ChatHistory> getHistory(String studentId, String sessionId) {
+        if (studentId == null || studentId.isBlank() || sessionId == null || sessionId.isBlank()) {
             return Collections.emptyList();
         }
-        return chatHistoryService.getBySessionId(sessionId);
+        return chatHistoryService.getByStudentAndSession(studentId, sessionId);
     }
 
     @Override
@@ -472,11 +476,11 @@ public class ChatServiceImpl implements ChatService {
         return chatHistoryService.getSessionList(studentId);
     }
 
-    private List<ChatHistory> getRecentContext(String sessionId, int limit) {
-        if (sessionId == null || sessionId.isEmpty()) {
+    private List<ChatHistory> getRecentContext(String studentId, String sessionId, int limit) {
+        if (studentId == null || studentId.isBlank() || sessionId == null || sessionId.isBlank()) {
             return Collections.emptyList();
         }
-        List<ChatHistory> history = chatHistoryService.getBySessionId(sessionId);
+        List<ChatHistory> history = chatHistoryService.getByStudentAndSession(studentId, sessionId);
         if (history == null || history.size() <= limit) {
             return history;
         }
@@ -499,7 +503,7 @@ public class ChatServiceImpl implements ChatService {
      */
     private void saveUserMessageOnce(ChatRequestDTO dto, String intent) {
         if (Boolean.TRUE.equals(dto.getRetry())
-                && isDuplicateRecentUserMessage(dto.getSessionId(), dto.getContent())) {
+                && isDuplicateRecentUserMessage(dto.getStudentId(), dto.getSessionId(), dto.getContent())) {
             log.info("重试请求命中去重，跳过用户消息落库：sessionId={}", dto.getSessionId());
             return;
         }
@@ -508,9 +512,9 @@ public class ChatServiceImpl implements ChatService {
 
     /** 会话最近一条【用户】消息与本次内容相同且在 10 分钟内 → 视为重试产生的重复
      *（不能只看最后一行：上次尝试的 assistant 回复可能已落库） */
-    private boolean isDuplicateRecentUserMessage(String sessionId, String content) {
+    private boolean isDuplicateRecentUserMessage(String studentId, String sessionId, String content) {
         try {
-            List<ChatHistory> history = chatHistoryService.getBySessionId(sessionId);
+            List<ChatHistory> history = chatHistoryService.getByStudentAndSession(studentId, sessionId);
             if (history == null || history.isEmpty()) {
                 return false;
             }
@@ -753,8 +757,11 @@ public class ChatServiceImpl implements ChatService {
         // 写确认标志由 Controller 在请求线程解析后传入；异步线程没有请求上下文，不能再读 Header
         context.setWriteAuthorized(writeConfirmed);
         enrichAgentContext(context);
+        long startedAt = System.nanoTime();
         AgentOrchestrator.AgentResult result = agentOrchestrator.runStreaming(
-                dto.getContent(), context, historyWithoutCurrent(dto.getSessionId(), dto.getContent()), listener);
+                dto.getContent(), context,
+                historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()), listener);
+        agentMetricsService.recordRun(result, elapsedMillis(startedAt));
         ChatResponseDTO response = new ChatResponseDTO();
         response.setSessionId(dto.getSessionId());
         response.setAgentUsed(true);
@@ -776,8 +783,11 @@ public class ChatServiceImpl implements ChatService {
         AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
         context.setWriteAuthorized(currentUser.agentWriteConfirmed());
         enrichAgentContext(context);
+        long startedAt = System.nanoTime();
         AgentOrchestrator.AgentResult result =
-                agentOrchestrator.run(dto.getContent(), context, historyWithoutCurrent(dto.getSessionId(), dto.getContent()));
+                agentOrchestrator.run(dto.getContent(), context,
+                        historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()));
+        agentMetricsService.recordRun(result, elapsedMillis(startedAt));
 
         ChatResponseDTO response = new ChatResponseDTO();
         response.setSessionId(dto.getSessionId());
@@ -817,8 +827,9 @@ public class ChatServiceImpl implements ChatService {
         }
     }
 
-    private List<Map<String, Object>> historyWithoutCurrent(String sessionId, String currentContent) {
-        List<Map<String, Object>> history = buildAgentHistory(sessionId);
+    private List<Map<String, Object>> historyWithoutCurrent(String studentId, String sessionId,
+                                                            String currentContent) {
+        List<Map<String, Object>> history = buildAgentHistory(studentId, sessionId);
         if (!history.isEmpty()) {
             Map<String, Object> last = history.get(history.size() - 1);
             if ("user".equals(last.get("role")) && Objects.equals(currentContent, last.get("content"))) {
@@ -827,11 +838,15 @@ public class ChatServiceImpl implements ChatService {
         }
         return history;
     }
+
+    private long elapsedMillis(long startedAt) {
+        return (System.nanoTime() - startedAt) / 1_000_000L;
+    }
     /** 把历史对话转成 Agent 需要的消息格式（只取最近若干轮，控制 token） */
-    private List<Map<String, Object>> buildAgentHistory(String sessionId) {
+    private List<Map<String, Object>> buildAgentHistory(String studentId, String sessionId) {
         List<Map<String, Object>> history = new ArrayList<>();
         try {
-            List<ChatHistory> recent = getRecentContext(sessionId, 6);
+            List<ChatHistory> recent = getRecentContext(studentId, sessionId, 6);
             for (ChatHistory h : recent) {
                 if (h == null || h.getContent() == null) {
                     continue;

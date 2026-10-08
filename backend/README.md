@@ -42,7 +42,7 @@
 | 框架 | Spring Boot |
 | 数据库 | MySQL |
 | 缓存 | Redis |
-| 向量检索 | Milvus + Embedding（SiliconFlow `BAAI/bge-small-zh-v1.5`）+ 关键词检索回退 |
+| 向量检索 | 本地内存向量库（默认）或 Milvus + Embedding（SiliconFlow `BAAI/bge-small-zh-v1.5`）+ 关键词检索回退 |
 | 大模型 | DeepSeek（对话/生成）、GLM-4V（视觉） |
 | 鉴权 | JWT + 拦截器 |
 | 接口规模 | 7 个 Controller，约 97 个 API |
@@ -125,12 +125,14 @@ spring:
       host: localhost
       port: 6379
 
-# 大模型 API Key（必填，否则 AI 相关接口不可用）
+  # 大模型 API Key（必填，否则 AI 相关接口不可用）
 deepseek:
   api-key: <你的 DeepSeek API Key>
 ```
 
-> `milvus.auto-init: false` 时 RAG 使用关键词检索，**不启动 Milvus 也能跑通全部主流程**。
+必须通过环境变量提供不少于 32 字节的 `JWT_SECRET`；后端缺失该值时会拒绝启动。跨域来源通过 `CORS_ORIGINS` 配置，生产环境不要使用通配符。
+
+RAG 默认采用 `VECTOR_STORE=local`，不依赖 Docker；Embedding 可用时执行本地向量检索与关键词 RRF 融合，不可用时自动降级为关键词检索。若需切换 Milvus，设置 `VECTOR_STORE=milvus`、`MILVUS_AUTO_INIT=true` 和 Milvus 连接参数。
 
 ### 3. 启动后端
 
@@ -214,7 +216,7 @@ cp -r dist/* ../../backend/src/main/resources/static/
 
 ## 九、已知限制
 
-- RAG 向量检索需手动启用 Milvus；默认走关键词检索
+- 默认本地向量检索依赖可用的 Embedding 服务；未配置 Embedding 时会降级为关键词检索
 - 口语/写作/翻译模块的部分能力为占位实现，主流程（诊断→计划→练习→答疑→图谱）已完整可用
 - 学习建议由大模型生成，仅供参考，请以教材为准
 

@@ -107,6 +107,7 @@ public class LearningController {
 
     @PostMapping("/start")
     public Result startTask(@RequestBody StartTaskDTO dto) {
+        dto.setStudentId(currentUser.requiredStudentId());
         log.info("开始任务: {}", dto.getTaskId());
         TaskResultDTO result = learningService.startTask(dto);
         return Result.success(result);
@@ -114,6 +115,7 @@ public class LearningController {
 
     @PostMapping("/submit")
     public Result submitTask(@RequestBody SubmitTaskDTO dto) {
+        dto.setStudentId(currentUser.requiredStudentId());
         log.info("提交任务: {}", dto.getTaskId());
         LearningRecord record = learningService.submitTask(dto);
 
@@ -140,6 +142,7 @@ public class LearningController {
 
     @PostMapping("/speaking/submit")
     public Result submitSpeech(@RequestBody SpeechSubmissionDTO dto){
+        dto.setStudentId(currentUser.requiredStudentId());
         log.info("提交口语测评，taskId={}", dto.getTaskId());
         LearningRecord record = learningService.submitSpeech(dto);
 
@@ -268,7 +271,7 @@ public class LearningController {
     public Result generateListeningQuestions(@RequestBody Map<String, Object> body) {
         String title = (String) body.getOrDefault("title", "英语听力练习");
         String category = (String) body.getOrDefault("category", "CET4");
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         String examType = resolveExamType(studentId, category);
         log.info("AI生成听力题目: title={}, category={}, examType={}", title, category, examType);
         var questions = listeningTool.generateQuestionsForMaterial(title, category, examType);
@@ -294,7 +297,7 @@ public class LearningController {
      */
     @PostMapping("/listening/submit-free")
     public Result submitFreeListening(@RequestBody Map<String, Object> body) {
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         Long materialId = body.get("materialId") != null
                 ? ((Number) body.get("materialId")).longValue() : null;
         @SuppressWarnings("unchecked")
@@ -349,6 +352,7 @@ public class LearningController {
     public Result generateSpeakingTopic(
             @RequestParam(required = false) String studentId,
             @RequestParam(required = false) String taskName) {
+        studentId = currentUser.requiredStudentId();
         log.info("AI生成口语话题: studentId={}, taskName={}", studentId, taskName);
         StudentProfile profile = null;
         if (studentId != null && !studentId.isBlank()) {
@@ -377,7 +381,7 @@ public class LearningController {
         Map<String, Object> evaluation = speakingTool.evaluateTranscript(transcript, topic, durationSeconds);
         // 同时保存学习记录
         SpeechSubmissionDTO speechDto = new SpeechSubmissionDTO();
-        speechDto.setStudentId((String) body.get("studentId"));
+        speechDto.setStudentId(currentUser.requiredStudentId());
         Object taskIdObj = body.get("taskId");
         if (taskIdObj != null) {
             speechDto.setTaskId(taskIdObj instanceof Number ? ((Number) taskIdObj).longValue() : null);
@@ -406,6 +410,7 @@ public class LearningController {
      */
     @GetMapping("/writing/generate-topic")
     public Result generateWritingTopic(@RequestParam(required = false) String studentId) {
+        studentId = currentUser.requiredStudentId();
         log.info("AI生成写作题目: studentId={}", studentId);
         StudentProfile profile = null;
         if (studentId != null && !studentId.isBlank()) {
@@ -424,7 +429,7 @@ public class LearningController {
     @PostMapping("/grammar/generate-questions")
     public Result generateGrammarQuestions(@RequestBody Map<String, Object> body) {
         String topic = (String) body.getOrDefault("topic", "英语语法综合练习");
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         StudentProfile profile = loadProfile(studentId);
         log.info("AI生成语法题目: topic={}, examType={}", topic, profile != null ? profile.getExamType() : null);
         var questions = grammarTool.generateQuestions(topic, profile);
@@ -433,7 +438,7 @@ public class LearningController {
 
     @PostMapping("/grammar/submit-free")
     public Result submitFreeGrammar(@RequestBody Map<String, Object> body) {
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
         @SuppressWarnings("unchecked")
@@ -513,7 +518,7 @@ public class LearningController {
     public Result generateReadingQuestions(@RequestBody Map<String, Object> body) {
         String title = (String) body.getOrDefault("title", "英语阅读理解");
         String content = (String) body.getOrDefault("content", "");
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         String levelHint = resolveExamTypeDisplay(studentId);
         // 薄弱项来自 PromptContextService 唯一出口，出题贴近学生真实水平
         String brief = promptContextService.buildProfileBrief(studentId);
@@ -561,7 +566,7 @@ public class LearningController {
 
     @PostMapping("/reading/submit-free")
     public Result submitFreeReading(@RequestBody Map<String, Object> body) {
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
         @SuppressWarnings("unchecked")
@@ -623,7 +628,7 @@ public class LearningController {
     @PostMapping("/translation/generate-source")
     public Result generateTranslationSource(@RequestBody Map<String, Object> body) {
         String direction = (String) body.getOrDefault("direction", "en2zh");
-        String studentId = (String) body.get("studentId");
+        String studentId = currentUser.requiredStudentId();
         log.info("AI生成翻译题目: direction={}, studentId={}", direction, studentId);
 
         String examType = "CET4";
