@@ -12,11 +12,11 @@ public interface LearningService {
 
     PlanOverviewDTO getActivePlanOverview(String studentId);
 
-    List<PlanSectionDTO> getPlanSections(Long planId);
+    List<PlanSectionDTO> getPlanSections(Long planId, String studentId);
 
-    List<PlanTask> getTasksBySection(TaskQueryDTO query);
+    List<PlanTask> getTasksBySection(TaskQueryDTO query, String studentId);
 
-    Object getTaskDetail(Long taskId);
+    Object getTaskDetail(Long taskId, String studentId);
 
     TaskResultDTO startTask(StartTaskDTO dto);
 

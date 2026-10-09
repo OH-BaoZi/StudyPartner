@@ -11,13 +11,20 @@
           <button class="meeko-btn" @click="goPrimaryAction">{{ primaryActionLabel }}</button>
         </div>
 
+        <div v-if="dashboardErrors.length" class="dashboard-alert" role="alert">
+          <span>部分学习数据加载失败：{{ dashboardErrors.join('、') }}</span>
+          <button type="button" @click="loadDashboardData">重试</button>
+        </div>
+
         <div class="study-grid">
           <section class="study-panel task-panel">
             <div class="panel-head">
               <h2>今日待完成任务</h2>
               <a class="meeko-link" @click="$router.push('/learning/tasks')">查看全部 →</a>
             </div>
-            <div v-if="todayTasks.length" class="dashboard-task-list">
+            <div v-if="dataState.tasks === 'loading'" class="panel-status">正在加载今日任务...</div>
+            <div v-else-if="dataState.tasks === 'error'" class="panel-status is-error">今日任务加载失败</div>
+            <div v-else-if="todayTasks.length" class="dashboard-task-list">
               <div v-for="task in todayTasks" :key="task.key" class="dashboard-task">
                 <span class="task-time">{{ task.time }}</span>
                 <span class="task-name">{{ task.name }}</span>
@@ -31,7 +38,9 @@
 
           <section class="study-panel review-panel">
             <div class="panel-head"><h2>到期复习提醒</h2></div>
-            <div class="review-counts">
+            <div v-if="dataState.review === 'loading'" class="panel-status">正在加载复习提醒...</div>
+            <div v-else-if="dataState.review === 'error'" class="panel-status is-error">复习提醒加载失败</div>
+            <div v-else class="review-counts">
               <button @click="$router.push('/learning/vocabulary')">
                 <strong>{{ dueSummary?.dueWords || 0 }}</strong><span>个单词</span>
               </button>
@@ -46,7 +55,9 @@
               <h2>当前薄弱项</h2>
               <a class="meeko-link" @click="$router.push('/knowledge-graph')">查看图谱 →</a>
             </div>
-            <div v-if="weakPoints.length" class="weak-list">
+            <div v-if="dataState.mastery === 'loading'" class="panel-status">正在加载薄弱项...</div>
+            <div v-else-if="dataState.mastery === 'error'" class="panel-status is-error">薄弱项加载失败</div>
+            <div v-else-if="weakPoints.length" class="weak-list">
               <span v-for="point in weakPoints" :key="point.knowledgeId">
                 {{ point.name }} <b>{{ point.masteryLevel }}%</b>
               </span>
@@ -59,8 +70,12 @@
               <h2>最近学习进步</h2>
               <a class="meeko-link" @click="$router.push('/learning/report')">学习报告 →</a>
             </div>
-            <strong class="progress-value">{{ recentProgress.value }}</strong>
-            <p>{{ recentProgress.label }}</p>
+            <div v-if="dataState.progress === 'loading'" class="panel-status">正在加载学习进步...</div>
+            <div v-else-if="dataState.progress === 'error'" class="panel-status is-error">学习进步加载失败</div>
+            <template v-else>
+              <strong class="progress-value">{{ recentProgress.value }}</strong>
+              <p>{{ recentProgress.label }}</p>
+            </template>
           </section>
         </div>
       </div>
@@ -112,27 +127,27 @@
         <div class="incentive-row">
           <div class="incentive-item" @click="$router.push('/points')">
             <span class="incentive-label">积分</span>
-            <span class="incentive-value">{{ incentiveStore.totalPoints }}</span>
+            <span class="incentive-value">{{ dataState.incentive === 'ready' ? incentiveStore.totalPoints : '—' }}</span>
           </div>
           <div class="incentive-item" @click="$router.push('/points')">
             <span class="incentive-label">火花</span>
-            <span class="incentive-value">🔥 {{ incentiveStore.currentStreak }} 天</span>
+            <span class="incentive-value">{{ dataState.incentive === 'ready' ? `🔥 ${incentiveStore.currentStreak} 天` : '—' }}</span>
           </div>
           <div class="incentive-item" :class="{ 'has-alert': hasDue }" @click="$router.push('/learning/vocabulary')">
             <span class="incentive-label">到期复习</span>
-            <span class="incentive-value">{{ dueSummary ? dueSummary.dueWords : 0 }} 词</span>
+            <span class="incentive-value">{{ dataState.review === 'ready' ? (dueSummary?.dueWords || 0) + ' 词' : '—' }}</span>
           </div>
           <div class="incentive-item" :class="{ 'has-alert': unresolvedWrong > 0 }" @click="$router.push('/learning/wrong-questions')">
             <span class="incentive-label">待解决错题</span>
-            <span class="incentive-value">{{ unresolvedWrong }}</span>
+            <span class="incentive-value">{{ dataState.review === 'ready' ? unresolvedWrong : '—' }}</span>
           </div>
           <div class="incentive-item" @click="$router.push('/knowledge-graph')">
             <span class="incentive-label">平均掌握度</span>
-            <span class="incentive-value">{{ avgMastery != null ? avgMastery + '%' : '—' }}</span>
+            <span class="incentive-value">{{ dataState.mastery === 'ready' && avgMastery != null ? avgMastery + '%' : '—' }}</span>
           </div>
           <div class="incentive-item" @click="$router.push('/group')">
             <span class="incentive-label">小组</span>
-            <span class="incentive-value">{{ incentiveStore.myGroups.length }} 个</span>
+            <span class="incentive-value">{{ dataState.incentive === 'ready' ? incentiveStore.myGroups.length + ' 个' : '—' }}</span>
           </div>
           <div class="incentive-item incentive-cta">
             <a class="meeko-link" @click="$router.push('/learning/tasks')">进入学习中心 →</a>
@@ -243,6 +258,25 @@ const avgMastery = ref(null)
 const learningStats = ref(null)
 const masteryList = ref([])
 const knowledgeNames = ref(new Map())
+const dataState = ref({
+  tasks: 'loading',
+  review: 'loading',
+  mastery: 'loading',
+  progress: 'loading',
+  incentive: 'loading'
+})
+const stateLabels = {
+  tasks: '今日任务',
+  review: '复习提醒',
+  mastery: '薄弱项',
+  progress: '学习进步',
+  incentive: '积分与小组'
+}
+const dashboardErrors = computed(() =>
+  Object.entries(dataState.value)
+    .filter(([, state]) => state === 'error')
+    .map(([key]) => stateLabels[key])
+)
 const hasDue = computed(
   () => (dueSummary.value?.dueWords || 0) + (dueSummary.value?.dueWrongQuestions || 0) > 0
 )
@@ -339,45 +373,57 @@ const goToModule = (route) => {
   requireAuth(() => router.push(route))
 }
 
-onMounted(async () => {
-  if (userStore.isLoggedIn) {
-    incentiveStore.fetchPoints(userStore.getUserId)
-    incentiveStore.fetchMyGroups(userStore.getUserId)
-    // 学习概览数据（失败静默，不影响营销区渲染）
-    wrongQuestionsAPI
-      .dueSummary()
-      .then((data) => {
-        dueSummary.value = data
-      })
-      .catch(() => {})
-    wrongQuestionsAPI
-      .unresolvedCount()
-      .then((data) => {
-        unresolvedWrong.value = data?.count || 0
-      })
-      .catch(() => {})
-    await Promise.allSettled([
-      planStore.loadTodayPlan(userStore.getUserId),
-      learningAPI.getStats(userStore.getUserId).then((data) => {
-        learningStats.value = data
-      }),
-      kgAPI.getAll().then((nodes) => {
-        knowledgeNames.value = new Map(
-          (Array.isArray(nodes) ? nodes : []).map((node) => [node.knowledgeId || node.id, node.name])
-        )
-      }),
-      kgAPI.getMastery(userStore.getUserId).then((list) => {
-        masteryList.value = Array.isArray(list) ? list : []
-        const levels = (Array.isArray(list) ? list : [])
-          .map((m) => m.masteryLevel)
-          .filter((v) => v != null)
-        avgMastery.value = levels.length
-          ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length)
-          : null
-      })
-    ])
+const loadPart = async (key, loader) => {
+  dataState.value[key] = 'loading'
+  try {
+    await loader()
+    dataState.value[key] = 'ready'
+  } catch (error) {
+    console.error(`首页${stateLabels[key]}加载失败:`, error)
+    dataState.value[key] = 'error'
   }
-})
+}
+
+const loadDashboardData = async () => {
+  if (!userStore.isLoggedIn) return
+  const studentId = userStore.getUserId
+  await Promise.all([
+    loadPart('tasks', async () => {
+      await planStore.loadTodayPlan(studentId)
+      if (planStore.error) throw planStore.error
+    }),
+    loadPart('review', async () => {
+      const [summary, unresolved] = await Promise.all([
+        wrongQuestionsAPI.dueSummary(),
+        wrongQuestionsAPI.unresolvedCount()
+      ])
+      dueSummary.value = summary
+      unresolvedWrong.value = unresolved?.count || 0
+    }),
+    loadPart('progress', async () => {
+      learningStats.value = await learningAPI.getStats(studentId)
+    }),
+    loadPart('mastery', async () => {
+      const [nodes, list] = await Promise.all([kgAPI.getAll(), kgAPI.getMastery(studentId)])
+      knowledgeNames.value = new Map(
+        (Array.isArray(nodes) ? nodes : []).map((node) => [node.knowledgeId || node.id, node.name])
+      )
+      masteryList.value = Array.isArray(list) ? list : []
+      const levels = masteryList.value.map((item) => item.masteryLevel).filter((value) => value != null)
+      avgMastery.value = levels.length
+        ? Math.round(levels.reduce((sum, value) => sum + value, 0) / levels.length)
+        : null
+    }),
+    loadPart('incentive', async () => {
+      await incentiveStore.fetchPoints(studentId)
+      const pointsError = incentiveStore.error
+      await incentiveStore.fetchMyGroups(studentId)
+      if (pointsError || incentiveStore.error) throw pointsError || incentiveStore.error
+    })
+  ])
+}
+
+onMounted(loadDashboardData)
 </script>
 
 <style scoped lang="scss">
@@ -412,6 +458,39 @@ onMounted(async () => {
 
   p {
     color: var(--text-3);
+  }
+}
+
+.dashboard-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: -16px 0 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-light);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-2);
+  font-size: 14px;
+
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    cursor: pointer;
+    font: inherit;
+  }
+}
+
+.panel-status {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  color: var(--text-3);
+  font-size: 14px;
+
+  &.is-error {
+    color: var(--danger, #b42318);
   }
 }
 

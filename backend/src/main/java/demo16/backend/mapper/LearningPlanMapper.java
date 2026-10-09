@@ -2,6 +2,7 @@ package demo16.backend.mapper;
 
 import demo16.backend.entity.LearningPlan;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -15,6 +16,9 @@ public interface LearningPlanMapper {
 
     LearningPlan selectDetailById(Long planId);
 
+    LearningPlan selectDetailByIdAndStudentId(@Param("planId") Long planId,
+                                               @Param("studentId") String studentId);
+
     void deactivatePlan(Long id);
 
     LearningPlan selectPlanById(Long planId);
@@ -22,4 +26,12 @@ public interface LearningPlanMapper {
     void updatePlanProgess(Long planId, Integer progress);
 
     void updatePlanJson(Long planId, String planJson);
+
+    int updatePlanProgressOwned(@Param("planId") Long planId, @Param("studentId") String studentId,
+                                @Param("progress") Integer progress);
+
+    int updatePlanJsonOwned(@Param("planId") Long planId, @Param("studentId") String studentId,
+                            @Param("planJson") String planJson);
+
+    int deactivatePlanOwned(@Param("planId") Long planId, @Param("studentId") String studentId);
 }

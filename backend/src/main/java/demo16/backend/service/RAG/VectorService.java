@@ -16,6 +16,7 @@ import io.milvus.param.index.CreateIndexParam;
 import io.milvus.response.SearchResultsWrapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +31,9 @@ public class VectorService implements VectorStore {
     private MilvusServiceClient milvusClient;
 
     private static final String COLLECTION_NAME = "learning_materials";
+
+    @Value("${rag.vector-min-score:0.35}")
+    private double vectorMinScore;
 
     /**
      * 向量维度。
@@ -155,7 +159,9 @@ public class VectorService implements VectorStore {
         List<SearchResultsWrapper.IDScore> scores = wrapper.getIDScore(0);
         if (scores != null) {
             for (SearchResultsWrapper.IDScore score : scores) {
-                materialIds.add(score.getLongID());
+                if (score.getScore() >= vectorMinScore) {
+                    materialIds.add(score.getLongID());
+                }
             }
         }
         log.debug("向量检索结果: {} 条", materialIds.size());

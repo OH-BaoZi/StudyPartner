@@ -10,6 +10,9 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Student {
+    public static final String ROLE_STUDENT = "STUDENT";
+    public static final String ROLE_ADMIN = "ADMIN";
+
     private String id;
     private String username;
     private String password;
@@ -18,6 +21,7 @@ public class Student {
     private String email;
     private String phone;
     private Integer status;
+    private String role;
     private LocalDateTime lastLoginAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -115,7 +115,8 @@ public class IncentiveController {
 
     @GetMapping("/group/{groupId}/members")
     public Result getGroupMembers(@PathVariable Long groupId) {
-        List<StudyGroupMember> members = incentiveService.getGroupMembers(groupId);
+        List<StudyGroupMember> members = incentiveService.getGroupMembers(
+                groupId, currentUser.requiredStudentId());
         return Result.success(members);
     }
 

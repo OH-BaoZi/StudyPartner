@@ -20,9 +20,14 @@ public interface PlanTaskMapper {
 
     PlanTask selectById(@Param("id") Long id);
 
+    PlanTask selectByIdAndStudentId(@Param("id") Long id, @Param("studentId") String studentId);
+
     int updateTaskStatus(@Param("id") Long id,
                          @Param("status") String status,
                          @Param("score") Integer score);
+
+    int updateTaskStatusOwned(@Param("id") Long id, @Param("studentId") String studentId,
+                              @Param("status") String status, @Param("score") Integer score);
 
     List<PlanTask> selectByPlanId(@Param("planId") Long planId);
 
@@ -32,5 +37,15 @@ public interface PlanTaskMapper {
                                          @Param("dayNumber") Integer dayNumber,
                                          @Param("status") String status);
 
+    List<PlanTask> selectByPlanIdAndTypeOwned(@Param("planId") Long planId,
+                                              @Param("studentId") String studentId,
+                                              @Param("taskType") String taskType,
+                                              @Param("weekNumber") Integer weekNumber,
+                                              @Param("dayNumber") Integer dayNumber,
+                                              @Param("status") String status);
+
     List<Map<String, Object>> countByPlanGroupByType(@Param("planId") Long planId);
+
+    List<Map<String, Object>> countByPlanAndStudentGroupByType(@Param("planId") Long planId,
+                                                               @Param("studentId") String studentId);
 }

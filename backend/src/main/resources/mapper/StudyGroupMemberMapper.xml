@@ -35,6 +35,11 @@
         SELECT COUNT(*) FROM study_group_member WHERE group_id = #{groupId}
     </select>
 
+    <select id="countByGroupAndStudent" resultType="int">
+        SELECT COUNT(*) FROM study_group_member
+        WHERE group_id = #{groupId} AND student_id = #{studentId}
+    </select>
+
     <select id="countStudiedToday" resultType="int">
         SELECT COUNT(*) FROM study_group_member WHERE group_id = #{groupId} AND studied_today = 1
     </select>

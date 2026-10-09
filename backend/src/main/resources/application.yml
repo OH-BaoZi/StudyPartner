@@ -52,6 +52,8 @@ vector:
 rag:
   # 优先向量（语义）检索；未命中或不可用时自动回退关键词检索
   vector-retrieval-enabled: true
+  # 低于该余弦/IP 分数的向量结果视为未命中，避免弱相关资料成为引用证据
+  vector-min-score: ${RAG_VECTOR_MIN_SCORE:0.35}
 
 # 向量嵌入模型
 #
@@ -96,7 +98,7 @@ agent:
   # 是否允许把写操作工具暴露给模型（如调整学习计划）
   allow-write-tools: false
   # 是否注册诊断用探针工具
-  diagnostic-tools-enabled: true
+  diagnostic-tools-enabled: ${AGENT_DIAGNOSTIC_TOOLS_ENABLED:false}
   # SSE 流式接口的连接超时（秒），覆盖工具多轮调用 + 最终回答生成的总时长
   sse-timeout-seconds: 180
   # SSE 心跳间隔（秒）：注释帧保活代理连接，前端忽略其内容

@@ -112,14 +112,15 @@ public class WrongQuestionService {
                 limit == null || limit <= 0 ? 10 : Math.min(limit, 50));
     }
 
-    public WrongQuestion getById(Long id) {
-        return id == null ? null : wrongQuestionMapper.selectById(id);
+    public WrongQuestion getById(Long id, String studentId) {
+        return id == null || studentId == null ? null
+                : wrongQuestionMapper.selectByIdAndStudentId(id, studentId);
     }
 
     /** 标记已解决（重练答对时调用），同时清掉复习调度 */
-    public boolean markResolved(Long id) {
-        if (id == null) return false;
-        WrongQuestion wq = wrongQuestionMapper.selectById(id);
+    public boolean markResolved(Long id, String studentId) {
+        if (id == null || studentId == null) return false;
+        WrongQuestion wq = wrongQuestionMapper.selectByIdAndStudentId(id, studentId);
         if (wq == null) return false;
         wq.setStatus(WrongQuestion.STATUS_RESOLVED);
         wq.setLastPracticedAt(LocalDateTime.now());

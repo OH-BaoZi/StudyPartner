@@ -9,6 +9,9 @@ import demo16.backend.entity.Student;
 import demo16.backend.vo.student.StudentVO;
 import demo16.backend.service.StudentService;
 import demo16.backend.util.JwtUtil;
+import demo16.backend.security.CurrentUser;
+import demo16.backend.security.RequestRateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.annotation.Validated;
@@ -32,13 +35,19 @@ public class StudentController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private CurrentUser currentUser;
+
+    @Autowired
+    private RequestRateLimiter rateLimiter;
+
     @PostMapping("login")
     public Result<Map<String,Object>> login(@Validated @RequestBody StudentLoginDTO dto){
         try {
             Student student = studentService.login(dto);
 
             // ========== 新增：生成 JWT token ==========
-            String token = jwtUtil.generateToken(student.getId());
+            String token = jwtUtil.generateToken(student.getId(), student.getRole());
 
             // 返回学生信息 + token
             Map<String, Object> data = new HashMap<>();
@@ -49,6 +58,7 @@ public class StudentController {
             data.put("email", student.getEmail());
             data.put("phone", student.getPhone());
             data.put("lastLoginAt", student.getLastLoginAt());
+            data.put("role", student.getRole());
             data.put("token", token);  // 新增：返回 token 给前端
 
             return Result.success(data);
@@ -92,6 +102,7 @@ public class StudentController {
      */
     @GetMapping("/{id}")
     public Result<StudentVO> getById(@PathVariable String id) {
+        currentUser.requireSelfOrAdmin(id);
         try {
             Student student = studentService.getById(id);
             // 清除密码
@@ -110,6 +121,7 @@ public class StudentController {
      */
     @GetMapping("/list")
     public Result<List<StudentVO>> getAll() {
+        currentUser.requireAdmin();
         try {
             List<Student> students = studentService.getAll();
             // 清除所有密码
@@ -130,6 +142,7 @@ public class StudentController {
     public Result<StudentVO> update(
             @PathVariable String id,
             @Validated @RequestBody StudentUpdateDTO dto) {
+        currentUser.requireSelfOrAdmin(id);
         try {
             Student student = studentService.update(id, dto);
             // 清除密码
@@ -150,6 +163,7 @@ public class StudentController {
     public Result<Void> changePassword(
             @PathVariable String id,
             @Validated @RequestBody ChangePasswordDTO dto) {
+        currentUser.requireSelf(id);
         try {
             studentService.changePassword(id, dto);
             return Result.success(null);
@@ -166,6 +180,7 @@ public class StudentController {
      */
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable String id) {
+        currentUser.requireSelfOrAdmin(id);
         try {
             studentService.delete(id);
             return Result.success(null);
@@ -181,7 +196,8 @@ public class StudentController {
      * GET /api/student/check/username?username=xxx
      */
     @GetMapping("/check/username")
-    public Result<Map<String, Object>> checkUsername(@RequestParam String username) {
+    public Result<Map<String, Object>> checkUsername(@RequestParam String username, HttpServletRequest request) {
+        limitAvailabilityChecks(request);
         boolean exists = studentService.existsByUsername(username);
         Map<String, Object> data = new HashMap<>();
         data.put("exists", exists);
@@ -194,7 +210,8 @@ public class StudentController {
      * GET /api/student/check/phone?phone=xxx
      */
     @GetMapping("/check/phone")
-    public Result<Map<String, Object>> checkPhone(@RequestParam String phone) {
+    public Result<Map<String, Object>> checkPhone(@RequestParam String phone, HttpServletRequest request) {
+        limitAvailabilityChecks(request);
         boolean exists = studentService.existsByPhone(phone);
         Map<String, Object> data = new HashMap<>();
         data.put("exists", exists);
@@ -207,10 +224,15 @@ public class StudentController {
      * GET /api/student/check/email?email=xxx
      */
     @GetMapping("/check/email")
-    public Result<Map<String, Object>> checkEmail(@RequestParam String email) {
+    public Result<Map<String, Object>> checkEmail(@RequestParam String email, HttpServletRequest request) {
+        limitAvailabilityChecks(request);
         boolean exists = studentService.existsByEmail(email);
         Map<String, Object> data = new HashMap<>();
         data.put("exists", exists);
         return Result.success(data);
+    }
+
+    private void limitAvailabilityChecks(HttpServletRequest request) {
+        rateLimiter.requirePermit("student-availability:" + request.getRemoteAddr(), 20, 60_000L);
     }
 }

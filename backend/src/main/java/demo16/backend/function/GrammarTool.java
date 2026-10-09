@@ -104,12 +104,15 @@ public class GrammarTool implements LearningTool {
     }
 
     public Map<String, Object> evaluateAnswers(String studentId, List<Map<String, Object>> questions, List<String> answers) {
+        List<Map<String, Object>> safeQuestions = questions == null ? Collections.emptyList() : questions;
         int correct = 0;
-        int total = questions.size();
+        int total = safeQuestions.size();
         if (answers != null) {
-            for (int i = 0; i < Math.min(questions.size(), answers.size()); i++) {
+            for (int i = 0; i < Math.min(safeQuestions.size(), answers.size()); i++) {
                 String studentAnswer = String.valueOf(answers.get(i)).trim().toUpperCase();
-                String correctAnswer = String.valueOf(questions.get(i).getOrDefault("answer", "")).trim().toUpperCase();
+                Map<String, Object> question = safeQuestions.get(i);
+                if (question == null) continue;
+                String correctAnswer = String.valueOf(question.getOrDefault("answer", "")).trim().toUpperCase();
                 if (studentAnswer.equals(correctAnswer)) correct++;
             }
         }

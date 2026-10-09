@@ -11,15 +11,15 @@ public interface PlanService {
 
     List<LearningPlan> getHistoryPlans(String studentId);
 
-    LearningPlan getPlanDetailById(Long planId);
+    LearningPlan getPlanDetailById(Long planId, String studentId);
 
-    void updatePlanProgress(Long planId, Integer progress);
+    void updatePlanProgress(Long planId, String studentId, Integer progress);
 
-    LearningPlan adjustPlan(Long planId, AdjustPlanDTO dto);
+    LearningPlan adjustPlan(Long planId, String studentId, AdjustPlanDTO dto);
 
     LearningPlan regeneratePlan(String studentId, GeneratePlanDTO dto);
 
-    void deletePlan(Long planId);
+    void deletePlan(Long planId, String studentId);
 
     LearningPlan getTodayPlan(String studentId);
 }

@@ -105,14 +105,20 @@ public class ListeningTool implements LearningTool {
      * 对外暴露的方法：评估听力答案（供自由模式使用）
      */
     public Map<String, Object> evaluateAnswers(List<Map<String, Object>> questions, List<String> studentAnswers) {
+        // 自由模式允许客户端省略题目或答案；统一按空列表处理，避免备用评分阶段越界/空指针。
+        List<Map<String, Object>> safeQuestions = questions == null ? Collections.emptyList() : questions;
+        List<String> safeStudentAnswers = studentAnswers == null ? Collections.emptyList() : studentAnswers;
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名专业的英语听力评分专家。请根据以下题目和答案进行评分。\n\n");
         prompt.append("【题目与正确答案】\n");
-        for (int i = 0; i < questions.size(); i++) {
-            Map<String, Object> q = questions.get(i);
+        for (int i = 0; i < safeQuestions.size(); i++) {
+            Map<String, Object> q = safeQuestions.get(i);
+            if (q == null) {
+                continue;
+            }
             prompt.append("第").append(i + 1).append("题：").append(q.get("stem")).append("\n");
             prompt.append("  正确答案：").append(q.get("answer")).append("\n");
-            prompt.append("  学生答案：").append(studentAnswers != null && i < studentAnswers.size() ? studentAnswers.get(i) : "未作答").append("\n\n");
+            prompt.append("  学生答案：").append(i < safeStudentAnswers.size() ? safeStudentAnswers.get(i) : "未作答").append("\n\n");
         }
 
         prompt.append("【输出格式（严格JSON）】\n");
@@ -135,10 +141,14 @@ public class ListeningTool implements LearningTool {
 
         // 备用
         int correct = 0;
-        int total = questions.size();
-        for (int i = 0; i < questions.size() && i < studentAnswers.size(); i++) {
-            String correctAnswer = (String) questions.get(i).get("answer");
-            String studentAnswer = studentAnswers.get(i);
+        int total = safeQuestions.size();
+        for (int i = 0; i < safeQuestions.size() && i < safeStudentAnswers.size(); i++) {
+            Map<String, Object> question = safeQuestions.get(i);
+            if (question == null) {
+                continue;
+            }
+            String correctAnswer = (String) question.get("answer");
+            String studentAnswer = safeStudentAnswers.get(i);
             if (correctAnswer != null && correctAnswer.equalsIgnoreCase(studentAnswer != null ? studentAnswer.replaceFirst("^[A-D]\\.\\s*", "").trim() : "")) {
                 correct++;
             }

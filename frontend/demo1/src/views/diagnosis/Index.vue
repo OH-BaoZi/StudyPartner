@@ -818,7 +818,10 @@ const startRecording = async (idx) => {
   rec.maxAlternatives = 1
 
   rec.onresult = async (event) => {
-    const transcript = event.results[0][0].transcript
+    const firstResult = event.results?.[0]
+    const firstAlternative = firstResult?.[0]
+    if (!firstAlternative?.transcript) return
+    const transcript = firstAlternative.transcript
     if (!speakingResults.value[idx]) {
       speakingResults.value[idx] = { promptId: prompt.promptId, promptText: prompt.text }
     }

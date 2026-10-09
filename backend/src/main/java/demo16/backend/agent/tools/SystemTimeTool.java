@@ -22,7 +22,7 @@ import java.util.Map;
  * <p>可通过 {@code agent.diagnostic-tools-enabled=false} 在生产环境关闭。
  */
 @Component
-@ConditionalOnProperty(name = "agent.diagnostic-tools-enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "agent.diagnostic-tools-enabled", havingValue = "true", matchIfMissing = false)
 public class SystemTimeTool implements AgentCapabilityTool {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");

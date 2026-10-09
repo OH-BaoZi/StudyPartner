@@ -122,10 +122,10 @@ class WrongQuestionServiceTest {
         existing.setStatus(WrongQuestion.STATUS_UNRESOLVED);
         existing.setWrongCount(1);
         existing.setDueAt(java.time.LocalDateTime.now());
-        when(wrongQuestionMapper.selectById(7L)).thenReturn(existing);
+        when(wrongQuestionMapper.selectByIdAndStudentId(7L, "s1")).thenReturn(existing);
         when(wrongQuestionMapper.update(any(WrongQuestion.class))).thenReturn(1);
 
-        boolean ok = service.markResolved(7L);
+        boolean ok = service.markResolved(7L, "s1");
 
         assertTrue(ok);
         ArgumentCaptor<WrongQuestion> captor = ArgumentCaptor.forClass(WrongQuestion.class);

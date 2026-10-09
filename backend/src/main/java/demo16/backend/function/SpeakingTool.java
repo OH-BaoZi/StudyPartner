@@ -56,9 +56,12 @@ public class SpeakingTool implements LearningTool {
         // 从答案中提取转写文本
         String transcript = "";
         if (dto.getAnswers() != null && !dto.getAnswers().isEmpty()) {
-            Object transcriptObj = dto.getAnswers().get(0).get("transcript");
-            if (transcriptObj != null) {
-                transcript = transcriptObj.toString();
+            Map<String, Object> firstAnswer = dto.getAnswers().get(0);
+            if (firstAnswer != null) {
+                Object transcriptObj = firstAnswer.get("transcript");
+                if (transcriptObj != null) {
+                    transcript = transcriptObj.toString();
+                }
             }
         }
 

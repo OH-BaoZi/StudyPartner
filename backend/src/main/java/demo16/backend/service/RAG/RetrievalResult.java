@@ -23,7 +23,7 @@ public class RetrievalResult {
     public static final String MODE_VECTOR = "VECTOR";
     /** 关键词检索命中 */
     public static final String MODE_KEYWORD = "KEYWORD";
-    /** 关键词未命中，兜底返回热门资料 */
+    /** 关键词未命中，仅提供不可引用的热门推荐 */
     public static final String MODE_FALLBACK_POPULAR = "FALLBACK_POPULAR";
     /** 无结果（入参为空或检索失败） */
     public static final String MODE_EMPTY = "EMPTY";
@@ -39,6 +39,9 @@ public class RetrievalResult {
 
     /** 带引用元数据的材料列表 */
     private List<RagCitationDTO> citations = new ArrayList<>();
+
+    /** 推荐资料，不属于检索证据，不得生成引用。 */
+    private List<LearningMaterial> recommendations = new ArrayList<>();
 
     public boolean isEmpty() {
         return materials == null || materials.isEmpty();

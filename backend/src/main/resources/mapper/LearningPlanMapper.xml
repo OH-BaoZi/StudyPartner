@@ -26,6 +26,11 @@
         WHERE id = #{id}
     </select>
 
+    <select id="selectDetailByIdAndStudentId" resultType="demo16.backend.entity.LearningPlan">
+        SELECT * FROM learning_plan
+        WHERE id = #{planId} AND student_id = #{studentId}
+    </select>
+
     <select id="selectPlanById" resultType="demo16.backend.entity.LearningPlan">
         SELECT * FROM learning_plan
         WHERE id = #{id}
@@ -77,6 +82,24 @@
         UPDATE learning_plan
         SET plan_json = #{planJson}, updated_at = NOW()
         WHERE id = #{id}
+    </update>
+
+    <update id="updatePlanProgressOwned">
+        UPDATE learning_plan
+        SET progress = #{progress}, updated_at = NOW()
+        WHERE id = #{planId} AND student_id = #{studentId}
+    </update>
+
+    <update id="updatePlanJsonOwned">
+        UPDATE learning_plan
+        SET plan_json = #{planJson}, updated_at = NOW()
+        WHERE id = #{planId} AND student_id = #{studentId}
+    </update>
+
+    <update id="deactivatePlanOwned">
+        UPDATE learning_plan
+        SET is_active = 0, updated_at = NOW()
+        WHERE id = #{planId} AND student_id = #{studentId}
     </update>
 
 </mapper>

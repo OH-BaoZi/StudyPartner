@@ -1,6 +1,8 @@
 package demo16.backend.service.impl;
 
 import demo16.backend.entity.*;
+import demo16.backend.common.ForbiddenException;
+import demo16.backend.common.ResourceNotFoundException;
 import demo16.backend.mapper.*;
 import demo16.backend.service.IncentiveService;
 import lombok.extern.slf4j.Slf4j;
@@ -159,7 +161,10 @@ public class IncentiveServiceImpl implements IncentiveService {
     public void leaveGroup(String studentId, Long groupId) {
         StudyGroup group = groupMapper.selectById(groupId);
         if (group == null) return;
-        memberMapper.deleteByGroupAndStudent(groupId, studentId);
+        int deleted = memberMapper.deleteByGroupAndStudent(groupId, studentId);
+        if (deleted == 0) {
+            throw new ForbiddenException("当前学生不是该小组成员");
+        }
         groupMapper.updateMemberCount(groupId, -1);
         // 如果小组没人了，标记为不活跃
         int remaining = memberMapper.countByGroupId(groupId);
@@ -174,7 +179,8 @@ public class IncentiveServiceImpl implements IncentiveService {
     }
 
     @Override
-    public List<StudyGroupMember> getGroupMembers(Long groupId) {
+    public List<StudyGroupMember> getGroupMembers(Long groupId, String studentId) {
+        requireGroupMember(groupId, studentId);
         return memberMapper.selectByGroupId(groupId);
     }
 
@@ -186,7 +192,8 @@ public class IncentiveServiceImpl implements IncentiveService {
     @Override
     public Map<String, Object> getGroupDetail(Long groupId, String studentId) {
         StudyGroup group = groupMapper.selectById(groupId);
-        if (group == null) return null;
+        if (group == null) throw new ResourceNotFoundException("小组不存在");
+        requireGroupMember(groupId, studentId);
         List<StudyGroupMember> members = memberMapper.selectByGroupId(groupId);
         Map<String, Object> result = new HashMap<>();
         result.put("group", group);
@@ -194,6 +201,12 @@ public class IncentiveServiceImpl implements IncentiveService {
         result.put("isMember", members.stream().anyMatch(m -> m.getStudentId().equals(studentId)));
         result.put("allStudiedToday", group.getAllStudiedToday());
         return result;
+    }
+
+    private void requireGroupMember(Long groupId, String studentId) {
+        if (memberMapper.countByGroupAndStudent(groupId, studentId) == 0) {
+            throw new ForbiddenException("仅小组成员可查看成员信息");
+        }
     }
 
     // ==================== 内部方法 ====================

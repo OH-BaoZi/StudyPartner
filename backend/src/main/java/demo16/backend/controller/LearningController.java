@@ -88,21 +88,23 @@ public class LearningController {
     @GetMapping("/plan/{planId}/sections")
     public Result getSections(@PathVariable Long planId) {
         log.info("获取分区列表: {}", planId);
-        List<PlanSectionDTO> sections = learningService.getPlanSections(planId);
+        List<PlanSectionDTO> sections = learningService.getPlanSections(
+                planId, currentUser.requiredStudentId());
         return Result.success(sections);
     }
 
     @GetMapping("/section/tasks")
     public Result getTasksBySection(TaskQueryDTO query) {
         log.info("查询分区任务: planId={}, type={}", query.getPlanId(), query.getTaskType());
-        List<PlanTask> tasks = learningService.getTasksBySection(query);
+        List<PlanTask> tasks = learningService.getTasksBySection(
+                query, currentUser.requiredStudentId());
         return Result.success(tasks);
     }
 
     @GetMapping("/task/{taskId}")
     public Result getTaskDetail(@PathVariable Long taskId) {
         log.info("获取任务详情: {}", taskId);
-        return Result.success(learningService.getTaskDetail(taskId));
+        return Result.success(learningService.getTaskDetail(taskId, currentUser.requiredStudentId()));
     }
 
     @PostMapping("/start")

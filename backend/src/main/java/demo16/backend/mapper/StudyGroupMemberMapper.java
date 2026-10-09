@@ -16,6 +16,7 @@ public interface StudyGroupMemberMapper {
     int updateContribution(@Param("groupId") Long groupId, @Param("studentId") String studentId,
                            @Param("points") int points);
     int countByGroupId(@Param("groupId") Long groupId);
+    int countByGroupAndStudent(@Param("groupId") Long groupId, @Param("studentId") String studentId);
     int countStudiedToday(@Param("groupId") Long groupId);
     int resetDailyStatus(@Param("groupId") Long groupId);
 }

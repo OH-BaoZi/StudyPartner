@@ -148,7 +148,7 @@ public class RAGServiceImpl implements RAGService {
             }
         }
 
-        //6、兜底：关键词未命中时选取热门资料（仍按相关性排序后截取 topK）
+        //6、未命中：热门资料只作为推荐，不写入证据材料与引用。
         try {
             List<LearningMaterial> candidates = learningMaterialMapper.selectPublishedTop(CANDIDATE_LIMIT);
             if (candidates != null && !candidates.isEmpty()) {
@@ -159,10 +159,11 @@ public class RAGServiceImpl implements RAGService {
                         : ranked;
                 result.setMode(RetrievalResult.MODE_FALLBACK_POPULAR);
                 result.setKeywords(keywords);
-                result.setMaterials(top);
-                result.setCitations(toCitations(top, null));
+                result.setRecommendations(top);
+                result.setMaterials(new ArrayList<>());
+                result.setCitations(new ArrayList<>());
                 cacheResult(cacheKey, result);
-                log.info("RAG 关键词未命中，兜底返回 {} 条热门资料", top.size());
+                log.info("RAG 关键词未命中，提供 {} 条不可引用的热门推荐", top.size());
             }
         } catch (Exception e) {
             log.error("RAG 获取热门资料失败：{}", e.getMessage());
@@ -393,7 +394,30 @@ public class RAGServiceImpl implements RAGService {
         if (candidates.isEmpty()) {
             return new ArrayList<>();
         }
+        candidates = candidates.stream()
+                .filter(material -> lexicalRelevanceScore(material, keywords) >= 1.0)
+                .collect(Collectors.toList());
+        if (candidates.isEmpty()) {
+            return new ArrayList<>();
+        }
         return sortedByScore(candidates, scoreByRelevance(candidates, keywords));
+    }
+
+    private double lexicalRelevanceScore(LearningMaterial material, List<String> keywords) {
+        double score = 0.0;
+        String title = safeLower(material.getTitle());
+        String topic = safeLower(material.getTopic());
+        String content = safeLower(material.getContent());
+        String tags = safeLower(material.getTags());
+        for (String keyword : keywords) {
+            String value = safeLower(keyword);
+            if (value.isBlank()) continue;
+            if (title.contains(value)) score += 5.0;
+            if (topic.contains(value)) score += 3.0;
+            if (tags.contains(value)) score += 3.0;
+            if (content.contains(value)) score += 1.0;
+        }
+        return score;
     }
 
     private List<LearningMaterial> truncateTop(List<LearningMaterial> ranked, int k) {

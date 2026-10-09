@@ -12,6 +12,7 @@ public class StudentVO {
     private String email;
     private String phone;
     private Integer status;
+    private String role;
     private String lastLoginAt;
     private String createdAt;
     private String updatedAt;
@@ -26,6 +27,7 @@ public class StudentVO {
         target.email = source.getEmail();
         target.phone = source.getPhone();
         target.status = source.getStatus();
+        target.role = source.getRole();
         target.lastLoginAt = source.getLastLoginAt() == null ? null : source.getLastLoginAt().toString();
         target.createdAt = source.getCreatedAt() == null ? null : source.getCreatedAt().toString();
         target.updatedAt = source.getUpdatedAt() == null ? null : source.getUpdatedAt().toString();

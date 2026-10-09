@@ -117,7 +117,7 @@ class RAGServiceImplTest {
     }
 
     @Test
-    @DisplayName("两路都未命中时兜底返回热门资料")
+    @DisplayName("两路都未命中时热门资料仅作为推荐，不得成为证据")
     void bothMissFallsBackToPopular() {
         when(learningMaterialMapper.searchByKeyword(anyString(), anyInt()))
                 .thenReturn(Collections.emptyList());
@@ -127,7 +127,9 @@ class RAGServiceImplTest {
         RetrievalResult result = service.retrieveWithTrace("生僻查询词", 5);
 
         assertEquals(RetrievalResult.MODE_FALLBACK_POPULAR, result.getMode());
-        assertEquals(9L, result.getMaterials().get(0).getId().longValue());
+        assertTrue(result.getMaterials().isEmpty());
+        assertTrue(result.getCitations().isEmpty());
+        assertEquals(9L, result.getRecommendations().get(0).getId().longValue());
     }
 
     @Test

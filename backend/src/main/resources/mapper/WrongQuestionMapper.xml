@@ -37,7 +37,7 @@
             wrong_count        = #{wrongCount},
             last_practiced_at  = #{lastPracticedAt},
             due_at             = #{dueAt}
-        where id = #{id}
+        where id = #{id} and student_id = #{studentId}
     </update>
 
     <select id="selectByStudent" resultType="demo16.backend.entity.WrongQuestion">
@@ -62,8 +62,8 @@
         limit #{limit}
     </select>
 
-    <select id="selectById" resultType="demo16.backend.entity.WrongQuestion">
-        select * from wrong_question where id = #{id}
+    <select id="selectByIdAndStudentId" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question where id = #{id} and student_id = #{studentId}
     </select>
 
     <select id="countUnresolved" resultType="int">

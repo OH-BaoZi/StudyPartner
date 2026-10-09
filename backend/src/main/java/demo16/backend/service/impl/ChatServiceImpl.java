@@ -480,6 +480,9 @@ public class ChatServiceImpl implements ChatService {
         if (studentId == null || studentId.isBlank() || sessionId == null || sessionId.isBlank()) {
             return Collections.emptyList();
         }
+        if (limit <= 0) {
+            return Collections.emptyList();
+        }
         List<ChatHistory> history = chatHistoryService.getByStudentAndSession(studentId, sessionId);
         if (history == null || history.size() <= limit) {
             return history;

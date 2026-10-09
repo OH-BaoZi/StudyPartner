@@ -101,7 +101,7 @@ public class WrongQuestionController {
     /** 标记已解决 */
     @PostMapping("/{id}/resolve")
     public Result resolve(@PathVariable Long id) {
-        boolean ok = wrongQuestionService.markResolved(id);
+        boolean ok = wrongQuestionService.markResolved(id, currentUser.requiredStudentId());
         return ok ? Result.success(Map.of("resolved", true)) : Result.error("错题不存在");
     }
 
@@ -135,8 +135,8 @@ public class WrongQuestionController {
     @PostMapping("/{id}/similar")
     public Result similar(@PathVariable Long id) {
         String studentId = currentUser.requiredStudentId();
-        WrongQuestion wq = wrongQuestionService.getById(id);
-        if (wq == null || !studentId.equals(wq.getStudentId())) {
+        WrongQuestion wq = wrongQuestionService.getById(id, studentId);
+        if (wq == null) {
             return Result.notFound("错题不存在");
         }
         String prompt = buildSimilarPrompt(wq);
@@ -161,8 +161,8 @@ public class WrongQuestionController {
     @PostMapping("/{id}/repractice")
     public Result repractice(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         String studentId = currentUser.requiredStudentId();
-        WrongQuestion wq = wrongQuestionService.getById(id);
-        if (wq == null || !studentId.equals(wq.getStudentId())) {
+        WrongQuestion wq = wrongQuestionService.getById(id, studentId);
+        if (wq == null) {
             return Result.notFound("错题不存在");
         }
         String stem = str(body.get("stem"));
@@ -185,7 +185,7 @@ public class WrongQuestionController {
 
         // 错题状态与计数
         if (correct) {
-            wrongQuestionService.markResolved(id);
+            wrongQuestionService.markResolved(id, studentId);
         } else {
             // 再错一次：wrong_count 累加，并刷新最新作答
             wrongQuestionService.recordWrong(studentId, WrongQuestion.SOURCE_AGENT_EVAL,

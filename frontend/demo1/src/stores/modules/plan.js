@@ -17,6 +17,7 @@ export const usePlanStore = defineStore('plan', () => {
   // 计划是否已保存（无未保存的修改）
   const planSaved = ref(false)
   const loading = ref(false)
+  const error = ref(null)
   const aiGenerating = ref(false)
 
   // 今日任务完成状态 key = `${slotId}|${moduleId}`
@@ -100,6 +101,7 @@ export const usePlanStore = defineStore('plan', () => {
   // 加载今日计划
   const loadTodayPlan = async (studentId) => {
     loading.value = true
+    error.value = null
     try {
       const plan = await planAPI.getTodayPlan(studentId)
       if (plan) {
@@ -113,7 +115,9 @@ export const usePlanStore = defineStore('plan', () => {
       }
     } catch (err) {
       console.error('加载今日计划失败:', err)
+      error.value = err
       currentPlan.value = null
+      clearTimeline()
       planSaved.value = false
     } finally {
       loading.value = false
@@ -162,7 +166,7 @@ export const usePlanStore = defineStore('plan', () => {
       if (Array.isArray(planData.weeklyPlans) && planData.weeklyPlans.length) {
         // 取第一周的任务
         const week1 = planData.weeklyPlans[0]
-        const tasks = week1.tasks || []
+        const tasks = Array.isArray(week1?.tasks) ? week1.tasks : []
         // 按顺序分配到时间轴的6个时间段
         tasks.forEach((task, idx) => {
           const slotIdx = idx % timeSlots.value.length
@@ -265,6 +269,7 @@ export const usePlanStore = defineStore('plan', () => {
     timeSlots,
     planSaved,
     loading,
+    error,
     aiGenerating,
     completedItemKeys,
     totalTasks,

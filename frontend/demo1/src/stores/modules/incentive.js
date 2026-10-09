@@ -7,6 +7,7 @@ export const useIncentiveStore = defineStore('incentive', () => {
   const records = ref([])
   const myGroups = ref([])
   const loading = ref(false)
+  const error = ref(null)
 
   const totalPoints = computed(() => points.value?.totalPoints ?? 0)
   const currentStreak = computed(() => points.value?.currentStreak ?? 0)
@@ -19,11 +20,12 @@ export const useIncentiveStore = defineStore('incentive', () => {
 
   async function fetchPoints(studentId) {
     if (!studentId) return
+    error.value = null
     try {
       const data = await incentiveAPI.getPoints(studentId)
       points.value = data
-    } catch {
-      /* ignore */
+    } catch (err) {
+      error.value = err
     }
   }
 
@@ -46,10 +48,12 @@ export const useIncentiveStore = defineStore('incentive', () => {
   async function fetchMyGroups(studentId) {
     if (!studentId) return
     loading.value = true
+    error.value = null
     try {
       const data = await incentiveAPI.getMyGroups(studentId)
       myGroups.value = data || []
-    } catch {
+    } catch (err) {
+      error.value = err
       myGroups.value = []
     } finally {
       loading.value = false
@@ -78,6 +82,7 @@ export const useIncentiveStore = defineStore('incentive', () => {
     records,
     myGroups,
     loading,
+    error,
     totalPoints,
     currentStreak,
     maxStreak,

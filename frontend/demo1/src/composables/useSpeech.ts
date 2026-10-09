@@ -99,7 +99,10 @@ export function useSpeech(options: SpeechOptions = {}) {
     recognition.onresult = (event: any) => {
       let finalText = ''
       for (let i = 0; i < event.results.length; i++) {
-        if (event.results[i].isFinal) finalText += event.results[i][0].transcript
+        const result = event.results[i]
+        const alternative = result?.[0]
+        if (!alternative?.transcript) continue
+        if (result.isFinal) finalText += alternative.transcript
       }
       if (finalText.trim()) onResult(finalText.trim())
     }

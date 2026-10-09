@@ -49,6 +49,9 @@ public class LocalVectorStore implements VectorStore {
     @Value("${vector.local.auto-build:true}")
     private boolean autoBuild;
 
+    @Value("${rag.vector-min-score:0.35}")
+    private double vectorMinScore;
+
     private final AtomicBoolean building = new AtomicBoolean(false);
 
     public LocalVectorStore(EmbeddingService embeddingService,
@@ -162,6 +165,7 @@ public class LocalVectorStore implements VectorStore {
         // 归一化后点积即余弦相似度，无需开方
         return index.entrySet().stream()
                 .map(e -> Map.entry(e.getKey(), dot(query, e.getValue())))
+                .filter(entry -> entry.getValue() >= vectorMinScore)
                 .sorted((a, b) -> Float.compare(b.getValue(), a.getValue()))
                 .limit(topK)
                 .map(Map.Entry::getKey)

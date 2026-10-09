@@ -134,7 +134,7 @@
           </div>
           <div v-else class="growth-empty">
             已有 1 次学情记录（{{
-              sourceLabel(history[0].source)
+              sourceLabel(history?.[0]?.source)
             }}）。继续学习后，这里将展示学习前后的对比曲线。
           </div>
         </template>

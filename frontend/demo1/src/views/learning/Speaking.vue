@@ -227,7 +227,10 @@ const initRecognition = () => {
     let interimTranscript = ''
 
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      const transcript = event.results[i][0].transcript
+      const result = event.results[i]
+      const alternative = result?.[0]
+      if (!alternative?.transcript) continue
+      const transcript = alternative.transcript
       if (event.results[i].isFinal) {
         finalTranscript += transcript
       } else {

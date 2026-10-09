@@ -46,6 +46,7 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
         //token有效 把学生id放入req中供后续使用
         String studentId = jwtUtil.getStudentIdFromToken(token);
         request.setAttribute("studentId", studentId);
+        request.setAttribute("role", jwtUtil.getRoleFromToken(token));
 
         return true;
     }

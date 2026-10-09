@@ -40,12 +40,17 @@ public class JwtUtil {
 
     //生成 JWT Token
     public String generateToken(String studentId) {
+        return generateToken(studentId, "STUDENT");
+    }
+
+    public String generateToken(String studentId, String role) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expiration);
 
         return Jwts.builder()
                 .setSubject(studentId)
                 .claim("studentId", studentId)
+                .claim("role", "ADMIN".equalsIgnoreCase(role) ? "ADMIN" : "STUDENT")
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
@@ -55,6 +60,11 @@ public class JwtUtil {
     //从 token 中提取学生 ID
     public String getStudentIdFromToken(String token) {
         return parseClaims(token).getSubject();
+    }
+
+    public String getRoleFromToken(String token) {
+        String role = parseClaims(token).get("role", String.class);
+        return "ADMIN".equalsIgnoreCase(role) ? "ADMIN" : "STUDENT";
     }
 
     //验证 token 是否有效

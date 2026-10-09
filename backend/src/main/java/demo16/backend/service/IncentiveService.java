@@ -33,7 +33,7 @@ public interface IncentiveService {
     List<StudyGroup> getMyGroups(String studentId);
 
     /** 获取小组成员列表 */
-    List<StudyGroupMember> getGroupMembers(Long groupId);
+    List<StudyGroupMember> getGroupMembers(Long groupId, String studentId);
 
     /** 获取小组排行榜 */
     List<StudyGroup> getGroupLeaderboard(int limit);

@@ -576,10 +576,12 @@ public class AIService {
     /**
      * 重载方法：Controller 直接调用，只需要 planId + dto
      */
-    public Map<String, Object> adjustLearningPlans(Long planId, demo16.backend.dto.AIAdjustPlanDTO dto) {
+    public Map<String, Object> adjustLearningPlans(Long planId, String studentId,
+                                                    demo16.backend.dto.AIAdjustPlanDTO dto) {
         // 1. 查询旧计划
-        demo16.backend.entity.LearningPlan plan = learningPlanMapper.selectDetailById(planId);
-        if (plan == null) throw new RuntimeException("计划不存在：" + planId);
+        demo16.backend.entity.LearningPlan plan =
+                learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
+        if (plan == null) throw new demo16.backend.common.ResourceNotFoundException("学习计划不存在");
 
         // 2. 获取学情
         demo16.backend.entity.StudentProfile profile = profileCacheService.getProfileWithCache(plan.getStudentId());
@@ -604,7 +606,9 @@ public class AIService {
         if (adjustedPlan == null) throw new RuntimeException("AI 调整失败");
 
         // 6. 更新数据库
-        learningPlanMapper.updatePlanJson(planId, JSON.toJSONString(adjustedPlan));
+        if (learningPlanMapper.updatePlanJsonOwned(planId, studentId, JSON.toJSONString(adjustedPlan)) == 0) {
+            throw new demo16.backend.common.ResourceNotFoundException("学习计划不存在");
+        }
 
         // 7. 清除缓存
         try { learningPlanCacheService.evictLearningPlan(plan.getStudentId()); }

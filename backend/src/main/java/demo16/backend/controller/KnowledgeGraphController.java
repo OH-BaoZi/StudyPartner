@@ -107,24 +107,28 @@ public class KnowledgeGraphController {
     /** 添加知识点 */
     @PostMapping("/add")
     public Result<KnowledgeGraph> add(@RequestBody KnowledgeGraph kg) {
+        currentUser.requireAdmin();
         return Result.success(kgService.addKnowledge(kg));
     }
 
     /** 批量添加 */
     @PostMapping("/batch-add")
     public Result<Integer> batchAdd(@RequestBody List<KnowledgeGraph> list) {
+        currentUser.requireAdmin();
         return Result.success(kgService.batchAddKnowledge(list));
     }
 
     /** 更新知识点 */
     @PutMapping("/update")
     public Result<KnowledgeGraph> update(@RequestBody KnowledgeGraph kg) {
+        currentUser.requireAdmin();
         return Result.success(kgService.updateKnowledge(kg));
     }
 
     /** 删除知识点 */
     @DeleteMapping("/{knowledgeId}")
     public Result<Boolean> delete(@PathVariable String knowledgeId) {
+        currentUser.requireAdmin();
         return Result.success(kgService.deleteKnowledge(knowledgeId));
     }
 
@@ -133,6 +137,7 @@ public class KnowledgeGraphController {
     /** AI 从题库抽取知识点 */
     @PostMapping("/ai/extract")
     public Result<Map<String, Object>> aiExtract() {
+        currentUser.requireAdmin();
         log.info("AI抽取知识点（题库）");
         return Result.success(knowledgeGraphAI.extractFromQuestionBank());
     }
@@ -140,6 +145,7 @@ public class KnowledgeGraphController {
     /** AI 推断知识点关系（前驱/关联） */
     @PostMapping("/ai/relations")
     public Result<Map<String, Object>> aiRelations() {
+        currentUser.requireAdmin();
         log.info("AI推断知识点关系");
         return Result.success(knowledgeGraphAI.buildRelations());
     }
@@ -147,6 +153,7 @@ public class KnowledgeGraphController {
     /** 将题目关联到图谱节点 */
     @PostMapping("/ai/link")
     public Result<Map<String, Object>> aiLink() {
+        currentUser.requireAdmin();
         log.info("题目关联知识图谱");
         return Result.success(knowledgeGraphAI.linkQuestionsToGraph());
     }
@@ -154,6 +161,7 @@ public class KnowledgeGraphController {
     /** 一键全流程：抽取 -> 关系 -> 关联 */
     @PostMapping("/ai/sync")
     public Result<Map<String, Object>> aiSync() {
+        currentUser.requireAdmin();
         log.info("知识图谱AI全流程同步");
         return Result.success(knowledgeGraphAI.syncAll());
     }

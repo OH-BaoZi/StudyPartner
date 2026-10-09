@@ -3,6 +3,7 @@ package demo16.backend.service.impl;
 import com.alibaba.fastjson2.JSON;
 import demo16.backend.dto.AdjustPlanDTO;
 import demo16.backend.dto.GeneratePlanDTO;
+import demo16.backend.common.ResourceNotFoundException;
 import demo16.backend.entity.LearningPlan;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.LearningPlanMapper;
@@ -82,35 +83,41 @@ public class PlanServiceImpl implements PlanService {
 
     //获取计划详情
     @Override
-    public LearningPlan getPlanDetailById(Long planId) {
+    public LearningPlan getPlanDetailById(Long planId, String studentId) {
         log.info("查询计划详情:{},",planId);
-        return learningPlanMapper.selectDetailById(planId);
+        LearningPlan plan = learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
+        if (plan == null) throw new ResourceNotFoundException("学习计划不存在");
+        return plan;
     }
 
     //更新计划进度
     @Override
     @Transactional
-    public void updatePlanProgress(Long planId, Integer progress) {
+    public void updatePlanProgress(Long planId, String studentId, Integer progress) {
         log.info("更新计划进度:{},",planId,progress);
         if (progress < 0 || progress > 100) {
             throw new IllegalArgumentException("进度值必须在 0-100 之间");
         }
-        learningPlanMapper.updatePlanProgess(planId,progress);
+        if (learningPlanMapper.updatePlanProgressOwned(planId, studentId, progress) == 0) {
+            throw new ResourceNotFoundException("学习计划不存在");
+        }
         log.info("计划更新成功:{},",planId);
     }
 
     //调整计划内容
     @Override
     @Transactional
-    public LearningPlan adjustPlan(Long planId, AdjustPlanDTO dto) {
+    public LearningPlan adjustPlan(Long planId, String studentId, AdjustPlanDTO dto) {
         log.info("调整计划内容:{},",planId,dto.getReason());
-        LearningPlan plan = learningPlanMapper.selectDetailById(planId);
+        LearningPlan plan = learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
         if (plan == null) {
-            throw new RuntimeException("计划不存在");
+            throw new ResourceNotFoundException("学习计划不存在");
         }
 
         plan.setPlanJson(mergeAdjustments(plan.getPlanJson(), dto.getAdjustments()));
-        learningPlanMapper.updatePlanJson(planId, plan.getPlanJson());
+        if (learningPlanMapper.updatePlanJsonOwned(planId, studentId, plan.getPlanJson()) == 0) {
+            throw new ResourceNotFoundException("学习计划不存在");
+        }
 
         //清除缓存
         learningPlanCacheService.evictLearningPlan(plan.getStudentId());
@@ -140,15 +147,17 @@ public class PlanServiceImpl implements PlanService {
 
     //删除计划
     @Override
-    public void deletePlan(Long planId) {
+    public void deletePlan(Long planId, String studentId) {
         log.info("删除计划，计划ID: {}", planId);
 
         // 先查询学生ID（用于清除缓存）
-        LearningPlan plan = learningPlanMapper.selectPlanById(planId);
-        String studentId = plan != null ? plan.getStudentId() : null;
+        LearningPlan plan = learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
+        if (plan == null) throw new ResourceNotFoundException("学习计划不存在");
 
         // 软删除
-        learningPlanMapper.deactivatePlan(planId);
+        if (learningPlanMapper.deactivatePlanOwned(planId, studentId) == 0) {
+            throw new ResourceNotFoundException("学习计划不存在");
+        }
 
         // 清除缓存
         if (studentId != null) {

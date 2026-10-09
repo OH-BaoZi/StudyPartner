@@ -1,6 +1,7 @@
 package demo16.backend.service.impl;
 
 import demo16.backend.agent.FunctionDispatcher;
+import demo16.backend.common.ResourceNotFoundException;
 import demo16.backend.dto.*;
 import demo16.backend.entity.LearningMaterial;
 import demo16.backend.entity.LearningPlan;
@@ -84,7 +85,7 @@ public class LearningServiceImpl implements LearningService {
         //构建学习计划总览
         PlanOverviewDTO overview = new PlanOverviewDTO();
         overview.setPlan(plan);
-        overview.setSections(getPlanSections(plan.getId()));
+        overview.setSections(getPlanSections(plan.getId(), studentId));
 
         int total = 0, completed = 0;
         //获取学习计划完成情况
@@ -101,10 +102,12 @@ public class LearningServiceImpl implements LearningService {
 
     //获取学习分区的统计
     @Override
-    public List<PlanSectionDTO> getPlanSections(Long planId) {
+    public List<PlanSectionDTO> getPlanSections(Long planId, String studentId) {
         log.info("获取计划 {} 的分区统计", planId);
 
-        List<Map<String, Object>> rows = planTaskMapper.countByPlanGroupByType(planId);
+        requireOwnedPlan(planId, studentId);
+
+        List<Map<String, Object>> rows = planTaskMapper.countByPlanAndStudentGroupByType(planId, studentId);
         List<PlanSectionDTO> sections = new ArrayList<>();
 
         for (Map<String, Object> row : rows) {
@@ -129,11 +132,13 @@ public class LearningServiceImpl implements LearningService {
     }
 
     @Override
-    public List<PlanTask> getTasksBySection(TaskQueryDTO query) {
+    public List<PlanTask> getTasksBySection(TaskQueryDTO query, String studentId) {
         //查询学习计划分区任务
         log.info("查询分区任务：planId={},taskType={}", query.getPlanId(), query.getTaskType());
-        return planTaskMapper.selectByPlanIdAndType(
+        requireOwnedPlan(query.getPlanId(), studentId);
+        return planTaskMapper.selectByPlanIdAndTypeOwned(
                 query.getPlanId(),
+                studentId,
                 query.getTaskType(),
                 query.getWeekNumber(),
                 query.getDayNumber(),
@@ -142,9 +147,9 @@ public class LearningServiceImpl implements LearningService {
     }
 
     @Override
-    public Object getTaskDetail(Long taskId) {
-        PlanTask task = planTaskMapper.selectById(taskId);
-        if (task == null) throw new RuntimeException("任务不存在");
+    public Object getTaskDetail(Long taskId, String studentId) {
+        PlanTask task = planTaskMapper.selectByIdAndStudentId(taskId, studentId);
+        if (task == null) throw new ResourceNotFoundException("任务不存在");
         return task;
     }
 
@@ -153,13 +158,12 @@ public class LearningServiceImpl implements LearningService {
     public TaskResultDTO startTask(StartTaskDTO dto) {
         log.info("学生 {} 开始任务 {}", dto.getStudentId(), dto.getTaskId());
 
-        PlanTask task = planTaskMapper.selectById(dto.getTaskId());
-        if (task == null) throw new RuntimeException("任务不存在");
-        if (!task.getStudentId().equals(dto.getStudentId())) {
-            throw new RuntimeException("无权操作该任务");
-        }
+        PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
+        if (task == null) throw new ResourceNotFoundException("任务不存在");
 
-        planTaskMapper.updateTaskStatus(task.getId(), "IN_PROGRESS", null);
+        if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "IN_PROGRESS", null) == 0) {
+            throw new ResourceNotFoundException("任务不存在");
+        }
 
         StudentProfile profile = null;
         try {
@@ -174,8 +178,8 @@ public class LearningServiceImpl implements LearningService {
     public LearningRecord submitTask(SubmitTaskDTO dto) {
         log.info("学生 {} 提交任务 {}", dto.getStudentId(), dto.getTaskId());
 
-        PlanTask task = planTaskMapper.selectById(dto.getTaskId());
-        if (task == null) throw new RuntimeException("任务不存在");
+        PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
+        if (task == null) throw new ResourceNotFoundException("任务不存在");
         if ("COMPLETED".equalsIgnoreCase(task.getStatus())) {
             LearningRecord existing = learningRecordMapper.selectLatestByTaskAndStudent(
                     dto.getTaskId(), dto.getStudentId());
@@ -211,7 +215,10 @@ public class LearningServiceImpl implements LearningService {
             log.warn("掌握度更新失败（不影响任务提交）: {}", e.getMessage());
         }
 
-        planTaskMapper.updateTaskStatus(task.getId(), "COMPLETED", record.getScore());
+        if (planTaskMapper.updateTaskStatusOwned(
+                task.getId(), dto.getStudentId(), "COMPLETED", record.getScore()) == 0) {
+            throw new ResourceNotFoundException("任务不存在");
+        }
 
         // 反思闭环：若该计划全部任务已完成，自动基于学习表现重新诊断学情
         try {
@@ -229,9 +236,11 @@ public class LearningServiceImpl implements LearningService {
         log.info("学生{} 提交口语{}", dto.getStudentId(), dto.getTaskId());
         //如果提供了taskId，更新任务状态
         if (dto.getTaskId() != null){
-            PlanTask task = planTaskMapper.selectById(dto.getTaskId());
-            if (task != null){
-                planTaskMapper.updateTaskStatus(task.getId(), "COMPLETED", dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0);
+            PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
+            if (task == null) throw new ResourceNotFoundException("任务不存在");
+            int score = dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0;
+            if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "COMPLETED", score) == 0) {
+                throw new ResourceNotFoundException("任务不存在");
             }
         }
 
@@ -254,6 +263,12 @@ public class LearningServiceImpl implements LearningService {
     public List<LearningRecord> getRecords(String studentId, Integer limit) {
         if (limit == null || limit <= 0) limit = 20;
         return learningRecordMapper.selectRecentByStudent(studentId, limit);
+    }
+
+    private LearningPlan requireOwnedPlan(Long planId, String studentId) {
+        LearningPlan plan = learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
+        if (plan == null) throw new ResourceNotFoundException("学习计划不存在");
+        return plan;
     }
 
     @Override

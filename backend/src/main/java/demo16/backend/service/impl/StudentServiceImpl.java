@@ -57,6 +57,7 @@ public class StudentServiceImpl implements StudentService {
         student.setEmail(dto.getEmail());
         student.setPhone(dto.getPhone());
         student.setStatus(1); // 默认状态：正常
+        student.setRole(Student.ROLE_STUDENT);
         student.setCreatedAt(LocalDateTime.now());
 
         // 保存到数据库

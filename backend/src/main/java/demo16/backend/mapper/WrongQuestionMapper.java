@@ -28,7 +28,7 @@ public interface WrongQuestionMapper {
                                                     @Param("knowledgeId") String knowledgeId,
                                                     @Param("limit") int limit);
 
-    WrongQuestion selectById(@Param("id") Long id);
+    WrongQuestion selectByIdAndStudentId(@Param("id") Long id, @Param("studentId") String studentId);
 
     int countUnresolved(@Param("studentId") String studentId);
 

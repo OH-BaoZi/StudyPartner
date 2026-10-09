@@ -38,6 +38,10 @@
         SELECT * FROM plan_task WHERE id = #{id}
     </select>
 
+    <select id="selectByIdAndStudentId" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task WHERE id = #{id} AND student_id = #{studentId}
+    </select>
+
     <update id="updateTaskStatus">
         UPDATE plan_task
         SET status = #{status},
@@ -45,6 +49,15 @@
             completed_at = IF(#{status} = 'COMPLETED', NOW(), completed_at),
             updated_at = NOW()
         WHERE id = #{id}
+    </update>
+
+    <update id="updateTaskStatusOwned">
+        UPDATE plan_task
+        SET status = #{status},
+            score = #{score},
+            completed_at = IF(#{status} = 'COMPLETED', NOW(), completed_at),
+            updated_at = NOW()
+        WHERE id = #{id} AND student_id = #{studentId}
     </update>
 
     <select id="selectByPlanId" resultType="demo16.backend.entity.PlanTask">
@@ -69,6 +82,23 @@
         ORDER BY week_number, day_number, priority DESC
     </select>
 
+    <select id="selectByPlanIdAndTypeOwned" resultType="demo16.backend.entity.PlanTask">
+        SELECT * FROM plan_task
+        WHERE plan_id = #{planId}
+        AND student_id = #{studentId}
+        AND task_type = #{taskType}
+        <if test="weekNumber != null">
+            AND week_number = #{weekNumber}
+        </if>
+        <if test="dayNumber != null">
+            AND day_number = #{dayNumber}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY week_number, day_number, priority DESC
+    </select>
+
     <select id="countByPlanGroupByType" resultType="java.util.Map">
         SELECT
             task_type AS taskType,
@@ -78,6 +108,18 @@
             SUM(IF(status = 'PENDING', 1, 0)) AS pending
         FROM plan_task
         WHERE plan_id = #{planId}
+        GROUP BY task_type
+    </select>
+
+    <select id="countByPlanAndStudentGroupByType" resultType="java.util.Map">
+        SELECT
+            task_type AS taskType,
+            COUNT(*) AS total,
+            SUM(IF(status = 'COMPLETED', 1, 0)) AS completed,
+            SUM(IF(status = 'IN_PROGRESS', 1, 0)) AS inProgress,
+            SUM(IF(status = 'PENDING', 1, 0)) AS pending
+        FROM plan_task
+        WHERE plan_id = #{planId} AND student_id = #{studentId}
         GROUP BY task_type
     </select>
 </mapper>

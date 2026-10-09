@@ -6,6 +6,8 @@ import demo16.backend.agent.AgentMetricsService;
 import demo16.backend.agent.ToolRegistry;
 import demo16.backend.common.Result;
 import demo16.backend.security.CurrentUser;
+import demo16.backend.security.RequestRateLimiter;
+import demo16.backend.common.ForbiddenException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,21 +36,28 @@ public class AgentDiagnosticController {
     private final ToolRegistry toolRegistry;
     private final CurrentUser currentUser;
     private final AgentMetricsService metricsService;
+    private final RequestRateLimiter rateLimiter;
+
+    @Value("${agent.diagnostic-tools-enabled:false}")
+    private boolean diagnosticToolsEnabled;
 
     @Value("${ai.deepseek.model:deepseek-v4-flash}")
     private String model;
 
     public AgentDiagnosticController(AgentOrchestrator orchestrator, ToolRegistry toolRegistry,
-                                     CurrentUser currentUser, AgentMetricsService metricsService) {
+                                     CurrentUser currentUser, AgentMetricsService metricsService,
+                                     RequestRateLimiter rateLimiter) {
         this.orchestrator = orchestrator;
         this.toolRegistry = toolRegistry;
         this.currentUser = currentUser;
         this.metricsService = metricsService;
+        this.rateLimiter = rateLimiter;
     }
 
     /** 查看当前注册了哪些工具，以及导出给模型的 schema */
     @GetMapping("/tools")
     public Result<Map<String, Object>> listTools() {
+        requireDiagnosticAdmin();
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("count", toolRegistry.size());
         data.put("names", toolRegistry.registeredNames());
@@ -69,8 +78,13 @@ public class AgentDiagnosticController {
     @PostMapping("/probe")
     public Result<Map<String, Object>> probe(@RequestParam String message,
                                              @RequestParam(required = false) String expectedTool) {
+        String studentId = requireDiagnosticAdmin();
+        if (message == null || message.isBlank() || message.length() > 1000) {
+            throw new IllegalArgumentException("探针消息长度必须在 1-1000 字符之间");
+        }
+        rateLimiter.requirePermit("agent-probe:" + studentId, 10, 60_000L);
         AgentContext context = new AgentContext(
-                currentUser.requiredStudentId(), "probe-session");
+                studentId, "probe-session");
         context.setWriteAuthorized(currentUser.agentWriteConfirmed());
 
         long startedAt = System.nanoTime();
@@ -98,6 +112,15 @@ public class AgentDiagnosticController {
     /** 查看当前进程累计的 Agent 质量与性能指标。 */
     @GetMapping("/metrics")
     public Result<Map<String, Object>> metrics() {
+        requireDiagnosticAdmin();
         return Result.success(metricsService.snapshot());
+    }
+
+    private String requireDiagnosticAdmin() {
+        if (!diagnosticToolsEnabled) {
+            throw new ForbiddenException("Agent 诊断接口未启用");
+        }
+        currentUser.requireAdmin();
+        return currentUser.requiredStudentId();
     }
 }

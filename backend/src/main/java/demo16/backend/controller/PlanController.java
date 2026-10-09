@@ -62,7 +62,7 @@ public class PlanController {
     @GetMapping("/{planId}")
     public Result getPlansDetail(@PathVariable Long planId){
         log.info("获取计划详情，{}",planId);
-        LearningPlan plan = planService.getPlanDetailById(planId);
+        LearningPlan plan = planService.getPlanDetailById(planId, currentUser.requiredStudentId());
         return Result.success(plan);
     }
 
@@ -70,14 +70,14 @@ public class PlanController {
     @PutMapping("/progress/{planId}")
     public Result updateProgress(@PathVariable Long planId, @RequestBody ProgressUpdateDTO dto){
         log.info("更行计划进度{}",planId);
-        planService.updatePlanProgress(planId,dto.getProgress());
+        planService.updatePlanProgress(planId, currentUser.requiredStudentId(), dto.getProgress());
         return Result.success();
     }
 
     //调整计划内容 手动
     @PutMapping("/adjust/{planId}")
     public Result adjustPlan(@PathVariable Long planId, @RequestBody AdjustPlanDTO dto) {
-        LearningPlan plan = planService.adjustPlan(planId, dto);
+        LearningPlan plan = planService.adjustPlan(planId, currentUser.requiredStudentId(), dto);
         return Result.success(plan);
     }
 
@@ -85,7 +85,8 @@ public class PlanController {
     @PutMapping("/adjustByAI/{planId}")
     public Result adjustPlanByAI(@PathVariable Long planId, @RequestBody AIAdjustPlanDTO dto){
         log.info("ai智能调整计划,{}",planId);
-        Map<String, Object> adjustedPlan = aIService.adjustLearningPlans(planId, dto);
+        Map<String, Object> adjustedPlan = aIService.adjustLearningPlans(
+                planId, currentUser.requiredStudentId(), dto);
         return Result.success(adjustedPlan);
     }
 
@@ -107,7 +108,7 @@ public class PlanController {
      */
     @DeleteMapping("/{planId}")
     public Result deletePlan(@PathVariable Long planId) {
-        planService.deletePlan(planId);
+        planService.deletePlan(planId, currentUser.requiredStudentId());
         return Result.success();
     }
 
