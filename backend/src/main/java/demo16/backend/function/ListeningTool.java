@@ -9,6 +9,7 @@ import demo16.backend.dto.TaskResultDTO;
 import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.util.LearningTaskMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -73,12 +74,20 @@ public class ListeningTool implements LearningTool {
     }
 
     public List<Map<String, Object>> generateQuestionsForMaterial(String title, String category, String examType) {
+        return generateQuestionsForMaterial(title, category, examType, title);
+    }
+
+    public List<Map<String, Object>> generateQuestionsForMaterial(String title, String category, String examType, String taskName) {
+        String mode = LearningTaskMode.resolve("LISTENING", taskName);
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名专业的英语听力出题专家。请根据以下信息生成8道听力选择题。\n\n");
         prompt.append("【材料信息】\n");
         prompt.append("- 标题：").append(title != null ? title : "英语听力练习").append("\n");
         prompt.append("- 类别：").append(category != null ? category : "CET4").append("\n\n");
         prompt.append("- 学生水平：").append(ExamTypeUtil.displayName(examType)).append("\n");
+        prompt.append("- 任务名称：").append(taskName).append("\n");
+        prompt.append("- 任务模式：").append(mode).append("（强制执行）\n");
+        prompt.append(LearningTaskMode.instructions("LISTENING", mode)).append("\n");
         prompt.append("【要求】\n");
         prompt.append("1. 每道题4个选项（A/B/C/D），标注正确答案\n");
         prompt.append("2. 题型：主旨题、细节题、推断题、态度题各2道\n");
@@ -194,10 +203,13 @@ public class ListeningTool implements LearningTool {
     }
 
     private String buildQuestionPrompt(PlanTask task, StudentProfile profile) {
+        String mode = LearningTaskMode.resolve("LISTENING", task.getTaskTitle());
         return "你是一名专业的英语听力出题专家。请根据以下任务信息生成8道听力选择题。\n\n"
                 + "【任务信息】\n"
                 + "- 标题：" + (task.getTaskTitle() != null ? task.getTaskTitle() : "听力练习") + "\n"
                 + "- 学生水平：" + ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null) + "\n"
+                + "- 任务模式：" + mode + "（强制执行）\n"
+                + LearningTaskMode.instructions("LISTENING", mode) + "\n"
                 + (task.getTaskDesc() != null ? "- 描述：" + task.getTaskDesc() + "\n" : "")
                 + "\n【要求】\n"
                 + "1. 每道题4个选项（A/B/C/D），标注正确答案\n"

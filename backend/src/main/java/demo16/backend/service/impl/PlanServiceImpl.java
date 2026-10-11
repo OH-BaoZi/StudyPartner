@@ -9,6 +9,8 @@ import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.LearningPlanMapper;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.service.PlanService;
+import demo16.backend.service.LearningWorkflowStateService;
+import demo16.backend.service.LearningReflectionValidator;
 import demo16.backend.service.cache.LearningPlanCacheService;
 import demo16.backend.service.cache.ProfileCacheService;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,10 @@ public class PlanServiceImpl implements PlanService {
     private LearningPlanMapper learningPlanMapper;
     @Autowired
     private LearningPlanCacheService learningPlanCacheService;
+    @Autowired
+    private LearningWorkflowStateService learningWorkflowStateService;
+    @Autowired
+    private LearningReflectionValidator reflectionValidator;
 
     //生成学习计划
     @Override
@@ -52,10 +58,14 @@ public class PlanServiceImpl implements PlanService {
             }
             //调用ai生成计划
             Map<String, Object> planResult = aIService.createLearningPlans(profile,dto);
+            if (!reflectionValidator.validatePlan(planResult)) {
+                throw new IllegalStateException("AI 学习计划未通过结构化反思校验");
+            }
 
             //解析json
             plan = parsePlanFromAIResult(dto.getStudentId(),planResult);
         }
+        learningWorkflowStateService.initialize(plan);
 
         //停用旧计划，保证同一时间只有一份使用中的计划
         LearningPlan oldPlan = learningPlanMapper.selectPlanByStudentId(dto.getStudentId());

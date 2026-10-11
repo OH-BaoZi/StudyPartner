@@ -7,7 +7,7 @@
         <p>
           {{
             supportSupported
-              ? '浏览器完成语音转写后，AI 根据转写文本给出表达反馈'
+              ? `${modeLabel} · 浏览器完成语音转写后，AI 根据转写文本给出表达反馈`
               : '当前浏览器不支持语音转写，可改用文字输入完成表达练习'
           }}
         </p>
@@ -145,6 +145,7 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
 import { ElMessage } from 'element-plus'
+import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const router = useRouter()
@@ -165,6 +166,8 @@ const aiFeedback = ref(null)
 const topic = ref('Describe your favorite hobby and explain why you enjoy it.')
 const topicTranslation = ref('')
 const currentTaskName = ref('')
+const taskMode = computed(() => resolveLearningMode('SPEAKING', currentTaskName.value || route.query.taskName || ''))
+const modeLabel = computed(() => learningModeLabel(taskMode.value))
 
 // 识别文本
 const finalText = ref('')
@@ -328,14 +331,14 @@ const generateNewTopic = async () => {
     }
   } catch (e) {
     console.error('生成话题失败:', e)
-    const fallbackTopics = [
-      'Describe your favorite hobby and explain why you enjoy it.',
-      'What are the advantages and disadvantages of studying online?',
-      'Describe a memorable trip you have taken.',
-      'What is the most important skill for young people to learn?',
-      'Describe your ideal job and explain why you would like to do it.'
-    ]
-    topic.value = fallbackTopics[Math.floor(Math.random() * fallbackTopics.length)]
+    const fallbackTopics = {
+      PICTURE_DESCRIPTION: ['Describe the people, objects, and actions in the picture.'],
+      ROLE_PLAY: ['Role-play a conversation with a classmate about making weekend plans.'],
+      RETELLING: ['Retell the main events of a short story in the correct order.'],
+      TOPIC_RESPONSE: ['Describe your favorite hobby and explain why you enjoy it.']
+    }
+    const choices = fallbackTopics[taskMode.value] || fallbackTopics.TOPIC_RESPONSE
+    topic.value = choices[Math.floor(Math.random() * choices.length)]
     topicTranslation.value = ''
   } finally {
     loading.value = false

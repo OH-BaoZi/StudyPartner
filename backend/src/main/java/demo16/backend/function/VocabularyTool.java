@@ -9,6 +9,7 @@ import demo16.backend.entity.StudentProfile;
 import demo16.backend.entity.Word;
 import demo16.backend.mapper.WordMapper;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.util.LearningTaskMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -55,7 +56,9 @@ public class VocabularyTool implements LearningTool{
         result.setTaskTitle(task.getTaskTitle());
         result.setMaterial(words);
         result.setEstimatedMinutes(task.getEstimatedMinutes());
-        result.setInstruction("请记忆以下单词，完成后进入测试环节");
+        String mode = LearningTaskMode.resolve("VOCABULARY", task.getTaskTitle());
+        result.setInstruction(LearningTaskMode.instructions("VOCABULARY", mode)
+                + " 请完成以下单词训练，完成后进入测试环节");
         return result;
     }
 
@@ -82,6 +85,9 @@ public class VocabularyTool implements LearningTool{
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一位专业的英语词汇老师。请根据学生的情况给出个性化反馈和建议");
         prompt.append(String.format("【任务】%s\n", task.getTaskTitle()));
+        String mode = LearningTaskMode.resolve("VOCABULARY", task.getTaskTitle());
+        prompt.append("【任务模式】").append(mode).append("\n")
+                .append(LearningTaskMode.instructions("VOCABULARY", mode)).append("\n");
         prompt.append(String.format("【成绩】正确 %d/%d，得分 %d 分\n", correct, total, score));
         // 学情简报来自 PromptContextService 唯一出口，让反馈与学生平时水平对比
         String brief = promptContextService.buildProfileBrief(dto.getStudentId());

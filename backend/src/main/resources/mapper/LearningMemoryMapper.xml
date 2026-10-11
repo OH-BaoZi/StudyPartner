@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.LearningMemoryMapper">
+    <insert id="insert" parameterType="demo16.backend.entity.LearningMemory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO learning_memory
+            (student_id, memory_type, source_type, source_id, summary, facts, created_at)
+        VALUES
+            (#{studentId}, #{memoryType}, #{sourceType}, #{sourceId}, #{summary}, #{facts}, NOW())
+    </insert>
+
+    <select id="selectRecent" resultType="demo16.backend.entity.LearningMemory">
+        SELECT * FROM learning_memory
+        WHERE student_id = #{studentId}
+          <if test="memoryType != null and memoryType != ''">
+            AND memory_type = #{memoryType}
+          </if>
+          <if test="sourceId != null and sourceId != ''">
+            AND source_id = #{sourceId}
+          </if>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

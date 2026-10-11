@@ -16,6 +16,7 @@ import demo16.backend.service.AI.AiService4Diagnosis;
 import demo16.backend.service.DiagnosisFlowService;
 import demo16.backend.service.DiagnosisService;
 import demo16.backend.service.PlanService;
+import demo16.backend.util.JsonArrayNormalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -168,8 +169,8 @@ public class DiagnosisFlowServiceImpl implements DiagnosisFlowService {
         profile.setWeeklyDays(toInt(collected.getOrDefault("weeklyDays", 5)));
         Object weaknesses = collected.get("weaknesses");
         Object strengths = collected.get("strengths");
-        profile.setWeaknesses(weaknesses == null ? "[]" : JSON.toJSONString(weaknesses));
-        profile.setStrengths(strengths == null ? "[]" : JSON.toJSONString(strengths));
+        profile.setWeaknesses(JsonArrayNormalizer.normalize(weaknesses));
+        profile.setStrengths(JsonArrayNormalizer.normalize(strengths));
         profile.setProfileJson(JSON.toJSONString(collected));
         profile.setIsActive(true);
         profile.setDiagnosedAt(LocalDateTime.now());

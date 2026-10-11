@@ -4,7 +4,7 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">VOCABULARY</span>
         <h1>背单词训练</h1>
-        <p>高频词库 + 间隔重复，巩固词汇记忆</p>
+        <p>{{ modeLabel }} · 高频词库 + 间隔重复，巩固词汇记忆</p>
       </div>
 
       <div class="batch-info animate-fade-up" v-if="batchCount > 1">
@@ -79,11 +79,15 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
 import { ElMessage } from 'element-plus'
+import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
+const taskName = String(route.query.taskName || '背单词训练')
+const taskMode = resolveLearningMode('VOCABULARY', taskName)
+const modeLabel = learningModeLabel(taskMode)
 const loading = ref(false)
 const answered = ref(false)
 const answeredCorrect = ref(false)
@@ -269,11 +273,16 @@ const submitBatch = async () => {
 }
 
 // 把累积的逐词结果回写给后端（SM-2 调度 + 不认识的词进错题本），失败静默不阻塞训练
-const flushReviewResults = async () => {
+const flushReviewResults = async (completed = false) => {
   if (!reviewResults.length) return
   const payload = reviewResults.splice(0, reviewResults.length)
   try {
-    await learningAPI.submitReviewResult({ results: payload })
+    await learningAPI.submitReviewResult({
+      results: payload,
+      completed,
+      knownCount: totalKnownCount.value,
+      totalCount: totalWordsCount.value
+    })
   } catch (e) {
     console.error('复习结果回写失败:', e)
   }
@@ -283,7 +292,7 @@ const flushReviewResults = async () => {
 const submitAll = async () => {
   const taskId = route.query.taskId
   try {
-    await flushReviewResults()
+    await flushReviewResults(!taskId)
     if (taskId) {
       const result = await learningAPI.submitTask({
         studentId: userStore.getUserId,

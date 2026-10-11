@@ -14,7 +14,7 @@
         <div class="growth-head">
           <span class="meeko-eyebrow">GROWTH</span>
           <h2>能力成长对比</h2>
-          <p>学习前后的六维分数变化：实测诊断 + AI 反思重估</p>
+          <p>学习前后的六维分数变化：实测诊断 + 任务训练 + AI 反思重估</p>
         </div>
 
         <div v-if="!history.length" class="growth-empty">
@@ -118,7 +118,7 @@
                 :y="chartH - 8"
                 text-anchor="middle"
                 font-size="9"
-                :fill="t.source === 'REFLECTION' ? '#f07a00' : '#9aa1ac'"
+                :fill="t.source === 'REFLECTION' ? '#f07a00' : t.source === 'TASK' ? '#0e9384' : '#9aa1ac'"
               >
                 {{ t.date }}
               </text>
@@ -290,6 +290,7 @@ const SOURCE_LABELS = {
   EXAM: '试卷诊断',
   CHAT: '对话诊断',
   FILE: '资料诊断',
+  TASK: '任务训练',
   REFLECTION: 'AI 反思重估'
 }
 const sourceLabel = (s) => SOURCE_LABELS[s] || '学情诊断'

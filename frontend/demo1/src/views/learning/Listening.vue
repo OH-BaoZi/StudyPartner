@@ -4,7 +4,7 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">LISTENING</span>
         <h1>听力训练</h1>
-        <p>选择音频，听取内容后回答问题</p>
+        <p>{{ modeLabel }} · 选择音频，听取内容后完成专项训练</p>
       </div>
 
       <!-- 材料列表 -->
@@ -142,10 +142,14 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
 import { ElMessage } from 'element-plus'
+import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
+const taskName = String(route.query.taskName || '英语听力练习')
+const taskMode = resolveLearningMode('LISTENING', taskName)
+const modeLabel = learningModeLabel(taskMode)
 
 const loading = ref(false)
 const audioLoading = ref(false)
@@ -263,6 +267,7 @@ async function openMaterial(material) {
     try {
       const qRes = await learningAPI.generateListeningQuestions({
         title: currentMaterial.value.title,
+        taskName,
         category: 'CET4',
         studentId: userStore.getUserId
       })
@@ -434,12 +439,19 @@ async function submitAnswers() {
       const points = res?.points || res?.data?.points || 0
       ElMessage.success(points > 0 ? `提交成功，+${points} 积分` : '提交成功')
     }
+    markTimelineTaskComplete()
   } catch (e) {
     console.error('提交失败:', e)
     ElMessage.error('提交失败')
   } finally {
     submitting.value = false
   }
+}
+
+function markTimelineTaskComplete() {
+  const slot = route.query.slot
+  const moduleId = route.query.moduleId
+  if (slot && moduleId) planStore.setItemComplete(slot, moduleId, true)
 }
 </script>
 

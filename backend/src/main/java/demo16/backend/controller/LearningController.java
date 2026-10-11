@@ -20,6 +20,7 @@ import demo16.backend.service.AI.AIService;
 import demo16.backend.service.DiagnosisService;
 import demo16.backend.service.IncentiveService;
 import demo16.backend.service.LearningService;
+import demo16.backend.service.PlanReflectionService;
 import demo16.backend.security.CurrentUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
@@ -72,6 +73,9 @@ public class LearningController {
 
     @Autowired
     private DiagnosisService diagnosisService;
+
+    @Autowired
+    private PlanReflectionService planReflectionService;
 
     @Autowired
     private CurrentUser currentUser;
@@ -214,6 +218,24 @@ public class LearningController {
             }
         }
         log.info("词训练结果回写：studentId={} recorded={} wrong={}", studentId, recorded, wrongCount);
+        if (Boolean.TRUE.equals(body.get("completed"))) {
+            int knownCount = Math.max(0, toInteger(body.get("knownCount")) == null
+                    ? 0 : toInteger(body.get("knownCount")));
+            int totalCount = Math.max(0, toInteger(body.get("totalCount")) == null
+                    ? recorded : toInteger(body.get("totalCount")));
+            int score = totalCount > 0 ? (int) Math.round(knownCount * 100.0 / totalCount) : 0;
+
+            LearningRecord record = new LearningRecord();
+            record.setStudentId(studentId);
+            record.setTaskType("VOCABULARY");
+            record.setContent("自由词汇训练");
+            record.setScore(score);
+            record.setDuration(Math.max(1, (int) Math.ceil(totalCount / 10.0) * 5));
+            record.setCorrectCount(knownCount);
+            record.setTotalCount(totalCount);
+            learningRecordService.insert(record);
+            updateProfileAfterTask(record);
+        }
         return Result.success(Map.of("processed", recorded, "wrongRecorded", wrongCount));
     }
 
@@ -273,10 +295,12 @@ public class LearningController {
     public Result generateListeningQuestions(@RequestBody Map<String, Object> body) {
         String title = (String) body.getOrDefault("title", "英语听力练习");
         String category = (String) body.getOrDefault("category", "CET4");
+        String taskName = (String) body.getOrDefault("taskName", title);
+        String mode = demo16.backend.util.LearningTaskMode.resolve("LISTENING", taskName);
         String studentId = currentUser.requiredStudentId();
         String examType = resolveExamType(studentId, category);
-        log.info("AI生成听力题目: title={}, category={}, examType={}", title, category, examType);
-        var questions = listeningTool.generateQuestionsForMaterial(title, category, examType);
+        log.info("AI生成听力题目: title={}, taskName={}, mode={}, category={}, examType={}", title, taskName, mode, category, examType);
+        var questions = listeningTool.generateQuestionsForMaterial(title, category, examType, taskName);
         return Result.success(Map.of("questions", questions));
     }
 
@@ -327,6 +351,7 @@ public class LearningController {
         record.setWeakPoints((String) evaluation.get("weakPoints"));
         record.setAiFeedback((String) evaluation.get("aiFeedback"));
         learningRecordService.insert(record);
+        updateProfileAfterTask(record);
         recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         // 积分奖励
@@ -411,7 +436,8 @@ public class LearningController {
      * AI 生成写作题目（结合学生学情与考试类型，供自由模式使用）
      */
     @GetMapping("/writing/generate-topic")
-    public Result generateWritingTopic(@RequestParam(required = false) String studentId) {
+    public Result generateWritingTopic(@RequestParam(required = false) String studentId,
+                                       @RequestParam(required = false) String taskName) {
         studentId = currentUser.requiredStudentId();
         log.info("AI生成写作题目: studentId={}", studentId);
         StudentProfile profile = null;
@@ -422,8 +448,13 @@ public class LearningController {
                 log.warn("获取学生学情失败，改用通用出题: {}", e.getMessage());
             }
         }
-        Map<String, Object> topic = aiService.generateWritingTopic(profile);
+        Map<String, Object> topic = aiService.generateWritingTopic(profile, taskName);
         return Result.success(topic);
+    }
+
+    /** Compatibility overload used by the practice facade. */
+    public Result generateWritingTopic(String studentId) {
+        return generateWritingTopic(studentId, null);
     }
 
     // -------------------- AI 语法题目生成与评估 --------------------
@@ -431,10 +462,12 @@ public class LearningController {
     @PostMapping("/grammar/generate-questions")
     public Result generateGrammarQuestions(@RequestBody Map<String, Object> body) {
         String topic = (String) body.getOrDefault("topic", "英语语法综合练习");
+        String taskName = (String) body.getOrDefault("taskName", topic);
         String studentId = currentUser.requiredStudentId();
         StudentProfile profile = loadProfile(studentId);
-        log.info("AI生成语法题目: topic={}, examType={}", topic, profile != null ? profile.getExamType() : null);
-        var questions = grammarTool.generateQuestions(topic, profile);
+        String mode = demo16.backend.util.LearningTaskMode.resolve("GRAMMAR", taskName);
+        log.info("AI生成语法题目: topic={}, taskName={}, mode={}, examType={}", topic, taskName, mode, profile != null ? profile.getExamType() : null);
+        var questions = grammarTool.generateQuestions(topic, profile, taskName);
         return Result.success(Map.of("questions", questions));
     }
 
@@ -460,6 +493,7 @@ public class LearningController {
         record.setWeakPoints((String) evaluation.get("weakPoints"));
         record.setAiFeedback((String) evaluation.get("aiFeedback"));
         learningRecordService.insert(record);
+        updateProfileAfterTask(record);
         recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         int points = 0;
@@ -519,18 +553,22 @@ public class LearningController {
     @PostMapping("/reading/generate-questions")
     public Result generateReadingQuestions(@RequestBody Map<String, Object> body) {
         String title = (String) body.getOrDefault("title", "英语阅读理解");
+        String taskName = (String) body.getOrDefault("taskName", title);
+        String mode = demo16.backend.util.LearningTaskMode.resolve("READING", taskName);
         String content = (String) body.getOrDefault("content", "");
         String studentId = currentUser.requiredStudentId();
         String levelHint = resolveExamTypeDisplay(studentId);
         // 薄弱项来自 PromptContextService 唯一出口，出题贴近学生真实水平
         String brief = promptContextService.buildProfileBrief(studentId);
         String weaknessHint = brief.isBlank() ? "" : "；薄弱项见下方学情简报";
-        log.info("AI生成阅读题目: title={}, level={}", title, levelHint);
+        log.info("AI生成阅读题目: title={}, taskName={}, mode={}, level={}", title, taskName, mode, levelHint);
 
         String prompt;
         if (content == null || content.isBlank()) {
             prompt = "你是一名专业的英语阅读出题老师。请根据以下任务主题生成一篇英语阅读材料和5道选择题。\n\n"
                     + "【任务主题】" + title + "\n"
+                    + "【任务模式】" + mode + "（强制执行）\n"
+                    + demo16.backend.util.LearningTaskMode.instructions("READING", mode) + "\n"
                     + "【学生水平】" + levelHint + weaknessHint + "\n"
                     + (brief.isBlank() ? "" : "【该学生学情】" + brief + "\n")
                     + "【难度要求】文章和题目必须严格匹配学生水平，小学阶段只使用简单句和基础词汇，禁止四六级难度。\n\n"
@@ -540,6 +578,7 @@ public class LearningController {
             prompt = "请根据以下阅读材料生成5道选择题，严格返回JSON数组格式：\n" +
                     "[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\"}]\n\n" +
                     "学生水平：" + levelHint + "\n" +
+                    "任务模式：" + mode + "（强制执行）\n" +
                     (brief.isBlank() ? "" : "该学生学情：" + brief + "\n") +
                     "题目难度必须严格匹配学生水平，小学阶段不要出现四六级难度表达。\n\n" +
                     "材料：" + content;
@@ -610,6 +649,7 @@ public class LearningController {
         record.setTotalCount(total);
         record.setAiFeedback(aiFeedback);
         learningRecordService.insert(record);
+        updateProfileAfterTask(record);
         recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
 
         int points = 0;
@@ -679,6 +719,15 @@ public class LearningController {
         } catch (Exception e) {
             log.warn("获取学生学情失败，使用通用难度: {}", e.getMessage());
             return null;
+        }
+    }
+
+    private void updateProfileAfterTask(LearningRecord record) {
+        try {
+            planReflectionService.updateFromTaskResult(
+                    record.getStudentId(), record.getTaskType(), record.getScore());
+        } catch (Exception e) {
+            log.warn("自由训练完成后学情更新失败（不影响提交）: {}", e.getMessage());
         }
     }
 

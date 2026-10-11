@@ -170,7 +170,7 @@
 
 /* 标题层级 */
 .meeko-h1 {
-  font-family: 'SmileySans', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: inherit;
   font-size: var(--fs-hero);
   font-weight: var(--fw-heavy);
   letter-spacing: var(--tracking-hero);

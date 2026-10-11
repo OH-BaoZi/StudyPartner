@@ -22,7 +22,10 @@ public class PracticeController {
     @PostMapping("/vocabulary/review-result")
     public Result reviewResult(@RequestBody Map<String, Object> body) { return delegate.submitVocabularyReviewResult(body); }
     @GetMapping("/writing/generate-topic")
-    public Result writing(@RequestParam(required = false) String studentId) { return delegate.generateWritingTopic(studentId); }
+    public Result writing(@RequestParam(required = false) String studentId,
+                          @RequestParam(required = false) String taskName) {
+        return delegate.generateWritingTopic(studentId, taskName);
+    }
     @PostMapping("/grammar/generate-questions")
     public Result grammar(@RequestBody Map<String, Object> body) { return delegate.generateGrammarQuestions(body); }
     @PostMapping("/grammar/submit-free")

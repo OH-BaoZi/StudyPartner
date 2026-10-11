@@ -14,6 +14,9 @@ import demo16.backend.service.DiagnosisService;
 import demo16.backend.service.KnowledgeGraphService;
 import demo16.backend.service.KnowledgeMasteryService;
 import demo16.backend.service.PlanReflectionService;
+import demo16.backend.service.LearningWorkflowStateService;
+import demo16.backend.service.LearningReflectionValidator;
+import demo16.backend.util.JsonArrayNormalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -42,6 +45,10 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
     private DiagnosisService diagnosisService;
     @Autowired
     private AIService aiService;
+    @Autowired
+    private LearningWorkflowStateService learningWorkflowStateService;
+    @Autowired
+    private LearningReflectionValidator reflectionValidator;
 
     @Override
     public void checkAndReflect(Long planId, String studentId) {
@@ -57,6 +64,7 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         try {
             if (doReestimate(studentId, "计划完成")) {
                 reflectedPlans.add(planId);
+                learningWorkflowStateService.markAfterReflection(planId, studentId);
             }
         } catch (Exception e) {
             log.error("计划反思失败 planId={}: {}", planId, e.getMessage(), e);
@@ -72,6 +80,41 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
             log.warn("交互后学情重估失败 studentId={}: {}", studentId, e.getMessage());
             return false;
         }
+    }
+
+    @Override
+    public boolean updateFromTaskResult(String studentId, String taskType, Integer score) {
+        if (studentId == null || studentId.isBlank() || taskType == null || score == null) return false;
+        StudentProfile profile = diagnosisService.getStudentProfile(studentId);
+        if (profile == null) {
+            log.warn("任务完成后无法更新学情：studentId={} 尚无学情画像", studentId);
+            return false;
+        }
+
+        int normalizedScore = Math.max(0, Math.min(100, score));
+        switch (taskType.toUpperCase(Locale.ROOT)) {
+            case "VOCABULARY" -> profile.setVocabularyScore(blend(profile.getVocabularyScore(), normalizedScore));
+            case "GRAMMAR" -> profile.setGrammarScore(blend(profile.getGrammarScore(), normalizedScore));
+            case "READING" -> profile.setReadingScore(blend(profile.getReadingScore(), normalizedScore));
+            case "LISTENING" -> profile.setListeningScore(blend(profile.getListeningScore(), normalizedScore));
+            case "WRITING", "TRANSLATION" -> profile.setWritingScore(blend(profile.getWritingScore(), normalizedScore));
+            case "SPEAKING" -> profile.setSpeakingScore(blend(profile.getSpeakingScore(), normalizedScore));
+            default -> {
+                log.debug("任务类型 {} 不对应六维画像，跳过更新", taskType);
+                return false;
+            }
+        }
+
+        profile.setIsActive(true);
+        profile.setDiagnosedAt(LocalDateTime.now());
+        diagnosisService.saveStudentProfile(profile, "TASK");
+        log.info("任务完成后学情已更新：studentId={}, taskType={}, score={}", studentId, taskType, normalizedScore);
+        return true;
+    }
+
+    private int blend(Integer current, int taskScore) {
+        if (current == null) return taskScore;
+        return Math.max(0, Math.min(100, (int) Math.round(current * 0.75 + taskScore * 0.25)));
     }
 
     /** 共用重估流程：读取当前画像 + 学习记录 + 掌握度，交给 AI 重估后保存（缓存经 save 链路同步刷新） */
@@ -95,6 +138,19 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
             log.warn("反思诊断结果解析失败: {}", e.getMessage());
             return false;
         }
+        if (!reflectionValidator.validateProfile(existing, parsed)) {
+            log.warn("学情反思结果未通过结构/变化幅度校验，拒绝覆盖当前画像");
+            return false;
+        }
+
+        // Second pass: an independent critic reviews evidence alignment before persistence.
+        String reviewPrompt = buildReviewPrompt(existing, parsed, scenario);
+        Map<String, Object> reviewResult = aiService.callChatAPI(studentId, "learning_reflection_review", reviewPrompt);
+        JSONObject review = parseJson(reviewResult);
+        if (review == null || !Boolean.TRUE.equals(review.getBoolean("approved"))) {
+            log.warn("学情反思批评 Agent 未通过，保留旧画像：{}", review == null ? "invalid_review" : review.getString("reason"));
+            return false;
+        }
 
         StudentProfile profile = existing != null ? existing : new StudentProfile();
         profile.setStudentId(studentId);
@@ -107,14 +163,37 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         applyIfPresent(parsed, "listeningScore", profile::getListeningScore, profile::setListeningScore);
         applyIfPresent(parsed, "writingScore", profile::getWritingScore, profile::setWritingScore);
         applyIfPresent(parsed, "speakingScore", profile::getSpeakingScore, profile::setSpeakingScore);
-        if (parsed.get("weaknesses") != null) profile.setWeaknesses(parsed.get("weaknesses").toString());
-        if (parsed.get("strengths") != null) profile.setStrengths(parsed.get("strengths").toString());
+        if (parsed.get("weaknesses") != null) {
+            profile.setWeaknesses(JsonArrayNormalizer.normalize(parsed.get("weaknesses")));
+        }
+        if (parsed.get("strengths") != null) {
+            profile.setStrengths(JsonArrayNormalizer.normalize(parsed.get("strengths")));
+        }
 
         // 刷新诊断时间戳：否则诊断历史快照会沿用上次时间，趋势图点位错位
         profile.setDiagnosedAt(LocalDateTime.now());
         diagnosisService.saveStudentProfile(profile, "REFLECTION");
         log.info("学情重估完成（{}）studentId={}，学情已更新。总结：{}", scenario, studentId, parsed.getString("summary"));
         return true;
+    }
+
+    private JSONObject parseJson(Map<String, Object> result) {
+        if (result == null || !Boolean.TRUE.equals(result.get("success"))) return null;
+        Object content = result.get("content");
+        if (content == null) return null;
+        try {
+            return JSON.parseObject(String.valueOf(content).replace("```json", "").replace("```", "").trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String buildReviewPrompt(StudentProfile existing, JSONObject candidate, String scenario) {
+        return "你是学情分析反思 Agent。请审查以下候选学情更新是否有证据支持、分数变化是否合理、薄弱项是否与学习表现一致。"
+                + "只输出 JSON：{\"approved\":true|false,\"reason\":\"不超过80字\"}。\n"
+                + "场景：" + scenario + "\n"
+                + "旧画像：" + JSON.toJSONString(existing) + "\n"
+                + "候选画像：" + candidate.toJSONString();
     }
 
     private void applyIfPresent(JSONObject json, String key,

@@ -102,9 +102,9 @@ export const learningAPI = {
   // -------------------- AI 写作题目生成 --------------------
 
   // AI 生成写作题目（结合学情 + 考试类型）
-  generateWritingTopic: (studentId) =>
+  generateWritingTopic: (studentId, taskName) =>
     request.get('/api/learning/writing/generate-topic', {
-      params: { studentId }
+      params: { studentId, taskName }
     }),
 
   // -------------------- 学习统计 --------------------

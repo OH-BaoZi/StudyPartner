@@ -4,7 +4,7 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">GRAMMAR</span>
         <h1>语法专项训练</h1>
-        <p>AI 根据学情生成语法选择题，选择正确答案完成训练</p>
+        <p>{{ modeLabel }} · AI 根据学情生成对应专项题目</p>
       </div>
 
       <!-- 选择题 -->
@@ -76,10 +76,14 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
 import { ElMessage } from 'element-plus'
+import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
+const taskName = String(route.query.taskName || '英语语法综合练习')
+const taskMode = resolveLearningMode('GRAMMAR', taskName)
+const modeLabel = learningModeLabel(taskMode)
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -131,7 +135,8 @@ async function generateQuestions() {
   loading.value = true
   try {
     const res = await learningAPI.generateGrammarQuestions({
-      topic: '英语语法综合练习',
+      topic: taskName,
+      taskName,
       studentId: userStore.getUserId
     })
     const qs = res?.questions || res?.data?.questions || []
@@ -195,12 +200,19 @@ async function submitAnswers() {
       const points = res?.points || res?.data?.points || 0
       ElMessage.success(points > 0 ? `提交成功，+${points} 积分` : '提交成功')
     }
+    markTimelineTaskComplete()
   } catch (e) {
     console.error('提交失败:', e)
     ElMessage.error('提交失败')
   } finally {
     submitting.value = false
   }
+}
+
+function markTimelineTaskComplete() {
+  const slot = route.query.slot
+  const moduleId = route.query.moduleId
+  if (slot && moduleId) planStore.setItemComplete(slot, moduleId, true)
 }
 
 function retryQuestions() {

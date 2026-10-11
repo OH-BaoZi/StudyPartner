@@ -18,4 +18,10 @@ public interface PlanReflectionService {
      * @return true 表示重估完成并已保存；false 表示跳过或失败（调用方仅记日志，不影响对话）
      */
     boolean reestimateFromInteraction(String studentId);
+
+    /**
+     * A completed learning task updates its matching ability dimension immediately and
+     * writes a TASK history snapshot for the learning report.
+     */
+    boolean updateFromTaskResult(String studentId, String taskType, Integer score);
 }

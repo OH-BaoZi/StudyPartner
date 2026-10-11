@@ -11,6 +11,7 @@ import demo16.backend.service.AI.AIService;
 import demo16.backend.service.DiagnosisService;
 import demo16.backend.application.student.StudentProfileService;
 import demo16.backend.application.diagnosis.DiagnosisHistoryService;
+import demo16.backend.util.JsonArrayNormalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
@@ -102,12 +103,12 @@ public class DiagnosisServiceImpl implements DiagnosisService {
 
             //AI 明确给出弱点/优势时才覆盖，否则沿用旧值
             if (analysisResult.get("weaknesses") != null) {
-                profile.setWeaknesses(analysisResult.get("weaknesses").toString());
+                profile.setWeaknesses(JsonArrayNormalizer.normalize(analysisResult.get("weaknesses")));
             } else if (existing != null) {
                 profile.setWeaknesses(existing.getWeaknesses());
             }
             if (analysisResult.get("strengths") != null) {
-                profile.setStrengths(analysisResult.get("strengths").toString());
+                profile.setStrengths(JsonArrayNormalizer.normalize(analysisResult.get("strengths")));
             } else if (existing != null) {
                 profile.setStrengths(existing.getStrengths());
             }
@@ -171,7 +172,9 @@ public class DiagnosisServiceImpl implements DiagnosisService {
                     totalCount--;
                     continue;
                 }
-                if (correct.getCorrectAnswer().trim().equalsIgnoreCase(answer.getStudentAnswer().trim())) {
+                String expected = correct.getCorrectAnswer() == null ? "" : correct.getCorrectAnswer().trim();
+                String actual = answer.getStudentAnswer() == null ? "" : answer.getStudentAnswer().trim();
+                if (!actual.isEmpty() && expected.equalsIgnoreCase(actual)) {
                     correctlist.add(correct);
                 } else {
                     errorlist.add(correct);
@@ -280,6 +283,10 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     @Override
     public void saveStudentProfile(StudentProfile profile, String source) {
         try {
+            // MySQL JSON columns reject Java collection toString() values such as [听力, 语法].
+            // Normalize at the persistence boundary so every diagnosis path is protected.
+            profile.setWeaknesses(JsonArrayNormalizer.normalize(profile.getWeaknesses()));
+            profile.setStrengths(JsonArrayNormalizer.normalize(profile.getStrengths()));
             studentProfileService.save(profile);
             StudentDiagnosisHistory history = new StudentDiagnosisHistory();
             history.setStudentId(profile.getStudentId());

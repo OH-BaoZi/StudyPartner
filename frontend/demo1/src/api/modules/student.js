@@ -3,7 +3,7 @@ import request from '../request'
 // 统一导出名为 studentAPI
 export const studentAPI = {
   // 登录
-  login: (data) => request.post('/api/student/login', data),
+  login: (data) => request.post('/api/student/login', data, { skipErrorMessage: true }),
 
   // 注册
   register: (data) => request.post('/api/student/register', data),

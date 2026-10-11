@@ -11,6 +11,7 @@ import demo16.backend.service.AI.AIService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import demo16.backend.util.LearningTaskMode;
 
 import java.util.*;
 
@@ -111,11 +112,14 @@ public class SpeakingTool implements LearningTool {
      * 结合学生学情和任务名称，智能生成口语题目
      */
     public Map<String, Object> generateTopicWithProfile(String taskTitle, StudentProfile profile) {
+        String mode = LearningTaskMode.resolve("SPEAKING", taskTitle);
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名专业的英语口语考官。请根据学生学情和任务要求生成一个英语口语话题，并给出准确的中文翻译。\n\n");
 
         prompt.append("【任务要求】\n");
         prompt.append("- 任务名称：").append(taskTitle != null ? taskTitle : "口语练习").append("\n");
+        prompt.append("- 任务模式：").append(mode).append("（强制执行）\n");
+        prompt.append(LearningTaskMode.instructions("SPEAKING", mode)).append("\n");
 
         prompt.append("\n【学生学情】\n");
         if (profile == null) {
@@ -151,7 +155,7 @@ public class SpeakingTool implements LearningTool {
             if (resp != null && Boolean.TRUE.equals(resp.get("success"))) {
                 String content = resp.get("content").toString().trim();
                 if (!content.isEmpty()) {
-                    Map<String, Object> parsed = parseTopicWithTranslation(content);
+                    Map<String, Object> parsed = parseTopicWithTranslation(content, mode);
                     if (parsed != null) return parsed;
                 }
             }
@@ -161,10 +165,11 @@ public class SpeakingTool implements LearningTool {
         Map<String, Object> fallback = new HashMap<>();
         fallback.put("topic", fallbackTopic);
         fallback.put("translation", fallbackTranslation);
+        fallback.put("mode", mode);
         return fallback;
     }
 
-    private Map<String, Object> parseTopicWithTranslation(String content) {
+    private Map<String, Object> parseTopicWithTranslation(String content, String mode) {
         try {
             String clean = content
                     .replace("```json", "")
@@ -178,6 +183,7 @@ public class SpeakingTool implements LearningTool {
             Map<String, Object> result = new HashMap<>();
             result.put("topic", topic.trim());
             result.put("translation", translation != null ? translation.trim() : "");
+            result.put("mode", mode);
             return result;
         } catch (Exception e) {
             log.warn("解析AI口语话题JSON失败: {}", e.getMessage());

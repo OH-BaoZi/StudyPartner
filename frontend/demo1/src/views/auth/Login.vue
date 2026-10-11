@@ -1,11 +1,12 @@
 <template>
-  <div class="login-container">
+  <main class="login-container">
     <div class="login-box">
       <div class="login-header">
+        <span class="eyebrow">STUDYAGENT / ACCOUNT</span>
         <h1>包你学会</h1>
-        <p>智能英语学习伴学系统</p>
+        <p>登录你的智能英语学习空间</p>
       </div>
-      <el-card class="login-card">
+      <section class="login-card">
         <el-form :model="loginForm" :rules="rules" ref="loginFormRef" size="large">
           <el-form-item prop="username">
             <el-input
@@ -27,16 +28,17 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleLogin" :loading="loading" style="width: 100%">
-              登 录
+              登录
             </el-button>
           </el-form-item>
           <div class="login-footer">
             还没有账号？<router-link to="/auth/register">立即注册</router-link>
           </div>
         </el-form>
-      </el-card>
+      </section>
+      <p class="login-note">你的学习进度、错题和计划会在登录后自动同步</p>
     </div>
-  </div>
+  </main>
 </template>
 
 <script setup>
@@ -74,7 +76,11 @@ const handleLogin = async () => {
       // 支持守卫带回来的回跳地址；无回跳时回首页（首页路径是 /，不是 /dashboard）
       router.push(typeof route.query.redirect === 'string' ? route.query.redirect : '/')
     } catch (error) {
-      console.error('登录失败:', error)
+      const rawMessage = error?.message || ''
+      const message = rawMessage.includes("Unknown column 'role'")
+        ? '服务器数据库尚未完成升级，请联系管理员执行最新数据库迁移'
+        : rawMessage || '登录失败，请稍后重试'
+      ElMessage.error(message)
     } finally {
       loading.value = false
     }
@@ -88,36 +94,48 @@ const handleLogin = async () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 48px 20px;
+  background: var(--bg-soft);
 }
 
 .login-box {
-  width: 420px;
+  width: min(100%, 440px);
 }
 
 .login-header {
   text-align: center;
-  color: #fff;
-  margin-bottom: 30px;
+  margin-bottom: 24px;
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 14px;
+    color: var(--text-3);
+    font-size: 11px;
+    font-weight: var(--fw-bold);
+    letter-spacing: 0.12em;
+  }
 
   h1 {
-    font-size: 36px;
-    margin-bottom: 8px;
-    letter-spacing: 4px;
+    color: var(--text-1);
+    font-family: inherit;
+    font-size: clamp(32px, 8vw, 46px);
+    font-weight: var(--fw-heavy);
+    letter-spacing: 0;
+    line-height: 1.1;
+    margin-bottom: 10px;
   }
 
   p {
-    font-size: 16px;
-    opacity: 0.9;
+    color: var(--text-3);
+    font-size: var(--fs-body);
   }
 }
 
 .login-card {
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  :deep(.el-card__body) {
-    padding: 30px;
-  }
+  padding: 32px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
 }
 
 .login-footer {
@@ -126,11 +144,23 @@ const handleLogin = async () => {
   color: #666;
 
   a {
-    color: #409eff;
+    color: var(--primary);
     text-decoration: none;
     &:hover {
       text-decoration: underline;
     }
   }
+}
+
+.login-note {
+  margin-top: 18px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .login-container { padding: 28px 16px; }
+  .login-card { padding: 24px 20px; }
 }
 </style>

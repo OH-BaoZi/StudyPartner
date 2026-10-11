@@ -14,11 +14,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import jakarta.annotation.PostConstruct;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
+import demo16.backend.util.JsonArrayNormalizer;
 
 @Slf4j
 @Service
@@ -40,6 +43,9 @@ public class AIService {
     @Value("${ai.deepseek.model}")
     private String model;
 
+    @Value("${ai.deepseek.api-key:}")
+    private String apiKey;
+
     @Value("${ai.vision.model}")
     private String visionModel;
 
@@ -52,6 +58,14 @@ public class AIService {
 
     @Autowired
     private demo16.backend.security.CurrentUser currentUser;
+
+    @PostConstruct
+    public void logConfigurationStatus() {
+        log.info("DeepSeek 配置状态：model={}, apiKeyConfigured={}, apiKeyLength={}",
+                model,
+                apiKey != null && !apiKey.isBlank(),
+                apiKey == null ? 0 : apiKey.length());
+    }
 
     //文字/文件诊断分析
     public Map<String, Object> analyzeDiagnosis(String studentId, MultipartFile file, String description, String examType) {
@@ -121,19 +135,52 @@ public class AIService {
             }
         }
 
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("未读取到 DeepSeek API Key（支持 DEEPSEEK_API_KEY/AI_DEEPSEEK_API_KEY 或 --ai.deepseek.api-key），试卷诊断使用本地评估");
+            return buildExamFallbackResult(errorlist, correctlist, rate);
+        }
+
+        log.info("试卷诊断调用 DeepSeek：model={}, apiKeyConfigured={}, apiKeyLength={}",
+                model, true, apiKey.length());
+
         Map<String, Object> result = callDSAPI(prompt.toString());
         if (!Boolean.TRUE.equals(result.get("success"))) {
-            log.warn("AI 诊断返回失败，使用默认评分");
-            result.put("vocabularyScore", 0);
-            result.put("grammarScore", 0);
-            result.put("readingScore", 0);
-            result.put("listeningScore", 0);
-            result.put("writingScore", 0);
-            result.put("speakingScore", 0);
-            result.put("weaknesses", List.of("AI评估暂不可用"));
-            result.put("strengths", List.of("AI评估暂不可用"));
+            log.warn("AI 诊断返回失败，使用基于答题结果的本地评估");
+            result = buildExamFallbackResult(errorlist, correctlist, rate);
             result.put("success", true);
         }
+        return result;
+    }
+
+    /** Keeps exam diagnosis useful when the optional LLM service is unavailable. */
+    private Map<String, Object> buildExamFallbackResult(List<QuestionBank> errors,
+                                                         List<QuestionBank> correct,
+                                                         double rate) {
+        Map<String, Object> result = new HashMap<>();
+        int score = (int) Math.round(Math.max(0, Math.min(100, rate)));
+        result.put("vocabularyScore", score);
+        result.put("grammarScore", score);
+        result.put("readingScore", score);
+        result.put("listeningScore", score);
+        result.put("writingScore", score);
+        result.put("speakingScore", score);
+
+        LinkedHashSet<String> weaknesses = new LinkedHashSet<>();
+        for (QuestionBank question : errors) {
+            if (question.getKnowledgePoint() != null && !question.getKnowledgePoint().isBlank()) {
+                weaknesses.add(question.getKnowledgePoint().trim());
+            }
+        }
+        if (weaknesses.isEmpty() && score < 60) weaknesses.add("基础知识巩固");
+        if (weaknesses.isEmpty() && score < 80) weaknesses.add("综合运用能力");
+        if (weaknesses.isEmpty()) weaknesses.add("暂无明显薄弱项");
+
+        LinkedHashSet<String> strengths = new LinkedHashSet<>();
+        if (score >= 80) strengths.add("综合答题表现");
+        if (correct != null && !correct.isEmpty()) strengths.add("已掌握部分题型");
+        if (strengths.isEmpty()) strengths.add("学习基础待提升");
+        result.put("weaknesses", JsonArrayNormalizer.normalize(weaknesses));
+        result.put("strengths", JsonArrayNormalizer.normalize(strengths));
         return result;
     }
 
@@ -268,8 +315,12 @@ public class AIService {
                     .getJSONObject(0)
                     .getJSONObject("message")
                     .getString("content");
+        } catch (WebClientResponseException e) {
+            log.error("调用 AI 接口失败：HTTP {}，model={}，响应={}",
+                    e.getStatusCode().value(), model, e.getResponseBodyAsString());
+            return null;
         } catch (Exception e) {
-            log.error("调用 AI 接口失败：{}", e.getMessage());
+            log.error("调用 AI 接口失败（model={}）：{}", model, e.getMessage(), e);
             return null;
         }
     }
@@ -738,11 +789,20 @@ public class AIService {
      * @return { success, title, detail, requirements, message }
      */
     public Map<String, Object> generateWritingTopic(StudentProfile profile) {
+        return generateWritingTopic(profile, null);
+    }
+
+    public Map<String, Object> generateWritingTopic(StudentProfile profile, String taskName) {
         Map<String, Object> result = new HashMap<>();
         result.put("success", false);
 
+        String mode = resolveWritingMode(taskName);
+        result.put("mode", mode);
+
         StringBuilder prompt = new StringBuilder();
-        prompt.append("你是一名专业的英语写作命题老师。请生成一道英语作文题，题目难度要贴合学生水平。\n\n");
+        prompt.append("你是一名英语学习任务设计老师。必须严格按照指定任务模式生成练习，不能把所有模式都生成作文。\n");
+        prompt.append("【任务模式】").append(mode).append("\n");
+        prompt.append(modeInstructions(mode)).append("\n\n");
 
         prompt.append("【学生学情】\n");
         if (profile == null) {
@@ -761,37 +821,119 @@ public class AIService {
         prompt.append("\n");
 
         prompt.append("【出题要求】\n");
-        prompt.append("1. 严格根据考试类型选择对应写作题型和难度；小学阶段只出简单话题，禁止四六级/雅思托福难度\n");
+        prompt.append("1. 严格根据考试类型选择对应难度；小学阶段只出简单内容，禁止四六级/雅思托福难度\n");
         prompt.append("2. 写作水平低于 60 分时出基础话题，60-80 出中等话题，80 以上出思辨性话题\n");
         prompt.append("3. 严格返回 JSON，不要任何额外文字\n");
-        prompt.append("4. 输出格式：{\"title\":\"作文标题\",\"detail\":\"题目要求描述\",\"requirements\":[\"要求1\",\"要求2\",\"要求3\"]}\n");
+        prompt.append("4. 输出格式：{\"mode\":\"" ).append(mode).append("\",\"title\":\"任务标题\",\"detail\":\"任务内容或材料\",\"requirements\":[\"要求1\",\"要求2\",\"要求3\"]}\n");
         prompt.append("5. requirements 给出 3-5 条具体写作要求（字数、结构、要点等）\n");
 
         try {
             Map<String, Object> resp = callChatAPI(prompt.toString());
             if (!Boolean.TRUE.equals(resp.get("success"))) {
-                result.put("message", "AI 出题失败，请重试");
-                return result;
+                return buildWritingTopicFallback(mode, taskName, "AI 出题服务暂不可用，已使用本地任务模板");
             }
             Object contentObj = resp.get("content");
             if (contentObj == null) {
-                result.put("message", "AI 未返回题目内容");
-                return result;
+                return buildWritingTopicFallback(mode, taskName, "AI 未返回题目内容，已使用本地任务模板");
             }
             String content = contentObj.toString()
                     .replace("```json", "").replace("```", "").trim();
             JSONObject parsed = JSON.parseObject(content);
-            result.put("success", true);
-            result.put("title", parsed.getString("title"));
-            result.put("detail", parsed.getString("detail"));
-            result.put("requirements", parsed.getJSONArray("requirements") != null
-                    ? parsed.getJSONArray("requirements") : Collections.emptyList());
-            return result;
+            Map<String, Object> normalized = normalizeWritingTopic(parsed, mode, taskName);
+            if (normalized != null) return normalized;
+            return buildWritingTopicFallback(mode, taskName, "AI 返回内容不符合任务模式，已使用本地任务模板");
         } catch (Exception e) {
             log.error("AI 生成写作题目失败：{}", e.getMessage(), e);
-            result.put("message", "AI 出题异常：" + e.getMessage());
-            return result;
+            return buildWritingTopicFallback(mode, taskName, "AI 出题异常，已使用本地任务模板");
         }
+    }
+
+    /**
+     * 模型只能补充题面，不能改变计划要求的任务模式。
+     * 对句式升级等强约束模式做轻量校验，防止模型误生成整篇作文。
+     */
+    private Map<String, Object> normalizeWritingTopic(JSONObject parsed, String mode, String taskName) {
+        if (parsed == null) return null;
+        String title = parsed.getString("title");
+        String detail = parsed.getString("detail");
+        if (title == null || title.isBlank() || detail == null || detail.isBlank()) return null;
+        String requirementsText = parsed.getJSONArray("requirements") == null
+                ? "" : parsed.getJSONArray("requirements").toJSONString();
+        String combined = (title + " " + detail + " " + requirementsText).toLowerCase(Locale.ROOT);
+        if ("SENTENCE_UPGRADE".equals(mode)
+                && (combined.contains("写一篇") || combined.contains("作文")
+                || combined.contains("短文") || combined.contains("essay")
+                || combined.contains("paragraph") || combined.contains("write a")
+                || combined.contains("字数") || combined.contains("词数")
+                || combined.contains("words"))) {
+            return null;
+        }
+        List<String> requirements = new ArrayList<>();
+        if (parsed.getJSONArray("requirements") != null) {
+            requirements.addAll(parsed.getJSONArray("requirements").toJavaList(String.class));
+        }
+        if (requirements.isEmpty()) return null;
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("mode", mode);
+        result.put("title", title);
+        result.put("detail", detail);
+        result.put("requirements", requirements);
+        return result;
+    }
+
+    /** Deterministic fallback keeps every task usable when the optional LLM is unavailable. */
+    private Map<String, Object> buildWritingTopicFallback(String mode, String taskName, String message) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", true);
+        result.put("mode", mode);
+        result.put("source", "LOCAL_TEMPLATE");
+        result.put("message", message);
+        switch (mode) {
+            case "SENTENCE_UPGRADE" -> {
+                result.put("title", taskName == null || taskName.isBlank() ? "句式升级训练" : taskName);
+                result.put("detail", "请逐条改写以下 5 个英文句子，在保留原意的前提下提升表达。原句：\n"
+                        + "1. The book is very useful for students.\n"
+                        + "2. Because it was raining, we stayed at home.\n"
+                        + "3. I think learning English is important.\n"
+                        + "4. He finished his homework and he went to bed.\n"
+                        + "5. This is a problem that many people care about.");
+                result.put("requirements", List.of("每题写出一个升级后的完整句子", "至少使用 2 种从句、非谓语或连接词结构", "保留原句含义，注意语法和标点"));
+            }
+            case "MODEL_READING" -> {
+                result.put("title", taskName == null || taskName.isBlank() ? "范文精读训练" : taskName);
+                result.put("detail", "阅读给出的英语范文，完成结构拆解、好句摘录和问题分析，不需要另写作文。");
+                result.put("requirements", List.of("标出开头、主体和结尾结构", "摘录 3 个值得学习的句式", "用中文说明文章的论证或组织方式"));
+            }
+            case "SMALL_ESSAY" -> {
+                result.put("title", taskName == null || taskName.isBlank() ? "小作文训练" : taskName);
+                result.put("detail", "请完成一篇 80-150 词的短文，按照题目给出的体裁和要点组织内容。");
+                result.put("requirements", List.of("完成 80-150 词", "覆盖题目列出的全部要点", "注意段落结构、时态和标点"));
+            }
+            default -> {
+                result.put("title", taskName == null || taskName.isBlank() ? "英语写作训练" : taskName);
+                result.put("detail", "请完成一篇 150-250 词的英语议论文或说明文，明确观点并提供理由。");
+                result.put("requirements", List.of("完成 150-250 词", "结构包含引言、主体和结尾", "使用具体理由或例子支撑观点"));
+            }
+        }
+        return result;
+    }
+
+    private String resolveWritingMode(String taskName) {
+        String name = taskName == null ? "" : taskName;
+        if (name.contains("句式") || name.contains("升级")) return "SENTENCE_UPGRADE";
+        if (name.contains("范文") || name.contains("精读")) return "MODEL_READING";
+        if (name.contains("小作文") || name.contains("Task 1") || name.contains("图表")) return "SMALL_ESSAY";
+        return "FULL_ESSAY";
+    }
+
+    private String modeInstructions(String mode) {
+        return switch (mode) {
+            case "SENTENCE_UPGRADE" -> "生成 5 个需要升级的英文句子，并在 detail 中列出原句；学生任务是改写句子，不是写作文。要求覆盖连接词、从句、非谓语、词汇替换等。";
+            case "MODEL_READING" -> "生成一篇 120-180 词范文及 3 个精读问题；学生任务是阅读分析范文、摘录结构和句式，不是另写作文。";
+            case "SMALL_ESSAY" -> "生成图表/书信/通知等 80-150 词小作文任务，明确体裁、要点和字数。";
+            default -> "生成 150-250 词议论文或说明文大作文任务，明确立场、结构、论据和字数。";
+        };
     }
 
 }

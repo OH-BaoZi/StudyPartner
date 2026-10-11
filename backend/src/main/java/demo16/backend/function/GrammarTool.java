@@ -7,6 +7,7 @@ import demo16.backend.dto.TaskResultDTO;
 import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.util.LearningTaskMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -77,6 +78,11 @@ public class GrammarTool implements LearningTool {
     }
 
     public List<Map<String, Object>> generateQuestions(String topic, StudentProfile profile) {
+        return generateQuestions(topic, profile, topic);
+    }
+
+    public List<Map<String, Object>> generateQuestions(String topic, StudentProfile profile, String taskName) {
+        String mode = LearningTaskMode.resolve("GRAMMAR", taskName);
         String prompt = "你是一位专业的英语语法老师。请根据以下主题生成8道语法选择题，严格返回JSON数组格式：\n" +
                 "[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\",\"knowledgePoint\":\"知识点\"}]\n\n" +
                 "学生水平：" + ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null) + "\n" +
@@ -87,19 +93,22 @@ public class GrammarTool implements LearningTool {
                 "4. 选项标签用 A. B. C. D.\n" +
                 "5. 解析用中文简要说明\n" +
                 "6. 只返回JSON数组，不要任何其他文字\n\n" +
-                "题目主题：" + (topic != null ? topic : "英语语法综合练习");
+                "题目主题：" + (topic != null ? topic : "英语语法综合练习") + "\n" +
+                "【任务模式】" + mode + "\n" + LearningTaskMode.instructions("GRAMMAR", mode) + "\n" +
+                "模式是强制约束，不能生成其他知识点的题目。";
 
         try {
             Map<String, Object> resp = aiService.callChatAPI(prompt);
             Object contentObj = resp.get("content");
-            if (contentObj == null) return getFallbackQuestions();
+            if (contentObj == null) return getFallbackQuestions(mode);
 
             String content = contentObj.toString()
                     .replace("```json", "").replace("```", "").trim();
-            return JSON.parseArray(content, (Type) Map.class);
+            List<Map<String, Object>> parsed = JSON.parseArray(content, (Type) Map.class);
+            return parsed == null || parsed.isEmpty() ? getFallbackQuestions(mode) : parsed;
         } catch (Exception e) {
             log.error("AI 生成语法题目失败: {}", e.getMessage());
-            return getFallbackQuestions();
+            return getFallbackQuestions(mode);
         }
     }
 
@@ -197,5 +206,22 @@ public class GrammarTool implements LearningTool {
                 "options", List.of("A. did", "B. had done", "C. do", "D. does"),
                 "answer", "B", "explanation", "insist 表示'坚持认为'时不用虚拟语气，用正常时态。", "knowledgePoint", "虚拟语气"));
         return qs;
+    }
+
+    private List<Map<String, Object>> getFallbackQuestions(String mode) {
+        List<Map<String, Object>> all = getFallbackQuestions();
+        if ("MIXED".equals(mode)) return all;
+        String keyword = switch (mode) {
+            case "SUBJUNCTIVE" -> "虚拟";
+            case "TENSE" -> "时态";
+            case "CLAUSE" -> "从句";
+            case "CLOZE" -> "填空";
+            default -> "";
+        };
+        if (keyword.isBlank()) return all;
+        List<Map<String, Object>> filtered = all.stream()
+                .filter(q -> String.valueOf(q.get("knowledgePoint")).contains(keyword))
+                .toList();
+        return filtered.isEmpty() ? all : filtered;
     }
 }

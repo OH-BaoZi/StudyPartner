@@ -4,7 +4,7 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">READING</span>
         <h1>阅读理解</h1>
-        <p>AI 生成阅读材料与选择题，提升阅读分析能力</p>
+        <p>{{ modeLabel }} · AI 生成对应阅读材料与题目</p>
       </div>
 
       <div
@@ -83,10 +83,14 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
 import { ElMessage } from 'element-plus'
+import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
+const taskName = String(route.query.taskName || '英语阅读理解')
+const taskMode = resolveLearningMode('READING', taskName)
+const modeLabel = learningModeLabel(taskMode)
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -145,7 +149,8 @@ async function generateFreeReading() {
   loading.value = true
   try {
     const qRes = await learningAPI.generateReadingQuestions({
-      title: route.query.taskName || '英语阅读理解',
+      title: taskName,
+      taskName,
       content: '',
       studentId: userStore.getUserId
     })
@@ -214,12 +219,19 @@ async function submitAnswers() {
       const points = res?.points || res?.data?.points || 0
       ElMessage.success(points > 0 ? `提交成功，+${points} 积分` : '提交成功')
     }
+    markTimelineTaskComplete()
   } catch (e) {
     console.error('提交失败:', e)
     ElMessage.error('提交失败')
   } finally {
     submitting.value = false
   }
+}
+
+function markTimelineTaskComplete() {
+  const slot = route.query.slot
+  const moduleId = route.query.moduleId
+  if (slot && moduleId) planStore.setItemComplete(slot, moduleId, true)
 }
 
 function retryQuestions() {

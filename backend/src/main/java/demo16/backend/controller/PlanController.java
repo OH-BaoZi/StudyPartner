@@ -6,6 +6,9 @@ import demo16.backend.dto.AdjustPlanDTO;
 import demo16.backend.dto.GeneratePlanDTO;
 import demo16.backend.dto.ProgressUpdateDTO;
 import demo16.backend.entity.LearningPlan;
+import demo16.backend.entity.LearningRecord;
+import demo16.backend.application.learning.LearningRecordService;
+import demo16.backend.service.PlanReflectionService;
 import demo16.backend.service.PlanService;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.security.CurrentUser;
@@ -30,6 +33,10 @@ public class PlanController {
     private AIService aIService;
     @Autowired
     private CurrentUser currentUser;
+    @Autowired
+    private LearningRecordService learningRecordService;
+    @Autowired
+    private PlanReflectionService planReflectionService;
 
     //生成学习计划
     @PostMapping("generate")
@@ -126,6 +133,26 @@ public class PlanController {
             return Result.error("请上传作业文件");
         }
         Map<String, Object> result = aIService.verifyTaskSubmission(file, taskName, taskType, taskDetail);
+        if (Boolean.TRUE.equals(result.get("completed"))) {
+            String studentId = currentUser.requiredStudentId();
+            String normalizedType = taskType == null || taskType.isBlank()
+                    ? "WRITING" : taskType.trim().toUpperCase();
+            int score = result.get("score") instanceof Number number ? number.intValue() : 0;
+
+            LearningRecord record = new LearningRecord();
+            record.setStudentId(studentId);
+            record.setTaskType(normalizedType);
+            record.setContent(taskName == null || taskName.isBlank() ? "作业验收" : taskName);
+            record.setScore(Math.max(0, Math.min(100, score)));
+            record.setAiFeedback(result.get("feedback") == null ? null : result.get("feedback").toString());
+            learningRecordService.insert(record);
+
+            try {
+                planReflectionService.updateFromTaskResult(studentId, normalizedType, record.getScore());
+            } catch (Exception e) {
+                log.warn("作业验收后学情更新失败（不影响验收结果）: {}", e.getMessage());
+            }
+        }
         return Result.success(result);
     }
 

@@ -63,6 +63,9 @@ public class ChatServiceImpl implements ChatService {
     @Autowired
     private PlanReflectionService planReflectionService;
 
+    @Autowired
+    private LearningMemoryService learningMemoryService;
+
     /**
      * 是否启用 Agent（Function Calling）路径处理对话。
      *
@@ -95,6 +98,7 @@ public class ChatServiceImpl implements ChatService {
         if (agentResponse != null) {
             saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant",
                     agentResponse.getContent(), intent);
+            maybeCompactSession(dto.getStudentId(), dto.getSessionId());
             // 交互统计与学情重估由 handleByAgent 内部完成（那里持有 AgentContext 的出题/批改标记）
             return agentResponse;
         }
@@ -127,6 +131,7 @@ public class ChatServiceImpl implements ChatService {
         }
 
         saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
+        maybeCompactSession(dto.getStudentId(), dto.getSessionId());
 
         // 旧分支无出题/批改上下文（context=null），只累计交互、不触发动机重估
         updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), null);
@@ -849,6 +854,13 @@ public class ChatServiceImpl implements ChatService {
     private List<Map<String, Object>> buildAgentHistory(String studentId, String sessionId) {
         List<Map<String, Object>> history = new ArrayList<>();
         try {
+            String summary = learningMemoryService.buildSessionPromptMemory(studentId, sessionId, 2);
+            if (!summary.isBlank()) {
+                Map<String, Object> summaryMessage = new LinkedHashMap<>();
+                summaryMessage.put("role", "system");
+                summaryMessage.put("content", summary);
+                history.add(summaryMessage);
+            }
             List<ChatHistory> recent = getRecentContext(studentId, sessionId, 6);
             for (ChatHistory h : recent) {
                 if (h == null || h.getContent() == null) {
@@ -864,6 +876,37 @@ public class ChatServiceImpl implements ChatService {
             log.warn("构建 Agent 历史对话失败，按无历史处理：{}", e.getMessage());
         }
         return history;
+    }
+
+    /** Summarize messages outside the short-term window and persist the summary. */
+    private void maybeCompactSession(String studentId, String sessionId) {
+        try {
+            List<ChatHistory> all = chatHistoryService.getByStudentAndSession(studentId, sessionId);
+            if (all == null || all.size() < 8 || all.size() % 4 != 0) return;
+            int cutoff = Math.max(0, all.size() - 6);
+            StringBuilder transcript = new StringBuilder();
+            for (int i = 0; i < cutoff; i++) {
+                ChatHistory item = all.get(i);
+                if (item == null || item.getContent() == null || item.getContent().isBlank()) continue;
+                String content = item.getContent().replaceAll("\\s+", " " ).trim();
+                if (content.length() > 500) content = content.substring(0, 500);
+                transcript.append("assistant".equals(item.getRole()) ? "助手" : "学生")
+                        .append(": ").append(content).append("\n");
+            }
+            if (transcript.isEmpty()) return;
+            String prompt = "将下面较早的学习对话压缩为不超过120个汉字的中文摘要。仅保留用户目标、已确认的学习情况、已解决/未解决问题和后续约定；区分事实与推测，不要新增信息。只输出摘要。\n\n"
+                    + transcript;
+            Map<String, Object> result = aIService.callChatAPI(studentId, "session_memory_summary", prompt);
+            String summary = Boolean.TRUE.equals(result.get("success"))
+                    ? Objects.toString(result.get("content"), "").trim() : "";
+            if (summary.isBlank()) {
+                summary = transcript.length() > 1200 ? transcript.substring(0, 1200) : transcript.toString();
+            }
+            if (summary.length() > 1000) summary = summary.substring(0, 1000);
+            learningMemoryService.recordSessionSummary(studentId, sessionId, summary, cutoff);
+        } catch (Exception e) {
+            log.warn("会话摘要压缩失败：{}", e.getMessage());
+        }
     }
 
     /** 工具调用轨迹转为对外结构，并附带面向用户的可读描述与过程详情 */

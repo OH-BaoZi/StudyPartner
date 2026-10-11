@@ -17,6 +17,8 @@ import demo16.backend.mapper.WordMapper;
 import demo16.backend.service.KnowledgeMasteryService;
 import demo16.backend.service.LearningService;
 import demo16.backend.service.PlanReflectionService;
+import demo16.backend.service.LearningMemoryService;
+import demo16.backend.service.LearningWorkflowStateService;
 import demo16.backend.service.cache.ProfileCacheService;
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
@@ -52,6 +54,10 @@ public class LearningServiceImpl implements LearningService {
     private KnowledgeMasteryService knowledgeMasteryService;
     @Autowired
     private PlanReflectionService planReflectionService;
+    @Autowired
+    private LearningMemoryService learningMemoryService;
+    @Autowired
+    private LearningWorkflowStateService learningWorkflowStateService;
     @Autowired
     private ProfileCacheService profileCacheService;
 
@@ -201,6 +207,7 @@ public class LearningServiceImpl implements LearningService {
         record.setWeakPoints((String) evaluation.get("weakPoints"));
         record.setAiFeedback((String) evaluation.get("aiFeedback"));
         learningRecordMapper.insertRecord(record);
+        recordTaskMemory(record);
 
         // 知识图谱掌握度更新：按评估返回的薄弱点文本匹配图谱节点
         try {
@@ -219,6 +226,9 @@ public class LearningServiceImpl implements LearningService {
                 task.getId(), dto.getStudentId(), "COMPLETED", record.getScore()) == 0) {
             throw new ResourceNotFoundException("任务不存在");
         }
+        learningWorkflowStateService.markAfterTask(task.getPlanId(), dto.getStudentId());
+
+        updateProfileAfterTask(record);
 
         // 反思闭环：若该计划全部任务已完成，自动基于学习表现重新诊断学情
         try {
@@ -255,8 +265,29 @@ public class LearningServiceImpl implements LearningService {
         record.setTotalCount(dto.getWordCount() != null ? dto.getWordCount() : 0);
         record.setAiFeedback(dto.getSuggestion());
         learningRecordMapper.insertRecord(record);
+        recordTaskMemory(record);
+
+        updateProfileAfterTask(record);
 
         return record;
+    }
+
+    private void updateProfileAfterTask(LearningRecord record) {
+        try {
+            planReflectionService.updateFromTaskResult(
+                    record.getStudentId(), record.getTaskType(), record.getScore());
+        } catch (Exception e) {
+            log.warn("任务完成后学情更新失败（不影响任务提交）: {}", e.getMessage());
+        }
+    }
+
+    private void recordTaskMemory(LearningRecord record) {
+        try {
+            learningMemoryService.recordTaskSummary(record.getStudentId(), record.getTaskId(),
+                    record.getTaskType(), record.getScore(), record.getAiFeedback(), record.getWeakPoints());
+        } catch (Exception e) {
+            log.warn("任务后长期记忆写入失败（不影响任务提交）: {}", e.getMessage());
+        }
     }
 
     @Override

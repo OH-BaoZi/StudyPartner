@@ -9,6 +9,7 @@ import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.LearningMaterialMapper;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.util.LearningTaskMode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -88,11 +89,13 @@ public class ReadingTool implements LearningTool {
 
     @SuppressWarnings("unchecked")
     private List<Map<String, Object>> generateQuestions(LearningMaterial material, String taskTitle, StudentProfile profile) {
+        String mode = LearningTaskMode.resolve("READING", taskTitle);
         // 有材料时：基于材料出题
         if (material != null && material.getContent() != null && !material.getContent().isBlank()) {
             String prompt = "请根据以下阅读材料生成5道选择题，严格返回JSON数组格式：\n" +
                     "[{\"question\":\"题目\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\"}]\n\n" +
                     "任务主题：" + taskTitle + "\n" +
+                    "任务模式：" + mode + "（强制执行）\n" + LearningTaskMode.instructions("READING", mode) + "\n" +
                     "学生水平：" + ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null) + "\n" +
                     "题目难度必须严格匹配学生水平，小学阶段不要出现四六级难度表达。\n" +
                     "材料：" + material.getContent();
@@ -113,7 +116,9 @@ public class ReadingTool implements LearningTool {
         // 无材料时：AI 根据任务标题生成阅读材料 + 题目
         log.info("无阅读材料，AI 根据任务标题生成: {}", taskTitle);
         String prompt = "你是一名专业的英语阅读出题老师。请根据以下任务主题，首先生成一段150-250词的英文阅读材料，然后基于材料出5道阅读理解选择题。\n\n"
-                + "【任务主题】" + taskTitle + "\n\n"
+                + "【任务主题】" + taskTitle + "\n"
+                + "【任务模式】" + mode + "（强制执行）\n"
+                + LearningTaskMode.instructions("READING", mode) + "\n\n"
                 + "【学生水平】" + ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null) + "\n\n"
                 + "【难度要求】文章和题目必须严格匹配学生水平，小学阶段只使用简单句和基础词汇，禁止四六级难度。\n\n"
                 + "【输出格式（严格JSON）】\n"

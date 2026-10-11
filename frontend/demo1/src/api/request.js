@@ -29,11 +29,12 @@ request.interceptors.response.use(
     } else if (code === 401) {
       removeToken()
       router.push('/auth/login')
-      ElMessage.error('登录已过期，请重新登录')
+      if (!response.config.skipErrorMessage) ElMessage.error('登录已过期，请重新登录')
       return Promise.reject(new Error(message))
     } else {
-      ElMessage.error(message || '请求失败')
-      return Promise.reject(new Error(message))
+      const error = new Error(message || '请求失败')
+      if (!response.config.skipErrorMessage) ElMessage.error(message || '请求失败')
+      return Promise.reject(error)
     }
   },
   (error) => {
@@ -41,9 +42,9 @@ request.interceptors.response.use(
     if (error.response?.status === 401) {
       removeToken()
       router.push('/auth/login')
-      ElMessage.error('登录已过期，请重新登录')
+      if (!error.config?.skipErrorMessage) ElMessage.error('登录已过期，请重新登录')
     } else {
-      ElMessage.error(error.message || '网络错误')
+      if (!error.config?.skipErrorMessage) ElMessage.error(error.message || '网络错误')
     }
     return Promise.reject(error)
   }

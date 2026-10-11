@@ -31,7 +31,7 @@
             v-model="essayText"
             type="textarea"
             :rows="10"
-            placeholder="在此输入你的作文,或上传 doc/pdf/txt 文件"
+            :placeholder="inputPlaceholder"
             class="essay-input"
           />
 
@@ -94,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { usePlanStore } from '@/stores/modules/plan'
@@ -119,24 +119,74 @@ const currentTask = ref({
   requirements: []
 })
 const topicLoading = ref(true)
+const taskMode = ref('FULL_ESSAY')
+
+const resolveMode = (name) => {
+  const value = name || ''
+  if (value.includes('句式') || value.includes('升级')) return 'SENTENCE_UPGRADE'
+  if (value.includes('范文') || value.includes('精读')) return 'MODEL_READING'
+  if (value.includes('小作文') || value.includes('Task 1') || value.includes('图表')) return 'SMALL_ESSAY'
+  return 'FULL_ESSAY'
+}
+
+const inputPlaceholder = computed(() => {
+  if (taskMode.value === 'SENTENCE_UPGRADE') return '逐条改写题目中的句子，保留原意并提升表达'
+  if (taskMode.value === 'MODEL_READING') return '填写范文结构、好句摘录和问题分析，不需要另写作文'
+  return '在此输入你的作文,或上传 doc/pdf/txt 文件'
+})
+
+const localTaskForMode = (mode) => {
+  if (mode === 'SENTENCE_UPGRADE') {
+    return {
+      title: route.query.taskName || '句式升级训练',
+      detail: '请逐条改写以下 5 个英文句子,在保留原意的前提下提升表达。原句:\n1. The book is very useful for students.\n2. Because it was raining, we stayed at home.\n3. I think learning English is important.\n4. He finished his homework and he went to bed.\n5. This is a problem that many people care about.',
+      requirements: ['每题写出一个升级后的完整句子', '至少使用 2 种从句、非谓语或连接词结构', '保留原句含义,注意语法和标点']
+    }
+  }
+  if (mode === 'MODEL_READING') {
+    return {
+      title: route.query.taskName || '范文精读训练',
+      detail: '阅读给出的英语范文,完成结构拆解、好句摘录和问题分析,不需要另写作文。',
+      requirements: ['标出开头、主体和结尾结构', '摘录 3 个值得学习的句式', '用中文说明文章的组织方式']
+    }
+  }
+  if (mode === 'SMALL_ESSAY') return { ...defaultTask }
+  return {
+    title: route.query.taskName || '英语写作训练',
+    detail: '请完成一篇 150-250 词的英语议论文或说明文,明确观点并提供理由。',
+    requirements: ['完成 150-250 词', '结构包含引言、主体和结尾', '使用具体理由或例子支撑观点']
+  }
+}
+
+const isInvalidTopicForMode = (data, mode) => {
+  if (!data || !data.title || !data.detail) return true
+  if (mode !== 'SENTENCE_UPGRADE') return false
+  const text = `${data.title} ${data.detail} ${(data.requirements || []).join(' ')}`.toLowerCase()
+  return ['写一篇', '作文', '短文', 'essay', 'paragraph', 'write a', '字数', '词数', 'words'].some((word) => text.includes(word))
+}
 
 // AI 生成写作题目（结合学情 + 考试类型）
 const generateTopic = async () => {
   topicLoading.value = true
   try {
-    const data = await learningAPI.generateWritingTopic(studentStore.getUserId || undefined)
-    if (data && data.success && data.title) {
+    taskMode.value = resolveMode(route.query.taskName)
+    const data = await learningAPI.generateWritingTopic(
+      studentStore.getUserId || undefined,
+      route.query.taskName || ''
+    )
+    if (data && data.success && data.title && !isInvalidTopicForMode(data, taskMode.value)) {
+      // The mode is defined by the plan/task name. Never let an LLM response downgrade it.
       currentTask.value = {
         title: data.title,
         detail: data.detail || '',
         requirements: Array.isArray(data.requirements) ? data.requirements : []
       }
     } else {
-      currentTask.value = { ...defaultTask }
+      currentTask.value = localTaskForMode(taskMode.value)
     }
   } catch (e) {
     console.error('AI 出题失败:', e)
-    currentTask.value = { ...defaultTask }
+    currentTask.value = localTaskForMode(taskMode.value)
   } finally {
     topicLoading.value = false
   }
@@ -171,7 +221,8 @@ const submitEssay = async () => {
       formData.append('taskType', 'WRITING')
       formData.append(
         'taskDetail',
-        currentTask.value.detail + ' ' + currentTask.value.requirements.join(';')
+        `任务模式：${taskMode.value}。${currentTask.value.detail} ` +
+          currentTask.value.requirements.join(';')
       )
       const data = await planAPI.verifySubmission(formData)
       result.value = data
@@ -184,7 +235,8 @@ const submitEssay = async () => {
       formData.append('taskType', 'WRITING')
       formData.append(
         'taskDetail',
-        currentTask.value.detail + ' ' + currentTask.value.requirements.join(';')
+        `任务模式：${taskMode.value}。${currentTask.value.detail} ` +
+          currentTask.value.requirements.join(';')
       )
       const data = await planAPI.verifySubmission(formData)
       result.value = data
