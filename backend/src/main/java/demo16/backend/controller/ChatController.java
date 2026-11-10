@@ -1,5 +1,7 @@
 package demo16.backend.controller;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONWriter;
 import demo16.backend.common.Result;
 import demo16.backend.common.StreamCancelledException;
 import demo16.backend.dto.*;
@@ -22,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -29,6 +32,21 @@ import java.util.Map;
 @Slf4j
 @RequestMapping("/api/chat")
 public class ChatController {
+    private final java.util.concurrent.ConcurrentMap<String, AtomicBoolean> activeRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private String requestKey(ChatRequestDTO dto) {
+        if (dto.getRequestId() == null || dto.getRequestId().isBlank()) dto.setRequestId(java.util.UUID.randomUUID().toString());
+        if (!dto.getRequestId().matches("[A-Za-z0-9_.:-]{1,128}")) throw new IllegalArgumentException("请求标识无效");
+        return dto.getStudentId() + "|" + dto.getRequestId();
+    }
+
+    /** 显式停止无需等待 SSE 下一次写入才能发现断连，且只能取消本人的请求。 */
+    @PostMapping("/requests/{requestId}/cancel")
+    public Result cancel(@PathVariable String requestId) {
+        AtomicBoolean flag = activeRequests.get(currentUser.requiredStudentId() + "|" + requestId);
+        if (flag != null) flag.set(true);
+        return Result.success(Map.of("cancelled", flag != null));
+    }
 
     @Autowired
     private ChatService chatService;
@@ -55,7 +73,16 @@ public class ChatController {
         dto.setStudentId(currentUser.requiredStudentId());
         log.info("收到普通聊天请求：studentId={}, sessionId={}, contentLength={}",
                 dto.getStudentId(), dto.getSessionId(), dto.getContent() == null ? 0 : dto.getContent().length());
-        ChatResponseDTO resp = chatService.handleMessage(dto);
+        String key = requestKey(dto);
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        if (activeRequests.putIfAbsent(key, cancelled) != null)
+            throw new demo16.backend.common.RequestConflictException("同一请求仍在处理，请稍后恢复");
+        ChatResponseDTO resp;
+        try (var scope = demo16.backend.ai.client.AiCancellation.with(() -> {
+            if (cancelled.get()) throw new StreamCancelledException();
+        })) {
+            resp = chatService.handleMessage(dto);
+        } finally { activeRequests.remove(key, cancelled); }
         log.info("普通聊天返回：sessionId={}, contentLength={}, agentUsed={}",
                 resp.getSessionId(), resp.getContent() == null ? 0 : resp.getContent().length(), resp.getAgentUsed());
         return Result.success(resp);
@@ -74,8 +101,13 @@ public class ChatController {
         final boolean writeConfirmed = currentUser.agentWriteConfirmed();
         SseEmitter emitter = new SseEmitter(sseTimeoutSeconds * 1000L);
         AtomicBoolean cancelled = new AtomicBoolean(false);
+        final String requestKey = requestKey(dto);
+        if (activeRequests.putIfAbsent(requestKey, cancelled) != null)
+            throw new demo16.backend.common.RequestConflictException("同一请求仍在处理，请稍后恢复");
         StringBuilder receivedTokens = new StringBuilder();
-        ScheduledFuture<?> heartbeat = startHeartbeat(emitter, cancelled);
+        final ScheduledFuture<?> heartbeat;
+        try { heartbeat = startHeartbeat(emitter, cancelled); }
+        catch (RuntimeException e) { activeRequests.remove(requestKey, cancelled); throw e; }
         log.info("开始聊天 SSE：studentId={}, sessionId={}, contentLength={}",
                 dto.getStudentId(), dto.getSessionId(), dto.getContent() == null ? 0 : dto.getContent().length());
         emitter.onTimeout(() -> {
@@ -87,12 +119,19 @@ public class ChatController {
             log.warn("聊天 SSE 连接异常：sessionId={}，原因={}", dto.getSessionId(),
                     t == null ? "unknown" : t.getMessage());
         });
-        emitter.onCompletion(() -> heartbeat.cancel(false));
+        emitter.onCompletion(() -> { cancelled.set(true); heartbeat.cancel(false); activeRequests.remove(requestKey, cancelled); });
 
+        try {
         CompletableFuture.runAsync(() -> {
+            boolean responsePersisted = false;
             try {
                 ChatResponseDTO response = chatService.handleMessageStream(dto,
                         new demo16.backend.agent.AgentOrchestrator.StreamListener() {
+                    @Override
+                    public void checkActive() {
+                        if (cancelled.get()) throw new StreamCancelledException();
+                    }
+
                     @Override
                     public void onPhase(String phase) throws RuntimeException {
                         sendEvent(emitter, "phase", phase, cancelled, MediaType.TEXT_PLAIN);
@@ -107,6 +146,7 @@ public class ChatController {
                         receivedTokens.append(token);
                     }
                 }, writeConfirmed);
+                responsePersisted = true;
                 log.info("聊天 SSE 返回完成：studentId={}, sessionId={}, contentLength={}, agentUsed={}",
                         dto.getStudentId(), response.getSessionId(),
                         response.getContent() == null ? 0 : response.getContent().length(), response.getAgentUsed());
@@ -115,22 +155,34 @@ public class ChatController {
             } catch (StreamCancelledException e) {
                 log.info("聊天 SSE 被取消（客户端断开/用户停止）：sessionId={}，已接收 {} 字符",
                         dto.getSessionId(), receivedTokens.length());
-                savePartialAssistantQuietly(dto, receivedTokens);
+                if (!responsePersisted) savePartialAssistantQuietly(dto, receivedTokens);
                 emitter.complete();
             } catch (Exception e) {
                 log.error("聊天 SSE 流式响应失败", e);
                 try {
                     emitter.send(SseEmitter.event().name("error")
-                            .data(Map.of("code", "INTERNAL_ERROR", "message", "服务暂时不可用，请稍后重试"),
+                            .data(e instanceof demo16.backend.common.RequestConflictException
+                                    ? Map.of("code", "CONFLICT", "message", e.getMessage())
+                                    : e instanceof IllegalArgumentException
+                                    ? Map.of("code", "INVALID", "message", e.getMessage() == null ? "请求参数无效" : e.getMessage())
+                                    : Map.of("code", "INTERNAL_ERROR", "message", "服务暂时不可用，请稍后重试"),
                                     MediaType.APPLICATION_JSON));
                 } catch (Exception ignored) {
                     // emitter 已关闭时忽略二次发送错误
                 }
-                emitter.completeWithError(e);
+                // 错误已编码成 SSE 事件，正常关闭避免提交响应后再触发 JSON 异常处理器。
+                emitter.complete();
             } finally {
                 heartbeat.cancel(false);
+                activeRequests.remove(requestKey, cancelled);
             }
         }, chatSseExecutor);
+        } catch (RuntimeException e) {
+            cancelled.set(true);
+            heartbeat.cancel(false);
+            activeRequests.remove(requestKey, cancelled);
+            throw e;
+        }
         return emitter;
     }
 
@@ -141,7 +193,13 @@ public class ChatController {
             throw new StreamCancelledException();
         }
         try {
-            emitter.send(SseEmitter.event().name(name).data(data, mediaType));
+            // JSON 字符串保留 token 的前导空格、换行及数字等字面量；前端统一 JSON 解码。
+            Object payload = data instanceof String && MediaType.TEXT_PLAIN.equals(mediaType)
+                    ? JSON.toJSONString(data, JSONWriter.Feature.EscapeNoneAscii) : data;
+            if (data instanceof String) {
+                mediaType = new MediaType(mediaType, StandardCharsets.UTF_8);
+            }
+            emitter.send(SseEmitter.event().name(name).data(payload, mediaType));
         } catch (Exception e) {
             cancelled.set(true);
             throw new StreamCancelledException("send failed: " + e.getMessage());

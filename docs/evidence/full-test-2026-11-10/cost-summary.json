@@ -1,0 +1,299 @@
+{
+  "collectedAt": "2026-11-10T17:45:52.647535+08:00",
+  "gitBase": "af0f097d093e7c24126e8cb5d5d01a8c26e3a1ef",
+  "sourceSnapshot": "source-snapshot.json",
+  "samplesPerScenario": 1,
+  "synthetic": true,
+  "currency": "USD",
+  "rates": "pricing-rates.json",
+  "samples": [
+    {
+      "scenario": "diagnosis",
+      "elapsedMs": 2092,
+      "completedWithoutException": true,
+      "attemptCount": 1,
+      "usageMissingCount": 0,
+      "groups": {
+        "deepseek/deepseek-v4-flash": {
+          "attempts": 1,
+          "usageMissing": 0,
+          "reportedTokenSubtotal": {
+            "prompt_tokens": 613,
+            "completion_tokens": 192,
+            "total_tokens": 805,
+            "prompt_cache_hit_tokens": 384,
+            "prompt_cache_miss_tokens": 229,
+            "cached_tokens": 384
+          }
+        }
+      },
+      "pricedAttemptCount": 1,
+      "pricedSubtotalRangeUsd": [
+        "0.000150702",
+        "0.000301404"
+      ],
+      "fullTaskCostRangeUsd": [
+        "0.000150702",
+        "0.000301404"
+      ],
+      "costComplete": true,
+      "attempts": [
+        {
+          "startedAt": "2026-11-10T17:43:19.295918+08:00",
+          "provider": "deepseek",
+          "requestedModel": "deepseek-v4-flash",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 1972,
+          "errorType": null,
+          "responseModel": "deepseek-flash",
+          "usageSource": "provider_usage",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 613,
+            "completion_tokens": 192,
+            "total_tokens": 805,
+            "prompt_cache_hit_tokens": 384,
+            "prompt_cache_miss_tokens": 229,
+            "cached_tokens": 384
+          },
+          "costRangeUsd": [
+            "0.000150702",
+            "0.000301404"
+          ],
+          "costBasis": "reported_usage_public_tariff_peak_range",
+          "missingReason": null
+        }
+      ]
+    },
+    {
+      "scenario": "rag_chat",
+      "elapsedMs": 4813,
+      "completedWithoutException": true,
+      "attemptCount": 3,
+      "usageMissingCount": 0,
+      "groups": {
+        "deepseek/deepseek-v4-flash": {
+          "attempts": 2,
+          "usageMissing": 0,
+          "reportedTokenSubtotal": {
+            "prompt_tokens": 5894,
+            "completion_tokens": 575,
+            "total_tokens": 6469,
+            "prompt_cache_hit_tokens": 2816,
+            "prompt_cache_miss_tokens": 3078,
+            "cached_tokens": 2816
+          }
+        },
+        "embedding/qllama/bge-small-zh-v1.5": {
+          "attempts": 1,
+          "usageMissing": 0,
+          "reportedTokenSubtotal": {
+            "prompt_tokens": 18
+          }
+        }
+      },
+      "pricedAttemptCount": 2,
+      "pricedSubtotalRangeUsd": [
+        "0.000815148",
+        "0.001630296"
+      ],
+      "fullTaskCostRangeUsd": null,
+      "costComplete": false,
+      "attempts": [
+        {
+          "startedAt": "2026-11-10T17:43:21.396237200+08:00",
+          "provider": "deepseek",
+          "requestedModel": "deepseek-v4-flash",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 779,
+          "errorType": null,
+          "responseModel": "deepseek-flash",
+          "usageSource": "provider_usage",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 2344,
+            "completion_tokens": 74,
+            "total_tokens": 2418,
+            "prompt_cache_hit_tokens": 512,
+            "prompt_cache_miss_tokens": 1832,
+            "cached_tokens": 512
+          },
+          "costRangeUsd": [
+            "0.000320736",
+            "0.000641472"
+          ],
+          "costBasis": "reported_usage_public_tariff_peak_range",
+          "missingReason": null
+        },
+        {
+          "startedAt": "2026-11-10T17:43:22.179226800+08:00",
+          "provider": "embedding",
+          "requestedModel": "qllama/bge-small-zh-v1.5",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 16,
+          "errorType": null,
+          "responseModel": "qllama/bge-small-zh-v1.5",
+          "usageSource": "ollama_prompt_eval_count",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 18
+          },
+          "costRangeUsd": null,
+          "costBasis": null,
+          "missingReason": "local_embedding_resource_cost_not_metered"
+        },
+        {
+          "startedAt": "2026-11-10T17:43:22.226169200+08:00",
+          "provider": "deepseek",
+          "requestedModel": "deepseek-v4-flash",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 3976,
+          "errorType": null,
+          "responseModel": "deepseek-flash",
+          "usageSource": "provider_usage",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 3550,
+            "completion_tokens": 501,
+            "total_tokens": 4051,
+            "prompt_cache_hit_tokens": 2304,
+            "prompt_cache_miss_tokens": 1246,
+            "cached_tokens": 2304
+          },
+          "costRangeUsd": [
+            "0.000494412",
+            "0.000988824"
+          ],
+          "costBasis": "reported_usage_public_tariff_peak_range",
+          "missingReason": null
+        }
+      ]
+    },
+    {
+      "scenario": "vision",
+      "elapsedMs": 169,
+      "completedWithoutException": false,
+      "attemptCount": 1,
+      "usageMissingCount": 1,
+      "groups": {
+        "zhipu/glm-4.6v-flash": {
+          "attempts": 1,
+          "usageMissing": 1,
+          "reportedTokenSubtotal": {}
+        }
+      },
+      "pricedAttemptCount": 0,
+      "pricedSubtotalRangeUsd": null,
+      "fullTaskCostRangeUsd": null,
+      "costComplete": false,
+      "attempts": [
+        {
+          "startedAt": "2026-11-10T17:43:26.236331900+08:00",
+          "provider": "zhipu",
+          "requestedModel": "glm-4.6v-flash",
+          "status": "HTTP_ERROR",
+          "httpStatus": 429,
+          "elapsedMs": 166,
+          "errorType": null,
+          "usageSource": null,
+          "usageState": "MISSING",
+          "usage": null,
+          "costRangeUsd": null,
+          "costBasis": null,
+          "missingReason": "failed_cancelled_or_unmetered_attempt_not_assumed_free"
+        }
+      ]
+    },
+    {
+      "scenario": "reflection",
+      "elapsedMs": 2415,
+      "completedWithoutException": true,
+      "attemptCount": 2,
+      "usageMissingCount": 0,
+      "groups": {
+        "deepseek/deepseek-v4-flash": {
+          "attempts": 2,
+          "usageMissing": 0,
+          "reportedTokenSubtotal": {
+            "prompt_tokens": 3125,
+            "completion_tokens": 169,
+            "total_tokens": 3294,
+            "prompt_cache_hit_tokens": 0,
+            "prompt_cache_miss_tokens": 3125,
+            "cached_tokens": 0
+          }
+        }
+      },
+      "pricedAttemptCount": 2,
+      "pricedSubtotalRangeUsd": [
+        "0.00057015",
+        "0.0011403"
+      ],
+      "fullTaskCostRangeUsd": [
+        "0.00057015",
+        "0.0011403"
+      ],
+      "costComplete": true,
+      "attempts": [
+        {
+          "startedAt": "2026-11-10T17:43:26.445881100+08:00",
+          "provider": "deepseek",
+          "requestedModel": "deepseek-v4-flash",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 1385,
+          "errorType": null,
+          "responseModel": "deepseek-flash",
+          "usageSource": "provider_usage",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 1312,
+            "completion_tokens": 117,
+            "total_tokens": 1429,
+            "prompt_cache_hit_tokens": 0,
+            "prompt_cache_miss_tokens": 1312,
+            "cached_tokens": 0
+          },
+          "costRangeUsd": [
+            "0.000267",
+            "0.000534"
+          ],
+          "costBasis": "reported_usage_public_tariff_peak_range",
+          "missingReason": null
+        },
+        {
+          "startedAt": "2026-11-10T17:43:27.858709300+08:00",
+          "provider": "deepseek",
+          "requestedModel": "deepseek-v4-flash",
+          "status": "HTTP_OK",
+          "httpStatus": 200,
+          "elapsedMs": 964,
+          "errorType": null,
+          "responseModel": "deepseek-flash",
+          "usageSource": "provider_usage",
+          "usageState": "REPORTED",
+          "usage": {
+            "prompt_tokens": 1813,
+            "completion_tokens": 52,
+            "total_tokens": 1865,
+            "prompt_cache_hit_tokens": 0,
+            "prompt_cache_miss_tokens": 1813,
+            "cached_tokens": 0
+          },
+          "costRangeUsd": [
+            "0.00030315",
+            "0.0006063"
+          ],
+          "costBasis": "reported_usage_public_tariff_peak_range",
+          "missingReason": null
+        }
+      ]
+    }
+  ],
+  "interpretation": "Measured supplier token usage; costs are computed public-tariff ranges, not actual charges. Missing attempts mean task total is unknown. One sample is not a cost distribution or a service price. Reflection acceptance and retrieval mode must be checked in cost-raw.json.",
+  "rawInput": "cost-raw-full.json"
+}

@@ -58,6 +58,9 @@ public class ChatServiceImpl implements ChatService {
     private CurrentUser currentUser;
 
     @Autowired
+    private demo16.backend.common.ContentSafetyService contentSafetyService;
+
+    @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
 
     @Autowired
@@ -83,8 +86,41 @@ public class ChatServiceImpl implements ChatService {
     @Value("${agent.chat-legacy-intents:}")
     private String agentLegacyIntents;
 
+    @Autowired
+    private demo16.backend.service.chat.OperationRequestService operationRequests;
+
     @Override
     public ChatResponseDTO handleMessage(ChatRequestDTO dto) {
+        return coordinateTurn(dto, null, false);
+    }
+
+    @Override
+    public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener, boolean writeConfirmed) {
+        return coordinateTurn(dto, listener, writeConfirmed);
+    }
+
+    private ChatResponseDTO coordinateTurn(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener, boolean writeConfirmed) {
+        var claim = operationRequests.claimChat(dto);
+        if (claim.replayed()) {
+            ChatResponseDTO response = JSON.parseObject(claim.request().getResultJson(), ChatResponseDTO.class);
+            response.setReplayed(true);
+            if (listener != null) { listener.checkActive(); listener.onPhase("正在恢复已完成的回答…"); }
+            return response;
+        }
+        try (var scope = demo16.backend.ai.client.AiCancellation.with(listener == null ? demo16.backend.ai.client.AiCancellation.currentCheck() : listener::checkActive)) {
+            ChatResponseDTO response = listener == null ? handleMessageInternal(dto) : handleMessageStreamInternal(dto, listener, writeConfirmed);
+            response.setRequestId(dto.getRequestId()); response.setReplayed(false);
+            var checked = contentSafetyService.sanitizeOutput(response.getContent());
+            if (!checked.isAllowed()) response.setContent(checked.getReply());
+            operationRequests.completeChat(claim.request(), response);
+            return response;
+        } catch (RuntimeException e) {
+            operationRequests.fail(claim.request());
+            throw e;
+        }
+    }
+
+    private ChatResponseDTO handleMessageInternal(ChatRequestDTO dto) {
         if (dto.getSessionId() == null || dto.getSessionId().isEmpty()) {
             dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
@@ -92,12 +128,11 @@ public class ChatServiceImpl implements ChatService {
         // 普通聊天统一交给 Agent 自主判断，避免“先意图识别、再固定分支”截断工具链。
         // 诊断页仍通过 /api/chat/upload 或 DiagnosisController 的状态接口处理有状态诊断。
         String intent = "agent";
-        saveUserMessageOnce(dto, intent);
+
 
         ChatResponseDTO agentResponse = tryAgentPath(dto, null);
         if (agentResponse != null) {
-            saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant",
-                    agentResponse.getContent(), intent);
+
             maybeCompactSession(dto.getStudentId(), dto.getSessionId());
             // 交互统计与学情重估由 handleByAgent 内部完成（那里持有 AgentContext 的出题/批改标记）
             return agentResponse;
@@ -130,7 +165,7 @@ public class ChatServiceImpl implements ChatService {
                 response = directAnswer ? handleChatIntent(dto) : handleGuidedAnswer(dto);
         }
 
-        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
+
         maybeCompactSession(dto.getStudentId(), dto.getSessionId());
 
         // 旧分支无出题/批改上下文（context=null），只累计交互、不触发动机重估
@@ -377,6 +412,15 @@ public class ChatServiceImpl implements ChatService {
         log.info("聊天文件上传，学生ID: {}, 文件名: {}", dto.getStudentId(),
                 dto.getFile() != null ? dto.getFile().getOriginalFilename() : "无");
 
+        // 图片与诊断共用视觉客户端；读取失败时不生成无依据的回答或保存成功消息。
+        String fileContent = "";
+        if (dto.getFile() != null && !dto.getFile().isEmpty()) {
+            fileContent = aIService.extractFileContent(dto.getFile());
+            if (fileContent.isBlank()) {
+                throw new IllegalArgumentException("未能读取上传文件内容，请检查文件或稍后重试");
+            }
+        }
+
         // 保存用户消息（含文件信息）
         String userMsg = "[上传文件 " + (dto.getFile() != null ? dto.getFile().getOriginalFilename() : "") + "]"
                 + (dto.getDescription() != null && !dto.getDescription().isEmpty() ? " " + dto.getDescription() : "");
@@ -391,14 +435,8 @@ public class ChatServiceImpl implements ChatService {
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一个友好的英语学习助手。");
 
-        // 提取文件内容（图片用 GLM-4.6V-Flash 识别文字）
-        String fileContent = "";
+        // 已验证并提取的可见文件内容。
         if (dto.getFile() != null && !dto.getFile().isEmpty()) {
-            try {
-                fileContent = aIService.extractFileContent(dto.getFile());
-            } catch (Exception e) {
-                log.warn("提取文件内容失败: {}", e.getMessage());
-            }
             prompt.append("用户上传了文件（").append(dto.getFile().getOriginalFilename()).append("）");
             if (!fileContent.isBlank()) {
                 prompt.append("，文件内容如下：\n").append(fileContent);
@@ -543,6 +581,10 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private void saveMessage(String studentId, String sessionId, String role, String content, String intent) {
+        if ("assistant".equals(role)) {
+            var check = contentSafetyService.sanitizeOutput(content);
+            if (!check.isAllowed()) content = check.getReply();
+        }
         chatHistoryService.save(studentId, sessionId, role, content, intent);
     }
 
@@ -552,7 +594,7 @@ public class ChatServiceImpl implements ChatService {
     @Value("${learning.reflection-min-interactions:2}")
     private int reflectionMinInteractions;
 
-    /** 会话级交互状态：交互计数 + 是否有出题/批改活动（内存态，重启清零，可接受） */
+    /** 会话级交互状态：交互计数 + 是否有确认后的真实掌握度写入（内存态，重启清零） */
     private final Map<String, SessionReflectionState> sessionReflectionStates = new ConcurrentHashMap<>();
 
     private static class SessionReflectionState {
@@ -563,7 +605,8 @@ public class ChatServiceImpl implements ChatService {
     /**
      * 每轮对话结束后调用：统计交互并按防抖规则触发学情重估。
      *
-     * <p>触发条件：本会话发生过出题/批改交互，且距上次重估 ≥ {@code reflectionMinInteractions} 次交互。
+     * <p>触发条件：经用户确认的写工具产生实际掌握度变化，且距上次重估 ≥ {@code reflectionMinInteractions} 次交互。
+     * 对话出题和参考批改本身不是学习证据，不触发画像写入。
      * 普通问答只累计交互数、不触发。重估为一次 LLM 调用，异步执行，不阻塞对话响应；
      * 失败只记日志。画像经 save 链路更新后缓存同步刷新。
      */
@@ -574,11 +617,11 @@ public class ChatServiceImpl implements ChatService {
         SessionReflectionState state =
                 sessionReflectionStates.computeIfAbsent(sessionId, k -> new SessionReflectionState());
         state.interactionsSinceReflection++;
-        if (context != null && (context.isQuizGenerated() || context.isQuizEvaluated())) {
+        if (context != null && context.isWriteAuthorized() && !context.getMasteryDeltas().isEmpty()) {
             state.quizActivity = true;
         }
         if (!state.quizActivity) {
-            log.debug("本会话无出题/批改交互，不触发动机学情重估：sessionId={}", sessionId);
+            log.debug("本会话无确认后的掌握度写入，不触发学情重估：sessionId={}", sessionId);
             return;
         }
         if (state.interactionsSinceReflection < Math.max(1, reflectionMinInteractions)) {
@@ -653,14 +696,14 @@ public class ChatServiceImpl implements ChatService {
 
     /**
      * 聚合一次 Agent 运行中所有 search_materials 调用命中的资料。
-     * 工具层用全局递增编号，这里按调用顺序拼接后编号自然连续，与模型回复中的 [n] 一致。
+     * 保留工具层分配的全局编号；同一资料在不同调用中可以对应不同编号，不能去重后重排。
      */
     private List<ChatResponseDTO.CitationItem> aggregateCitations(AgentOrchestrator.AgentResult result) {
         List<ChatResponseDTO.CitationItem> items = new ArrayList<>();
         if (result == null || result.getInvocations() == null) {
             return items;
         }
-        Set<Long> seenIds = new HashSet<>();
+        Set<Integer> seenIndexes = new HashSet<>();
         for (AgentContext.ToolInvocation inv : result.getInvocations()) {
             if (inv.getDetail() == null || inv.getDetail().get("citations") == null) {
                 continue;
@@ -675,11 +718,12 @@ public class ChatServiceImpl implements ChatService {
                 }
                 Map<?, ?> m = (Map<?, ?>) o;
                 Long id = toLong(m.get("id"));
-                if (id != null && !seenIds.add(id)) {
-                    continue; // 同一条资料被多次检索命中时只保留首个编号
+                Integer index = toInteger(m.get("index"));
+                if (index == null || index < 1 || !seenIndexes.add(index)) {
+                    continue;
                 }
                 items.add(new ChatResponseDTO.CitationItem(
-                        items.size() + 1,
+                        index,
                         id,
                         asString(m.get("title")),
                         asString(m.get("type")),
@@ -734,9 +778,8 @@ public class ChatServiceImpl implements ChatService {
         try {
             return handleByAgent(dto);
         } catch (Exception e) {
-            // Agent 路径异常时降级到旧流程，保证对话始终可用
-            log.error("Agent 路径处理失败，降级到旧流程：{}", e.getMessage(), e);
-            return null;
+            // 同一请求的异常交由恢复链处理；不能在已发生写入后另起旧流程。
+            throw e;
         }
     }
 
@@ -753,26 +796,29 @@ public class ChatServiceImpl implements ChatService {
         return false;
     }
 
-    @Override
-    public ChatResponseDTO handleMessageStream(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener,
+    private ChatResponseDTO handleMessageStreamInternal(ChatRequestDTO dto, AgentOrchestrator.StreamListener listener,
                                                boolean writeConfirmed) {
         if (dto.getSessionId() == null || dto.getSessionId().isBlank()) {
             dto.setSessionId(UUID.randomUUID().toString().replace("-", ""));
         }
         String intent = "agent";
-        saveUserMessageOnce(dto, intent);
+
         AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
+        context.setRequestId(dto.getRequestId());
         // 写确认标志由 Controller 在请求线程解析后传入；异步线程没有请求上下文，不能再读 Header
         context.setWriteAuthorized(writeConfirmed);
         enrichAgentContext(context);
         long startedAt = System.nanoTime();
-        AgentOrchestrator.AgentResult result = agentOrchestrator.runStreaming(
-                dto.getContent(), context,
-                historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()), listener);
+        AgentOrchestrator.AgentResult result;
+        try (var metrics = demo16.backend.ai.client.AiCancellation.observe(context::recordModelCall)) {
+            result = agentOrchestrator.runStreaming(dto.getContent(), context,
+                    historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()), listener);
+        }
         agentMetricsService.recordRun(result, elapsedMillis(startedAt));
         ChatResponseDTO response = new ChatResponseDTO();
         response.setSessionId(dto.getSessionId());
         response.setAgentUsed(true);
+        response.setTimings(context.timings());
         response.setAgentTrace(toTrace(result));
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
@@ -780,26 +826,29 @@ public class ChatServiceImpl implements ChatService {
         if (!context.getMasteryDeltas().isEmpty()) {
             response.setMasteryDelta(context.getMasteryDeltas());
         }
-        response.setContent(result.isSuccess() && result.getContent() != null
-                ? result.getContent() : "抱歉，我暂时没能生成有效答复，请稍后再试。");
-        saveMessage(dto.getStudentId(), dto.getSessionId(), "assistant", response.getContent(), intent);
+        if (!result.isSuccess()) throw new IllegalStateException("模型暂时不可用，请重试");
+        response.setContent(result.getContent());
         updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), context);
         return response;
     }
     /** 调用 AgentOrchestrator 并组装响应 */
     private ChatResponseDTO handleByAgent(ChatRequestDTO dto) {
         AgentContext context = new AgentContext(dto.getStudentId(), dto.getSessionId());
+        context.setRequestId(dto.getRequestId());
         context.setWriteAuthorized(currentUser.agentWriteConfirmed());
         enrichAgentContext(context);
         long startedAt = System.nanoTime();
-        AgentOrchestrator.AgentResult result =
-                agentOrchestrator.run(dto.getContent(), context,
-                        historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()));
+        AgentOrchestrator.AgentResult result;
+        try (var metrics = demo16.backend.ai.client.AiCancellation.observe(context::recordModelCall)) {
+            result = agentOrchestrator.run(dto.getContent(), context,
+                    historyWithoutCurrent(dto.getStudentId(), dto.getSessionId(), dto.getContent()));
+        }
         agentMetricsService.recordRun(result, elapsedMillis(startedAt));
 
         ChatResponseDTO response = new ChatResponseDTO();
         response.setSessionId(dto.getSessionId());
         response.setAgentUsed(true);
+        response.setTimings(context.timings());
         response.setAgentTrace(toTrace(result));
         response.setCitations(aggregateCitations(result));
         response.setMemoryInjected(hasStudentMemory(dto.getStudentId()));
@@ -812,8 +861,7 @@ public class ChatServiceImpl implements ChatService {
             response.setContent(result.getContent());
         } else {
             // Agent 未能产出答复时给出友好兜底，而不是抛异常
-            response.setContent("抱歉，我暂时没能理解你的问题，可以换个说法再问我一次吗？");
-            log.warn("Agent 未产出有效答复：{}", result.getError());
+            throw new IllegalStateException("模型暂时不可用，请重试");
         }
         updateProfileAfterInteraction(dto.getStudentId(), dto.getSessionId(), context);
         return response;

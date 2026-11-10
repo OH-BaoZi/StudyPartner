@@ -1,3 +1,4 @@
+// @ts-check
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { chatAPI } from '@/api/modules/chat'
@@ -5,13 +6,14 @@ import { chatAPI } from '@/api/modules/chat'
 //组合式API
 export const useChatStore = defineStore('chat', () => {
   // 定义state
-  const sessions = ref([])
+  const sessions = ref(/** @type {import('@/types/learning').ChatSession[]} */ ([]))
   const currentSessionId = ref('')
-  const messages = ref([])
+  const messages = ref(/** @type {import('@/types/learning').ChatMessage[]} */ ([]))
   const loading = ref(false)
 
   //定义action
   //添加消息
+  /** @param {Omit<import('@/types/learning').ChatMessage, 'id'> & { id?: string | number }} msg */
   const addMessage = (msg) => {
     const message = {
       id: Date.now() + Math.random(),
@@ -75,11 +77,11 @@ export const useChatStore = defineStore('chat', () => {
     currentSessionId.value = sessionId
     try {
       const resp = await chatAPI.getHistory(sessionId)
-      messages.value = (resp || []).map((item) => ({
-        id: item.id,
-        role: item.role,
-        content: item.content
-      }))
+      messages.value = (resp || []).map((item) => {
+        let metadata = {}
+        try { metadata = item.metadata ? JSON.parse(item.metadata) : {} } catch { /* Legacy rows may have no metadata. */ }
+        return { ...metadata, id: item.id, role: item.role, content: item.content, state: 'done' }
+      })
     } catch (err) {
       console.error('加载历史记录失败:', err)
       messages.value = []

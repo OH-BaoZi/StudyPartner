@@ -43,6 +43,23 @@ public class LearningMemoryServiceImpl implements LearningMemoryService {
     }
 
     @Override
+    public LearningMemory recordPracticeSummary(String studentId, String practiceId, String knowledgeName,
+                                                boolean correct, Map<String, Object> result) {
+        LearningMemory memory = new LearningMemory();
+        memory.setStudentId(studentId);
+        memory.setMemoryType("PRACTICE_RESULT");
+        memory.setSourceType("PRACTICE");
+        memory.setSourceId(practiceId);
+        memory.setSummary("最新练习 " + practiceId + "（" + (knowledgeName == null ? "知识点未匹配" : knowledgeName)
+                + "）：" + (correct ? "本次答对" : "本次答错")
+                + "。这是一道题的表现；不能据此声称六维能力或考试成绩提高。");
+        memory.setFacts(JSON.toJSONString(result));
+        memory.setCreatedAt(LocalDateTime.now());
+        if (mapper.insert(memory) != 1) throw new IllegalStateException("练习记忆保存失败");
+        return memory;
+    }
+
+    @Override
     public LearningMemory recordSessionSummary(String studentId, String sessionId, String summary, int messageCount) {
         if (studentId == null || studentId.isBlank() || sessionId == null || sessionId.isBlank()
                 || summary == null || summary.isBlank()) return null;

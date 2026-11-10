@@ -1,0 +1,152 @@
+{
+  "startedAt": "2026-11-09T15:34:41.832Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-home.png",
+      "note": "空账号，无诊断数据",
+      "url": "/"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-wrong-questions.png",
+      "note": "空账号，无虚构错题",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "screenshot": "before-plan.png",
+      "note": "操作前：合成画像与5分钟任务",
+      "url": "/plan/overview"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "before-practice.png",
+      "note": "操作前：原错题未解决",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/similar",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/practice/43b13e9b-5b30-419e-bd64-dd85846e5290",
+      "httpStatus": 200
+    },
+    {
+      "pendingPracticeSurvivesReload": true,
+      "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam."
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/repractice",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "after-practice.png",
+      "note": "服务端批改与知识点反馈",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/practice/43b13e9b-5b30-419e-bd64-dd85846e5290",
+      "httpStatus": 200
+    },
+    {
+      "submittedResultSurvivesReload": true,
+      "text": "✗ 又错了，错题会继续留在本子里\n\n标准答案：B\n\n掌握度反映本知识点的练习表现，与六维画像、考试成绩分别记录。\n\n根据最新练习审核学情查看并确认下一轮计划\n\n本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。\n\n📈 虚拟语气 掌握度 首次 → 0%"
+    },
+    {
+      "reflectionMessage": "✗ 又错了，错题会继续留在本子里\n\n标准答案：B\n\n掌握度反映本知识点的练习表现，与六维画像、考试成绩分别记录。\n\n根据最新练习审核学情\n\n学情审核通过，画像已更新；新计划仍需确认后保存。\n\n查看并确认下一轮计划\n\n本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。\n\n📈 虚拟语气 掌握度 首次 → 0%"
+    },
+    {
+      "screenshot": "after-reflection.png",
+      "note": "实际反思审核状态",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/practice/43b13e9b-5b30-419e-bd64-dd85846e5290",
+      "httpStatus": 200
+    },
+    {
+      "mobile": {
+        "viewport": 390,
+        "page": 390,
+        "modal": {
+          "x": 24,
+          "y": 59.078125,
+          "width": 342,
+          "height": 725.828125,
+          "top": 59.078125,
+          "right": 366,
+          "bottom": 784.90625,
+          "left": 24
+        }
+      }
+    },
+    {
+      "screenshot": "mobile-practice.png",
+      "note": "390×844 手机尺寸：批改与恢复",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "screenshot": "after-ui-plan.png",
+      "note": "页面刷新后的真实画像",
+      "url": "/plan/overview"
+    }
+  ],
+  "errors": [],
+  "completedAt": "2026-11-09T15:35:00.165Z"
+}

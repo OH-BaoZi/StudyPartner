@@ -1,0 +1,217 @@
+{
+  "startedAt": "2026-11-11T00:00:23.446517+08:00",
+  "synthetic": true,
+  "database": "studyhelper_p0_20261109",
+  "provider": "deepseek",
+  "requestedVisionModel": "deepseek-flash",
+  "requestedChatModel": "deepseek-flash",
+  "modelEvidence": "See vision-raw.json and ocr-raw.json for actual upstream model and usage.",
+  "jarSha256": "bc228d94cee5f2258e06abd5779956544b0d817856497bb3651f202ea20470f5",
+  "note": "Only synthetic fixtures/accounts; no manual OCR fallback. HTTP errors remain evidence.",
+  "requests": [],
+  "checks": [
+    {
+      "name": "auth:/api/wrong-questions/recognize",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 38
+    },
+    {
+      "name": "auth:/api/diagonsis/uploadfile",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 14
+    },
+    {
+      "name": "auth:/api/chat/upload",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2
+    },
+    {
+      "name": "auth:/api/chat/upload-file",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2
+    },
+    {
+      "name": "auth:/api/plan/verify-submission",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2
+    },
+    {
+      "name": "auth:/api/chat/send",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2
+    },
+    {
+      "name": "auth:/api/chat/send/stream",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 20
+    },
+    {
+      "name": "invalid-images:no-generation-or-persistence",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 517
+    },
+    {
+      "name": "recognize:clear",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 41
+    },
+    {
+      "name": "recognize:blurred",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 25
+    },
+    {
+      "name": "recognize:rotated",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 29
+    },
+    {
+      "name": "recognize:no-question",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 31
+    },
+    {
+      "name": "recognize:clear-jpeg",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 30
+    },
+    {
+      "name": "recognized-draft:save-replay-guide-similar-grade",
+      "passed": false,
+      "errorType": "AssertionError",
+      "message": "Real recognition did not produce a verified fixture draft.",
+      "elapsedMs": 0
+    },
+    {
+      "name": "ocr:chat-upload-file",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 32
+    },
+    {
+      "name": "ocr:/api/diagonsis/uploadfile",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 28
+    },
+    {
+      "name": "ocr:/api/chat/upload",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 31
+    },
+    {
+      "name": "ocr:plan-verify-submission",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 3998
+    },
+    {
+      "name": "text:rest-and-replay",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2624
+    },
+    {
+      "name": "text:sse-and-persisted-history",
+      "passed": false,
+      "errorType": "AttributeError",
+      "message": "'Request' object has no attribute 'method'",
+      "elapsedMs": 2156
+    }
+  ],
+  "sse": {
+    "input": {
+      "content": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+      "type": "text",
+      "requestId": "ds-sse-88a8e3009b29876b"
+    },
+    "events": [
+      {
+        "type": "phase",
+        "data": "正在分析你的问题…"
+      },
+      {
+        "type": "phase",
+        "data": "正在生成并检查回答…"
+      },
+      {
+        "type": "token",
+        "data": "**were 在虚拟条件句中的用法（两句说明）：**\n\n1. **与现在事实相反时，从句用 were（所有人称均可，包括 I/he/she/it）**，构成 \"If + 主语 + were + 其他\"，主句用 \"would/could/might + 动词"
+      },
+      {
+        "type": "token",
+        "data": "原形\"。例如：If I **were** you, I would accept the offer.\n\n2. **在与将来事实可能相反或表示委婉建议时，也可用 \"If + 主语 + were to do\"**；此外 **\"If it were not f"
+      },
+      {
+        "type": "token",
+        "data": "or / Were it not for + 名词\"** 表示\"要不是……\"，且**省略 if 时 were 需提前倒装**（Were I you, ...）。\n\n需要我出两道虚拟语气题让你练一下吗？"
+      },
+      {
+        "type": "done",
+        "data": {
+          "content": "**were 在虚拟条件句中的用法（两句说明）：**\n\n1. **与现在事实相反时，从句用 were（所有人称均可，包括 I/he/she/it）**，构成 \"If + 主语 + were + 其他\"，主句用 \"would/could/might + 动词原形\"。例如：If I **were** you, I would accept the offer.\n\n2. **在与将来事实可能相反或表示委婉建议时，也可用 \"If + 主语 + were to do\"**；此外 **\"If it were not for / Were it not for + 名词\"** 表示\"要不是……\"，且**省略 if 时 were 需提前倒装**（Were I you, ...）。\n\n需要我出两道虚拟语气题让你练一下吗？",
+          "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": [],
+          "citations": [],
+          "agentUsed": true,
+          "memoryInjected": true,
+          "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 45 · 重点覆盖 1 个薄弱知识点",
+          "masteryDelta": null,
+          "requestId": "ds-sse-88a8e3009b29876b",
+          "replayed": false,
+          "timings": {
+            "decisionCallMs": [
+              2047
+            ],
+            "firstVisibleTokenMs": 2062,
+            "modelCallMs": [
+              2046
+            ],
+            "toolMs": 0,
+            "totalMs": 2063,
+            "modelCalls": 1
+          }
+        }
+      }
+    ],
+    "firstVisibleTokenMs": 2094,
+    "elapsedMs": 2142
+  },
+  "completedAt": "2026-11-11T00:00:33.169115+08:00",
+  "passed": false,
+  "harnessFailure": "The initial harness used urllib Request.method without setting it. Responses could arrive before recording failed. These are harness errors, not evidence that the APIs failed. Original attempt retained; corrected harness runs separately."
+}

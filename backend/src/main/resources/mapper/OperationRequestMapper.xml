@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.OperationRequestMapper">
+  <select id="lockStudent" resultType="java.lang.String">
+    SELECT id FROM student WHERE id=#{studentId} FOR UPDATE
+  </select>
+  <insert id="insertIfAbsent">
+    INSERT IGNORE INTO operation_request(student_id,scope,request_id,fingerprint,status)
+    VALUES(#{studentId},#{scope},#{requestId},#{fingerprint},'RUNNING')
+  </insert>
+  <select id="lock" resultType="demo16.backend.entity.OperationRequest">
+    SELECT student_id,scope,request_id,fingerprint,status,result_json FROM operation_request
+    WHERE student_id=#{studentId} AND scope=#{scope} AND request_id=#{requestId} FOR UPDATE
+  </select>
+  <update id="update">
+    UPDATE operation_request SET status=#{status},result_json=#{resultJson},updated_at=CURRENT_TIMESTAMP
+    WHERE student_id=#{studentId} AND scope=#{scope} AND request_id=#{requestId}
+  </update>
+</mapper>

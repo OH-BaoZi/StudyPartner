@@ -19,13 +19,14 @@ import jakarta.annotation.PostConstruct;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.*;
 import demo16.backend.util.JsonArrayNormalizer;
 
 @Slf4j
 @Service
 public class AIService {
+    @Autowired
+    private demo16.backend.ai.client.AiModelClient aiModelClient;
 
     private static final String INTERNAL_REASONING_INSTRUCTION = "请先在内部进行分步分析、校验事实和输出格式，再给出最终结果；不要输出详细思维链、隐藏推理或内部草稿，只输出用户需要的结论或指定格式。";
 
@@ -34,8 +35,10 @@ public class AIService {
     private WebClient webClient;
 
     @Autowired
-    @Qualifier("visionWebClient")
-    private WebClient visionWebClient;
+    private demo16.backend.ai.client.VisionModelClient visionModelClient;
+
+    @Autowired
+    private demo16.backend.service.wrong.QuestionImageValidator imageValidator;
 
     @Autowired
     private BusinessAiService businessAiService;
@@ -45,9 +48,6 @@ public class AIService {
 
     @Value("${ai.deepseek.api-key:}")
     private String apiKey;
-
-    @Value("${ai.vision.model}")
-    private String visionModel;
 
     @Autowired
     private demo16.backend.mapper.LearningPlanMapper learningPlanMapper;
@@ -71,18 +71,6 @@ public class AIService {
     public Map<String, Object> analyzeDiagnosis(String studentId, MultipartFile file, String description, String examType) {
         String prompt = buildDiagnosisPrompt(studentId, file, description, examType);
         Map<String, Object> result = callDSAPI(prompt);
-        if (!Boolean.TRUE.equals(result.get("success"))) {
-            log.warn("AI 诊断返回失败，使用默认评分");
-            result.put("vocabularyScore", 0);
-            result.put("grammarScore", 0);
-            result.put("readingScore", 0);
-            result.put("listeningScore", 0);
-            result.put("writingScore", 0);
-            result.put("speakingScore", 0);
-            result.put("weaknesses", List.of("AI评估暂不可用"));
-            result.put("strengths", List.of("AI评估暂不可用"));
-            result.put("success", true);
-        }
         return result;
     }
 
@@ -240,6 +228,9 @@ public class AIService {
         // 添加文件内容
         if (file != null && !file.isEmpty()) {
             String fileContent = extractFileContent(file);
+            if (fileContent.isBlank()) {
+                throw new IllegalArgumentException("未能读取上传文件内容，请检查文件或稍后重试");
+            }
             prompt.append("【上传文件内容】\n").append(fileContent).append("\n\n");
         }
 
@@ -265,7 +256,9 @@ public class AIService {
 
             return extractJSON(content);
 
+        } catch (demo16.backend.common.StreamCancelledException e) { throw e;
         } catch (Exception e) {
+            demo16.backend.ai.client.AiCancellation.check();
             log.error("DeepSeek API 调用失败：{}", e.getMessage(), e);
             return getDefaultResult();
         }
@@ -283,46 +276,10 @@ public class AIService {
      */
     private String requestCompletion(String systemPrompt, String userPrompt,
                                      double temperature, boolean jsonMode) {
-        Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", model);
-        requestBody.put("messages", List.of(
+        var response = aiModelClient.chat(List.of(
                 Map.of("role", "system", "content", systemPrompt + "\n" + INTERNAL_REASONING_INSTRUCTION),
-                Map.of("role", "user", "content", userPrompt)
-        ));
-        requestBody.put("temperature", temperature);
-        requestBody.put("thinking", Map.of("type", "enabled"));
-        if (jsonMode) {
-            // OpenAI 兼容参数：强制模型输出 JSON 对象
-            requestBody.put("response_format", Map.of("type", "json_object"));
-        }
-
-        try {
-            String response = webClient.post()
-                    .uri("/v1/chat/completions")
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(60))
-                    .block();
-
-            JSONObject jsonResponse = JSON.parseObject(response);
-            if (jsonResponse == null || jsonResponse.getJSONArray("choices") == null
-                    || jsonResponse.getJSONArray("choices").isEmpty()) {
-                log.error("AI 响应缺少 choices 字段");
-                return null;
-            }
-            return jsonResponse.getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content");
-        } catch (WebClientResponseException e) {
-            log.error("调用 AI 接口失败：HTTP {}，model={}，响应={}",
-                    e.getStatusCode().value(), model, e.getResponseBodyAsString());
-            return null;
-        } catch (Exception e) {
-            log.error("调用 AI 接口失败（model={}）：{}", model, e.getMessage(), e);
-            return null;
-        }
+                Map.of("role", "user", "content", userPrompt)), null, "none", temperature, jsonMode);
+        return response.success() ? response.content() : null;
     }
 
     //解析 JSON 响应
@@ -362,7 +319,7 @@ public class AIService {
             }
             //图片文件处理
             if (contentType != null && contentType.startsWith("image/")) {
-                return extractTextFromImageByAI(file.getBytes(), contentType);
+                return extractTextFromImageByAI(imageValidator.validate(file), contentType);
             }
             //docx 文件处理（Apache POI）
             if (filename.endsWith(".docx") || (contentType != null && contentType.contains("word"))) {
@@ -406,41 +363,12 @@ public class AIService {
         }
     }
 
-    //使用 DeepSeek 识别图片
+    // 与拍照录题共用视觉客户端，使用同一供应商、超时和推理模式配置。
     private String extractTextFromImageByAI(byte[] imageBytes, String contentType) {
         try {
-            //图片转成 base64 用于将图片翻译成文本
-            String base64Image = Base64.getEncoder().encodeToString(imageBytes);
-            //构建请求（GLM-4V 使用 OpenAI 兼容格式）
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("model", visionModel);
-            requestBody.put("messages", List.of(
-                    Map.of("role", "user", "content", List.of(
-                            Map.of("type", "text", "text", "请先在内部逐步分析图片内容，再提取图片中的所有文字；不要输出思维链，只输出识别到的文字内容"),
-                            Map.of("type", "image_url", "image_url", Map.of(
-                                    "url", "data:" + contentType + ";base64," + base64Image
-                            ))
-                    ))
-            ));
-
-            //调用视觉模型 API
-            String response = visionWebClient.post()
-                    .uri("/chat/completions")
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(60))
-                    .block();
-
-            //解析响应
-            JSONObject jsonResponse = JSON.parseObject(response);
-            return jsonResponse
-                    .getJSONArray("choices")
-                    .getJSONObject(0)
-                    .getJSONObject("message")
-                    .getString("content");
+            return visionModelClient.extractText(Base64.getEncoder().encodeToString(imageBytes), contentType);
         } catch (Exception e) {
-            log.error("GLM-4V 图片识别失败：{}", e.getMessage());
+            log.error("诊断图片识别失败：{}", e.getMessage());
             return "";
         }
     }
@@ -479,7 +407,9 @@ public class AIService {
                     "你是一个专业的英语学习助手，同时是一名专业的英语学习诊断专家。"
                             + INTERNAL_REASONING_INSTRUCTION,
                     prompt);
+        } catch (demo16.backend.common.StreamCancelledException e) { throw e;
         } catch (Exception e) {
+            demo16.backend.ai.client.AiCancellation.check();
             log.error("统一 AI 业务调用失败：{}", e.getMessage(), e);
             Map<String, Object> result = new HashMap<>();
             result.put("content", "抱歉，AI服务暂时不可用，请稍后重试。");
@@ -487,6 +417,9 @@ public class AIService {
             return result;
         }
     }
+    @Autowired
+    private demo16.backend.ai.context.PromptContextService promptContextService;
+
     //根据学生学情生成学习计划
     public Map<String, Object> createLearningPlans(StudentProfile profile, GeneratePlanDTO dto) {
         StringBuilder prompt = new StringBuilder();
@@ -568,6 +501,8 @@ public class AIService {
         }
         prompt.append("\n");
 
+        prompt.append(promptContextService.buildSummary(profile.getStudentId()));
+        prompt.append("\n以最新练习事实校正历史薄弱点；一次作答不等于能力或考试成绩提升。\n");
         log.info("调用 AI 生成学习计划，学生ID: {}", profile.getStudentId());
         return callDSAPI(prompt.toString());
     }

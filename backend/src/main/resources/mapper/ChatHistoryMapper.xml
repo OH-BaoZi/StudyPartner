@@ -24,6 +24,7 @@
             h.session_id AS sessionId,
             (SELECT content FROM chat_history h2 
              WHERE h2.session_id = h.session_id 
+             AND h2.student_id = h.student_id
              AND h2.role = 'user' 
              ORDER BY h2.created_at ASC 
              LIMIT 1) AS title,

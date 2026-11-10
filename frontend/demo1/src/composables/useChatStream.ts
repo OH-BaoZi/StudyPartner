@@ -1,3 +1,4 @@
+import type { ChatResponse } from '@/types/learning'
 import { ref, type Ref } from 'vue'
 import { chatAPI } from '@/api/modules/chat'
 import { removeToken } from '@/utils/auth'
@@ -8,6 +9,7 @@ import { shouldRetryStream } from '@/utils/retryPolicy'
 /** 发给后端的对话请求体 */
 export interface ChatStreamPayload {
   studentId: string
+  requestId?: string
   sessionId?: string
   content: string
   [key: string]: unknown
@@ -17,7 +19,7 @@ export interface ChatStreamPayload {
 export interface ChatStreamHandlers {
   onPhase?: (phase: string) => void
   onToken?: (token: string) => void
-  onDone?: (response: any) => void
+  onDone?: (response: ChatResponse) => void
   onState?: (state: { type: string; attempt?: number; error?: unknown }) => void
 }
 
@@ -41,7 +43,7 @@ export interface ChatStreamRunOptions {
 export function useChatStream(): {
   streaming: Ref<boolean>
   retryNotice: Ref<string>
-  run: (options: ChatStreamRunOptions) => Promise<any>
+  run: (options: ChatStreamRunOptions) => Promise<ChatResponse>
   stop: () => void
 } {
   /** 是否有流式请求在进行（发送按钮/停止按钮的依据） */
@@ -50,6 +52,7 @@ export function useChatStream(): {
   const retryNotice = ref('')
 
   let controller: AbortController | null = null
+  let activeRequestId: string | undefined
 
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -73,12 +76,15 @@ export function useChatStream(): {
    * 运行一次完整的对话请求（含重试与降级）。
    */
   const run = async ({ payload, handlers = {}, maxRetries = 1 }: ChatStreamRunOptions) => {
+    payload = { ...payload, requestId: payload.requestId || crypto.randomUUID() }
+    activeRequestId = payload.requestId
     streaming.value = true
     controller = new AbortController()
     try {
       for (let attempt = 0; ; attempt++) {
+        if (controller.signal.aborted) throw typedError('已停止生成', 'ABORTED')
         let accumulated = ''
-        // 首次之后的请求带 retry 标记：后端据此跳过重复落库用户消息
+        // 重连沿用同一个 requestId，由后端账本保证消息与写工具去重。
         const requestPayload = attempt === 0 ? payload : { ...payload, retry: true }
         try {
           const result = await chatAPI.sendStream(
@@ -93,7 +99,7 @@ export function useChatStream(): {
             },
             { signal: controller.signal }
           )
-          const doneContent = result?.content ?? result?.data?.content ?? ''
+          const doneContent = result?.content ?? ''
           if (!accumulated && !String(doneContent).trim()) {
             throw typedError('回答内容为空', 'EMPTY')
           }
@@ -107,6 +113,7 @@ export function useChatStream(): {
             handleAuthExpired()
             throw e
           }
+          if (['CONFLICT', 'FORBIDDEN', 'INVALID'].includes(e.code || '')) throw e
           retryNotice.value = ''
           if (shouldRetryStream(e, attempt, maxRetries)) {
             retryNotice.value = `回答中断，正在自动重连（第 ${attempt + 1} 次）…`
@@ -120,25 +127,31 @@ export function useChatStream(): {
           // 降级也失败则原样抛给页面渲染错误气泡
           handlers.onState?.({ type: 'fallback', error: e })
           const resp = await chatAPI.sendMessage({
-            studentId: payload.studentId,
+            ...payload,
             sessionId: payload.sessionId,
             content: payload.content,
             retry: true
-          })
+          }, { signal: controller.signal }) as unknown as ChatResponse
+          if (controller.signal.aborted) throw typedError('已停止生成', 'ABORTED')
           handlers.onDone?.(resp)
           return resp
         }
       }
+    } catch (error) {
+      if (controller?.signal.aborted) throw typedError('已停止生成', 'ABORTED')
+      throw error
     } finally {
       streaming.value = false
       retryNotice.value = ''
       controller = null
+      activeRequestId = undefined
     }
   }
 
   /** 停止当前生成；页面侧保留已生成内容并标记 stopped */
   const stop = () => {
     controller?.abort()
+    if (activeRequestId) chatAPI.cancel(activeRequestId).catch(() => {})
   }
 
   return { streaming, retryNotice, run, stop }

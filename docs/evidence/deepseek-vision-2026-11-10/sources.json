@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-11-10T23:16:55.088183+08:00",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "release": "DeepSeek-V4.1-Flash-1017",
+  "sources": [
+    "https://api-docs.deepseek.com/zh-cn/",
+    "https://api-docs.deepseek.com/zh-cn/guides/vision",
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing",
+    "https://api-docs.deepseek.com/zh-cn/news/news261017",
+    "https://docs.bigmodel.cn/cn/guide/models/free/glm-4.6v-flash"
+  ],
+  "samples": [
+    {
+      "file": "vision-samples/blurred.png",
+      "sha256": "a7a9eb0978e235677a3ecf1746868af9a2add59c389c4931eba97a63f970dcd5"
+    },
+    {
+      "file": "vision-samples/clear.png",
+      "sha256": "179c57788e72048311ad963a074427b45325922730b28fe084d2e581ee3e0774"
+    },
+    {
+      "file": "vision-samples/no-question.png",
+      "sha256": "6347b9dd2e260add0bc800824c8a7135bb6ffa8f68fb6829beea61ab05bb3d48"
+    },
+    {
+      "file": "vision-samples/rotated.png",
+      "sha256": "62b4162bb094dd5b5739ee592c51a66ba820330b1ecadbe73011d37ce0e13c71"
+    }
+  ]
+}

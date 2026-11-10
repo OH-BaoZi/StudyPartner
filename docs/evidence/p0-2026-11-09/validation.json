@@ -1,0 +1,303 @@
+{
+  "recordedAt": "2026-11-10T00:12:52.520963+08:00",
+  "gitBase": "af0f097d093e7c24126e8cb5d5d01a8c26e3a1ef",
+  "sourceSetSha256": "ff79f1a208927c972f10442d6eb26453ca8e168bddbd556ba6f40f41bf4d0c47",
+  "environment": {
+    "java": "17.0.19",
+    "node": "22.23.2",
+    "mysqlServer": "8.0.20",
+    "redis": "5.0.14.1",
+    "model": "deepseek-v4-flash",
+    "embeddingModel": "qllama/bge-small-zh-v1.5",
+    "embeddingDimension": 512,
+    "database": "studyhelper_p0_20261109"
+  },
+  "backend": {
+    "command": ".\\mvnw.cmd test",
+    "envFlags": {
+      "P0_DB_TESTS": true,
+      "P0_LIVE_TESTS": false
+    },
+    "tests": 135,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0,
+    "executed": 134,
+    "suites": [
+      {
+        "name": "demo16.backend.agent.AgentLlmClientTest",
+        "tests": 7,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.357
+      },
+      {
+        "name": "demo16.backend.agent.AgentMetricsServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.007
+      },
+      {
+        "name": "demo16.backend.agent.AgentOrchestratorTest",
+        "tests": 15,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 1.473
+      },
+      {
+        "name": "demo16.backend.agent.AgentWriteAuthorizationTest",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.203
+      },
+      {
+        "name": "demo16.backend.agent.StreamingSafetyTest",
+        "tests": 3,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.037
+      },
+      {
+        "name": "demo16.backend.agent.ToolRegistryTest",
+        "tests": 5,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.024
+      },
+      {
+        "name": "demo16.backend.BackendApplicationTests",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 9.249
+      },
+      {
+        "name": "demo16.backend.common.ContentSafetyServiceTest",
+        "tests": 12,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.017
+      },
+      {
+        "name": "demo16.backend.controller.ChatControllerSecurityTest",
+        "tests": 2,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.193
+      },
+      {
+        "name": "demo16.backend.controller.ChatControllerStreamingTest",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.247
+      },
+      {
+        "name": "demo16.backend.controller.StreamingBrowserFixtureTest",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.234
+      },
+      {
+        "name": "demo16.backend.P0DatabaseIntegrationTest",
+        "tests": 4,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 2.984
+      },
+      {
+        "name": "demo16.backend.P0LiveAcceptanceTest",
+        "tests": 1,
+        "skipped": 1,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.001
+      },
+      {
+        "name": "demo16.backend.security.CurrentUserAuthorizationTest",
+        "tests": 2,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.005
+      },
+      {
+        "name": "demo16.backend.service.ChatCitationsTest",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.002
+      },
+      {
+        "name": "demo16.backend.service.ChatPartialPersistenceTest",
+        "tests": 1,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.002
+      },
+      {
+        "name": "demo16.backend.service.OwnershipBoundaryTest",
+        "tests": 2,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.112
+      },
+      {
+        "name": "demo16.backend.service.PlanReflectionSafetyTest",
+        "tests": 6,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.305
+      },
+      {
+        "name": "demo16.backend.service.PlanRegenerationSafetyTest",
+        "tests": 2,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.101
+      },
+      {
+        "name": "demo16.backend.service.RAG.EmbeddingServiceTest",
+        "tests": 9,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.096
+      },
+      {
+        "name": "demo16.backend.service.RAG.LocalVectorStoreTest",
+        "tests": 3,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.094
+      },
+      {
+        "name": "demo16.backend.service.RAG.RAGServiceImplTest",
+        "tests": 7,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.113
+      },
+      {
+        "name": "demo16.backend.service.wrong.WrongQuestionPracticeServiceTest",
+        "tests": 11,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.203
+      },
+      {
+        "name": "demo16.backend.service.wrong.WrongQuestionServiceTest",
+        "tests": 6,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.058
+      },
+      {
+        "name": "demo16.backend.util.JsonToleranceTest",
+        "tests": 7,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.009
+      },
+      {
+        "name": "demo16.backend.util.KnowledgeNodeMatcherTest",
+        "tests": 5,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.002
+      },
+      {
+        "name": "demo16.backend.util.MasteryFormulaTest",
+        "tests": 10,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.006
+      },
+      {
+        "name": "demo16.backend.util.SrsSchedulerTest",
+        "tests": 8,
+        "skipped": 0,
+        "failures": 0,
+        "errors": 0,
+        "seconds": 0.008
+      }
+    ],
+    "note": "Only XML files named by the final Maven run are counted; three stale historical reports excluded."
+  },
+  "package": {
+    "command": ".\\mvnw.cmd -DskipTests package",
+    "success": true,
+    "initialFailure": "Windows running JAR lock; prior tests passed. Stopped only task-owned backend, then packaging succeeded."
+  },
+  "frontend": {
+    "tests": 26,
+    "testFiles": 4,
+    "lintErrors": 0,
+    "lintWarnings": 6,
+    "typecheck": true,
+    "typecheckScope": "Current tsc --noEmit scope: mainly utils/composables, not all Vue templates",
+    "productionBuild": true
+  },
+  "liveRag": {
+    "optInCommand": ".\\mvnw.cmd -Dtest=P0LiveAcceptanceTest,RAGServiceImplTest test",
+    "successfulAnswers": 24,
+    "queries": 8,
+    "variants": [
+      "NONE",
+      "KEYWORD",
+      "HYBRID"
+    ],
+    "indexedMaterials": 12,
+    "startedAt": "2026-11-09T23:18:16.690502400+08:00",
+    "completedAt": "2026-11-09T23:18:48.817664700+08:00",
+    "evidence": "rag-raw.json"
+  },
+  "liveLearning": {
+    "completedAt": "2026-11-09T23:55:26.943642+08:00",
+    "sseTokenFinalAndHistoryMatch": true,
+    "newPlanSaved": true,
+    "evidence": "learning-flow.json"
+  },
+  "browser": {
+    "completedAt": "2026-11-09T15:59:14.735Z",
+    "javascriptErrors": 0,
+    "evidence": "browser-final.json",
+    "sensitiveAndCancel": "Explicitly simulated upstream; safety wire produced by real application classes with mocked LLM/history. Live RAG and learning checks use real services."
+  },
+  "finalChecks": {
+    "gitDiffCheck": true,
+    "reportLinks": true,
+    "sourceManifestMatches": true,
+    "sourceFiles": 58,
+    "knownRuntimeSecretLiteralsFound": 0,
+    "pythonSyntax": true,
+    "note": "Known environment secrets of at least 8 characters and JWT literals checked; local target/ credentials intentionally excluded."
+  }
+}

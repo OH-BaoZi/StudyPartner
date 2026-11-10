@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,5 +118,37 @@ class EmbeddingServiceTest {
         }
         sb.append("]]}");
         assertTrue(service.extractVectors(sb.toString()).get(0).size() == 384);
+    }
+
+    private EmbeddingService connected(String body, int dimension) {
+        EmbeddingService target = new EmbeddingService();
+        var client = org.springframework.web.reactive.function.client.WebClient.builder()
+                .exchangeFunction(request -> reactor.core.publisher.Mono.just(
+                        org.springframework.web.reactive.function.client.ClientResponse
+                                .create(org.springframework.http.HttpStatus.OK)
+                                .header("Content-Type", "application/json").body(body).build())).build();
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "embeddingWebClient", client);
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "embeddingPath", "/api/embed");
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "embeddingModel", "test");
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "embeddingDimension", dimension);
+        return target;
+    }
+
+    @Test
+    void rejectsDimensionMismatchAndZeroVectorWithoutFallback() {
+        for (String body : List.of("{\"embeddings\":[[1,2,3]]}", "{\"embeddings\":[[0,0]]}")) {
+            EmbeddingService target = connected(body, 2);
+            assertThrows(EmbeddingService.EmbeddingUnavailableException.class, () -> target.textToVector("grammar"));
+        }
+        assertEquals(List.of(1f, 2f), connected("{\"embeddings\":[[1,2]]}", 2).embedStrict("grammar"));
+    }
+
+    @Test
+    void rejectsMissingVectorsAndBatchCountMismatch() {
+        EmbeddingService target = connected("{\"embeddings\":[[1,2]]}", 2);
+        assertThrows(EmbeddingService.EmbeddingUnavailableException.class,
+                () -> target.batchTextToVector(List.of("a", "b")));
+        assertThrows(EmbeddingService.EmbeddingUnavailableException.class,
+                () -> connected("{\"error\":\"unavailable\"}", 2).textToVector("grammar"));
     }
 }

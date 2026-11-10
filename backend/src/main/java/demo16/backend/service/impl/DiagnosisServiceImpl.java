@@ -56,6 +56,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
 
     private StudentProfile buildStudentProfile(String studentId, Map<String, Object> analysisResult,
                                                 String source, String examType, Integer targetScore) {
+        validateDiagnosis(analysisResult);
         StudentProfile profile = new StudentProfile();
         profile.setStudentId(studentId);
 
@@ -118,6 +119,28 @@ public class DiagnosisServiceImpl implements DiagnosisService {
         profile.setIsActive(true);
         saveStudentProfile(profile, source);
         return profile;
+    }
+
+    private void validateDiagnosis(Map<String, Object> result) {
+        if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+            throw new IllegalStateException("诊断服务暂不可用，原有画像已保留，请稍后重试");
+        }
+        boolean assessed = false;
+        for (String field : List.of("vocabularyScore", "grammarScore", "readingScore",
+                "listeningScore", "writingScore", "speakingScore")) {
+            Object value = result.get(field);
+            if (value == null) continue;
+            try {
+                int score = new java.math.BigDecimal(value.toString()).intValueExact();
+                if (score < 0 || score > 100) throw new ArithmeticException("out of range");
+                assessed = true;
+            } catch (NumberFormatException | ArithmeticException e) {
+                throw new IllegalStateException("诊断结果无效，原有画像已保留，请重新诊断");
+            }
+        }
+        if (!assessed) {
+            throw new IllegalStateException("材料不足以评估能力，原有画像已保留，请补充资料");
+        }
     }
 
     private <T> T firstNonNull(T a, T b) {
@@ -281,6 +304,7 @@ public class DiagnosisServiceImpl implements DiagnosisService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void saveStudentProfile(StudentProfile profile, String source) {
         try {
             // MySQL JSON columns reject Java collection toString() values such as [听力, 语法].

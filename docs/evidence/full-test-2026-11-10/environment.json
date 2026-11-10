@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-11-10T17:43:24.095604+08:00",
+  "ports": {
+    "3306": "listening",
+    "6379": "listening",
+    "8080": "listening",
+    "5173": "listening",
+    "11434": "listening"
+  },
+  "embeddingModels": [
+    "qllama/bge-small-zh-v1.5:latest"
+  ],
+  "embeddingDimensionVerified": 512,
+  "redisVersion": "5.0.14.1",
+  "redisAuthenticated": true,
+  "database": "studyhelper_p0_20261109",
+  "targetFrontend": "existing Vue application at port 5173",
+  "chatThinkingEnabled": false,
+  "vectorStore": "local-in-memory",
+  "credentials": "local environment/ignored target files only"
+}

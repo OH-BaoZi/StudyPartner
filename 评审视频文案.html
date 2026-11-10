@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>评审视频文案 · 包你学会智能学伴 StudyAgent</title>
+<style>
+  :root{
+    --ink:#1d1d1d;
+    --muted:#6f6f6f;
+    --faint:#8c8c8c;
+    --line:#e6e6e6;
+    --soft:#f7f7f7;
+    --blue:#2557e0;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:#fff;
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;
+    line-height:1.8;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:56px 32px 96px;}
+  a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line);}
+  a:hover{color:var(--blue);border-bottom-color:var(--blue);}
+
+  header{padding-bottom:28px;border-bottom:1px solid var(--ink);}
+  .kicker{
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--faint);margin-bottom:18px;
+  }
+  h1{
+    margin:0 0 10px;
+    font-size:clamp(34px,5vw,48px);
+    line-height:1.12;
+    font-weight:800;
+    letter-spacing:-.035em;
+  }
+  .sub{
+    margin:0;
+    font-size:18px;
+    color:var(--muted);
+    letter-spacing:-.01em;
+  }
+  .lede{
+    margin:26px 0 0;
+    max-width:820px;
+    font-size:17px;
+    line-height:1.9;
+  }
+  .lede strong{font-weight:700;}
+
+  .meta{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    border-bottom:1px solid var(--line);
+  }
+  .meta div{
+    padding:16px 18px;
+    border-left:1px solid var(--line);
+  }
+  .meta div:first-child{border-left:none;padding-left:0;}
+  .meta dt{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);margin-bottom:4px;
+  }
+  .meta dd{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em;}
+
+  section{margin-top:64px;}
+  .sec-head{
+    display:flex;align-items:baseline;gap:14px;
+    padding-top:26px;border-top:1px solid var(--ink);
+    margin-bottom:8px;
+  }
+  .sec-num{
+    font-size:12px;font-weight:700;letter-spacing:.08em;
+    color:var(--faint);
+    font-variant-numeric:tabular-nums;
+  }
+  h2{
+    margin:0;
+    font-size:22px;
+    font-weight:750;
+    letter-spacing:-.02em;
+  }
+  .sec-note{margin:0 0 8px;color:var(--muted);font-size:14px;}
+
+  .script-card{
+    display:grid;
+    grid-template-columns:96px minmax(0,1fr);
+    gap:28px;
+    padding:30px 0 32px;
+    border-bottom:1px solid var(--line);
+    page-break-inside:avoid;
+  }
+  .time{
+    align-self:start;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+    border:1px solid var(--line);
+    padding:4px 8px;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .scene-title{
+    margin:0 0 16px;
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  .scene-title span{
+    display:inline-block;
+    margin-left:10px;
+    font-size:12px;
+    font-weight:500;
+    color:var(--faint);
+    letter-spacing:.02em;
+  }
+
+  .field{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .field dt{
+    font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--faint);padding-top:5px;
+  }
+  .field dd{margin:0;}
+
+  .shot{font-size:14px;line-height:1.75;color:var(--muted);}
+  .shot b{color:var(--ink);font-weight:600;}
+
+  .narration{font-size:17px;line-height:1.95;letter-spacing:-.005em;}
+  .narration p{margin:0 0 12px;}
+  .narration p:last-child{margin-bottom:0;}
+  .narration .aside{color:var(--faint);font-size:14px;}
+
+  .subs{display:flex;flex-wrap:wrap;gap:8px;}
+  .tag{
+    display:inline-block;
+    font-size:12px;
+    line-height:1.6;
+    border:1px solid var(--line);
+    padding:2px 9px;
+    color:var(--ink);
+    white-space:nowrap;
+  }
+
+  .callout{
+    border:1px solid var(--ink);
+    padding:22px 24px;
+    margin:28px 0 0;
+    page-break-inside:avoid;
+  }
+  .callout .callout-label{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--faint);margin-bottom:8px;
+  }
+  .callout p{margin:0;font-size:16px;line-height:1.85;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+    line-height:1.65;
+    margin-top:18px;
+  }
+  th,td{
+    text-align:left;
+    padding:11px 12px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  th{
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--faint);
+    font-weight:600;
+    border-bottom:1px solid var(--ink);
+  }
+  td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .num{font-weight:700;}
+
+  .checklist{list-style:none;padding:0;margin:18px 0 0;}
+  .checklist li{
+    display:grid;
+    grid-template-columns:14px minmax(0,1fr);
+    gap:10px;
+    padding:9px 0;
+    border-bottom:1px solid var(--line);
+    font-size:15px;
+  }
+  .checklist li > span{
+    display:block;
+    width:11px;height:11px;
+    border:1px solid var(--ink);
+    margin-top:8px;
+  }
+  .checklist b{font-weight:650;}
+
+  .qa{
+    padding:22px 0;
+    border-bottom:1px solid var(--line);
+    page-break-inside:avoid;
+  }
+  .qa .q{
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:-.01em;
+    margin:0 0 8px;
+  }
+  .qa .q span{
+    font-size:11px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--faint);
+    margin-right:10px;
+  }
+  .qa .a{margin:0;font-size:15px;line-height:1.85;color:var(--ink);}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;}
+
+  footer{
+    margin-top:72px;
+    padding-top:22px;
+    border-top:1px solid var(--ink);
+    display:flex;
+    justify-content:space-between;
+    gap:20px;
+    font-size:12px;
+    color:var(--faint);
+  }
+
+  @media (max-width:760px){
+    .wrap{padding:36px 20px 72px;}
+    .meta{grid-template-columns:1fr 1fr;}
+    .meta div:nth-child(3){border-left:none;padding-left:0;}
+    .meta div{border-top:1px solid var(--line);}
+    .meta div:nth-child(-n+2){border-top:none;}
+    .script-card{grid-template-columns:1fr;gap:14px;}
+    .time{justify-self:start;}
+    .field{grid-template-columns:1fr;gap:4px;}
+    .two-col{grid-template-columns:1fr;}
+  }
+  @media print{
+    body{font-size:12pt;}
+    .wrap{max-width:none;padding:0;}
+    section{margin-top:36px;}
+    .script-card{page-break-inside:avoid;}
+    a{border-bottom:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Review Video Script / 评审视频文案</div>
+  <h1>包你学会智能学伴</h1>
+  <p class="sub">StudyAgent · 面向四六级备考的自适应英语学习智能体</p>
+  <p class="lede">这条视频只回答专家最关心的五个问题：<strong>定位是否成立、创新是否真实、实现是否扎实、成果是否可验证、学生的原创贡献在哪里。</strong>全文口播为逐字稿，方括号内为需要替换的信息，不建议照读“画面”栏。</p>
+</header>
+
+<dl class="meta">
+  <div><dt>目标时长</dt><dd>5 分钟（精简版）/ 7:35（完整版）</dd></div>
+  <div><dt>目标受众</dt><dd>专家评审</dd></div>
+  <div><dt>呈现形态</dt><dd>系统录屏 + 口播</dd></div>
+  <div><dt>语速基准</dt><dd>约 280 字 / 分钟</dd></div>
+</dl>
+
+<section>
+  <div class="sec-head"><span class="sec-num">5′</span><h2>五分钟精简版（当前录制用）</h2></div>
+  <p class="sec-note">口播约 1200 字，按 270 字 / 分钟设计，给演示留 30 秒停顿。画面可以放慢，口播不要赶。</p>
+
+  <div class="callout">
+    <div class="callout-label">评委可对照的五个得分锚点</div>
+    <p>定位是否清晰 · 创新是否有代码落点 · 实现是否完整 · 成果是否可复现 · 原创边界是否说清。每一段结尾的字幕都会把对应锚点点出来。</p>
+  </div>
+
+  <article class="script-card">
+    <div class="time">0:00–0:15</div>
+    <div>
+      <h3 class="scene-title">开场<span>首页工作台，光标停在今日任务、薄弱项、掌握度</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">首页全景，三处数据各停 1 秒。不要 Logo 动画。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>各位评审老师好，我是包你满意队的[姓名]。我们的作品「包你学会智能学伴」，是一个能记住学生弱点、会规划、会反思的英语学习智能体，不是聊天套壳。下面用五分钟说明五件事。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">不是聊天套壳</span><span class="tag">得分点：定位</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">0:15–0:55</div>
+    <div>
+      <h3 class="scene-title">定位：一条闭环<span>诊断雷达图 → 计划 → 错题本 → 引导答疑</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">雷达图 2 秒，计划总览 2 秒，错题本 1 秒，引导答疑 2 秒。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>定位：面向四六级备考，做一位记得住弱点的 AI 学伴。传统备考四个断点——没人教、没方向、错了不知为什么、学了记不住——对应诊断、计划、引导答疑、反思重诊断。它们不是四个功能，而是一条闭环：诊断出六维画像，画像驱动计划，练习回写掌握度，计划完成自动反思再规划。所以是一人一策。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">诊断 → 计划 → 执行 → 反思</span><span class="tag">得分点：闭环成立</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">0:55–2:00</div>
+    <div>
+      <h3 class="scene-title">创新：四点都有代码落点<span>工具轨迹 → 引用卡 → 两段关键代码</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">工具轨迹展开一次；引用卡展开一次；随后切 <b>AgentOrchestrator</b> 护栏注释与 <b>RAGServiceImpl</b> 的 RRF 段，各停 2 秒。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>创新四点，每点都有代码落点。第一，Agent 受控：自研 ReAct 编排器，10 个教学工具，最多 5 轮；四道护栏——工具白名单、参数校验、服务端身份覆盖、重复调用去重，注入也拿不到别人数据。</p>
+          <p>第二，检索可解释：向量加关键词双路召回，RRF 按名次融合；向量不可用降级关键词，都空才兜底，且兜底不写引用；[1]、[2] 能追到教材。</p>
+          <p>第三，反思可审计：聚合最近 30 条记录，难度加权 EMA 更新掌握度，AI 重估后先过确定性校验，单维变化超 25 分拒绝，再由独立 critic Agent 审证据，两道都过才落库。</p>
+          <p>第四，辅导克制：tutor_guide 默认只给引导问题，且结合真实薄弱项，不直接给答案。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">四道护栏</span><span class="tag">RRF 融合</span><span class="tag">双重校验</span><span class="tag">得分点：创新可验证</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">2:00–2:55</div>
+    <div>
+      <h3 class="scene-title">关键实现：过程摊开<span>对话页工具轨迹 + 引用卡 + 图谱</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">提一个真实问题，展开工具耗时与命中数；回答后展开引用卡；最后切知识图谱的薄弱节点与已掌握节点。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>实现分三层。入口用 JWT 定身份，客户端不能传 studentId 越权；Agent 层只做组装提示、注入学情、循环执行工具，学情只走 PromptContextService 一个出口，避免口径漂移。前端把过程摊开：工具耗时、成败、命中数实时可见，回答下挂引用卡，并提示本次用了哪些学情。稳定性上，JSON 容错、失败重试、SSE 流式且可取消上游；Redis、向量库、Embedding 任一级不可用都能降级，不中断。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">身份隔离</span><span class="tag">单一上下文出口</span><span class="tag">全链路降级</span><span class="tag">得分点：实现完整</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">2:55–4:00</div>
+    <div>
+      <h3 class="scene-title">真实成果：跑通 + 可测量<span>完整学习链路 + metrics / probe</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">诊断 → 计划 → 练习批改 → 错题本 → 引导答疑 → 图谱变色；最后打开 metrics 与一次 probe 返回。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>成果用系统说话：22 个实体、14 个控制器、129 个接口、24 个业务页面；10 个 Agent 工具、8 个训练模块；270 余条种子词汇、28 套听力素材和真实题库；后端 17 个测试类、前端 3 个测试文件。</p>
+          <p>这条链路完整跑通：诊断出画像，画像生成计划，练习批改回写掌握度，答错进错题本，引导式答疑带学生推导，计划完成自动反思，图谱颜色随之变化。效果可现场验证：/api/agent/metrics 看成功率、轮次、时延，/api/agent/probe 用带标签探针统计首个工具命中率，不靠 PPT 数字。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">闭环跑通</span><span class="tag">指标接口可现场验证</span><span class="tag">得分点：成果可复现</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">4:00–4:45</div>
+    <div>
+      <h3 class="scene-title">学生原创贡献：划清边界<span>四宫格代码 + git log</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">四宫格：编排器、RRF、掌握度公式、安全服务；最后 2 秒切提交记录或测试报告。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>最后划清原创边界。第三方是模型与基础设施：DeepSeek 对话、GLM-4.6V 识图、BGE 向量、Milvus 存储，这些不是我们的创新。团队做的是把能力组织成教学产品：编排与四道护栏、10 个工具、RRF 融合与降级、难度加权掌握度、SM-2 调度、反思双重校验、上下文单一出口、三层安全，以及全部页面交互。开发用了 AI 辅助，但取舍、实现、测试由团队完成，提交历史和测试可逐项核对。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">第三方：模型与基础设施</span><span class="tag">团队：工程与产品</span><span class="tag">得分点：原创边界清楚</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <article class="script-card">
+    <div class="time">4:45–5:00</div>
+    <div>
+      <h3 class="scene-title">收尾<span>首页全景，静置 2 秒</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">回到首页，光标不动，2 秒后淡出。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>让每一个备考的学生，都拥有一位懂自己的 AI 导师。谢谢各位评审老师。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">包你学会智能学伴</span><span class="tag">StudyAgent</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <div class="callout">
+    <div class="callout-label">如果现场只有 4 分钟</div>
+    <p>删创新第四点（辅导克制）与成果段的规模数字，保留“闭环跑通 + 指标接口可验证”。定位、三点创新、原创边界不要删。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">00</span><h2>完整版（7:35，备选）</h2></div>
+  <p class="sec-note">以下为完整口播，供答辩展开或补录使用。正式评审视频优先用上面的五分钟版。</p>
+
+  <article class="script-card">
+    <div class="time">0:00–0:20</div>
+    <div>
+      <h3 class="scene-title">开场定位<span>首页工作台全景，鼠标缓移过今日任务、薄弱项、平均掌握度</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">录屏从首页工作台开始。光标依次停在<b>今日待完成任务</b>、<b>当前薄弱项</b>、<b>平均掌握度</b>三个区域，不要快速滚动。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>各位评审老师好，我是包你满意队的[姓名]。我们的作品叫「包你学会智能学伴」。它不是又一个接了大模型的聊天页面，而是一个能记住学生弱点、会规划、会反思的英语学习智能体。接下来七分钟，我用一套可运行的系统，说明它的定位、创新、关键实现、真实成果，以及哪些工作是我们学生自己完成的。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">不是聊天套壳</span><span class="tag">会记忆 · 会规划 · 会反思</span><span class="tag">五个问题</span></dd>
+      </dl>
+    </div>
+  </article>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">01</span><h2>定位：一人一策的学习闭环</h2></div>
+  <p class="sec-note">定位要能被一句话复述，也要能对应到产品里的具体动作。这一段只讲“为什么是闭环”，不讲功能清单。</p>
+
+  <article class="script-card">
+    <div class="time">0:20–1:25</div>
+    <div>
+      <h3 class="scene-title">从四个断点，到一条闭环<span>诊断雷达图 → 学习计划 → 错题本 → 引导答疑</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">先展示学情诊断的<b>六维雷达图</b>，再切到<b>学习计划总览</b>的周里程碑与每日任务，随后停在<b>错题本</b>，最后进入 AI 学伴的<b>引导式答疑</b>界面。每个画面停留 3–4 秒，不要空镜。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>我们的定位很具体：面向四六级备考学生，做一位记得住弱点的 AI 学伴。传统备考有四个断点：没人教、没方向、错了不知道为什么、学了记不住。它们分别对应四个能力：对话式诊断、自适应计划、引导式答疑、反思重诊断。</p>
+          <p>关键在最后一句：这四个能力不是四个孤立功能，而是一条闭环。诊断产出六维画像，画像驱动计划，练习结果回写知识点掌握度，计划完成后自动反思、更新画像、再规划。所以它做的不是“千人一面”的题库，而是“一人一策”的学习路径。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">四六级备考</span><span class="tag">六维画像</span><span class="tag">诊断 → 计划 → 执行 → 反思</span><span class="tag">一人一策</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <div class="callout">
+    <div class="callout-label">录制提示</div>
+    <p>这一段不要念“教育公平”“数据素养”等价值口号。专家先信系统，再信愿景。价值判断放到成果之后，一句带过即可。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">02</span><h2>创新：四点，每点都有代码落点</h2></div>
+  <p class="sec-note">创新最怕“我们用了大模型”。这一段的原则是：每说一个创新，立刻给一个可核对的机制或约束。</p>
+
+  <article class="script-card">
+    <div class="time">1:25–3:05</div>
+    <div>
+      <h3 class="scene-title">可验证的 Agent · 可解释的 RAG · 可审计的反思 · 克制的辅导</h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">先用一张四行架构图打出四个创新标题，随后切到 AI 学伴对话页，展开<b>“AI 的思考步骤”</b>工具轨迹，再展开一条<b>引用来源卡</b>。最后停在代码编辑器里的 <b>AgentOrchestrator</b> 护栏注释与 <b>RAGServiceImpl</b> 的 RRF 融合段。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>第一，Agent 被约束成可验证的教学行为。我们自研 ReAct 编排器，注册 10 个教学工具，最多 5 轮自主决策；同时设四道护栏：工具白名单、参数校验、服务端身份强制覆盖、重复调用去重。模型即使被提示词注入，也拿不到其他学生的数据。</p>
+          <p>第二，检索是可解释的。向量与关键词双路召回，用 RRF 只按名次融合，避开两套分数不可比的问题；向量不可用自动降级关键词，两级都空才兜底热门推荐，而且兜底内容不写入引用。回答里的 [1]、[2] 与来源卡一一对应，能一直追到教材。</p>
+          <p>第三，反思闭环是可审计的。计划全部完成后，系统聚合最近 30 条学习记录，按难度加权 EMA 更新掌握度，再由 AI 重估画像。候选结果先过确定性校验，单维变化超过 25 分直接拒绝；再交给一个独立的 critic Agent 审查证据是否支持；两道都通过才落库。</p>
+          <p>第四，苏格拉底式辅导是产品约束，不是提示词建议。学生索要答案时，tutor_guide 工具默认只返回引导问题，而且必须结合这个学生的真实薄弱项，而不是泛泛问一句“你觉得呢”。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">四道护栏</span><span class="tag">RRF 名次融合</span><span class="tag">双重校验</span><span class="tag">不给答案给思路</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <div class="callout">
+    <div class="callout-label">这一段的取舍</div>
+    <p>如果评审时间被压缩，优先删掉“第四点”的口播，但字幕保留。前三点是工程壁垒，第四点是产品理念，权重不同。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">03</span><h2>关键实现：把过程摊开给学生看</h2></div>
+  <p class="sec-note">专家判断“是不是自己做的”，往往看三个地方：身份边界、失败路径、可观测性。这一段按这三条讲。</p>
+
+  <article class="script-card">
+    <div class="time">3:05–4:40</div>
+    <div>
+      <h3 class="scene-title">身份隔离 · 过程可视 · 全链路降级<span>对话页 → 工具轨迹 → 引用卡 → 知识图谱</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">对话页提一个真实问题，例如“定语从句我总错，怎么办”。等工具轨迹出现后展开每一步，显示<b>耗时、成败、命中数</b>；回答出来后展开<b>引用来源卡</b>；最后切到<b>知识图谱</b>，展示薄弱节点的虚线描边与已掌握节点的实色填充。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>关键实现分三层。入口层，JWT 解析身份，客户端不能通过 studentId 越权查询。Agent 层只做三件事：组装提示、注入学情、循环执行工具。所有学情注入只走 PromptContextService 一个出口，避免多处拼接导致字段口径漂移。</p>
+          <p>前端把过程摊开：每次工具调用的耗时、成败、命中数实时可见；回答下方是引用来源卡；还会提示本次结合了哪些学情。这不是炫技，而是让学生知道 AI 为什么这么说、依据是什么。</p>
+          <p>稳定性上，JSON 模式、Few-shot 约束、容错解析三层保障；LLM 调用失败自动重试，仍失败则降级兜底；SSE 流式输出，用户点停止会同步取消上游订阅，不再继续消耗 token。数据层同样可降级：Redis 不可用回 MySQL，向量库不可用回关键词检索，Embedding 不可用时绝不拿随机向量去查库。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">服务端身份覆盖</span><span class="tag">单一上下文出口</span><span class="tag">工具轨迹可见</span><span class="tag">Redis / 向量 / LLM 三级降级</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <div class="callout">
+    <div class="callout-label">讲解重点</div>
+    <p>“工具轨迹可见”要停留够久，让专家看清每一步的状态与耗时。这是本项目区别于普通聊天页最直观的证据，不要一闪而过。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">04</span><h2>真实成果：可运行、可复现、可测量</h2></div>
+  <p class="sec-note">不要堆形容词。先报可核对规模，再走一遍完整链路，最后给出可现场验证的指标接口。</p>
+
+  <article class="script-card">
+    <div class="time">4:40–6:15</div>
+    <div>
+      <h3 class="scene-title">一条完整演示链路 + 两个诊断接口<span>诊断 → 计划 → 练习 → 错题 → 引导 → 图谱 → metrics</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">连续录屏，不要剪得太碎：<b>对话诊断</b>生成六维画像 → <b>生成学习计划</b> → 完成一道<b>练习</b>并查看批改 → 答错自动进入<b>错题本</b> → 点“让老师引导我”看 AI 提问 → 返回<b>知识图谱</b>看颜色变化 → 最后打开 <b>/api/agent/metrics</b> 与一次 <b>/api/agent/probe</b> 调用结果。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>真实成果用系统说话。当前版本有 22 个数据实体、14 个控制器、129 个接口映射、24 个业务页面；10 个 Agent 工具、8 个训练模块；内置 270 余条种子词汇、28 套听力素材和真实题库。后端 17 个测试类、前端 3 个测试文件，覆盖编排器护栏、RAG 融合、安全拦截、SRS 调度和掌握度公式这些关键路径。</p>
+          <p>这条演示链路是完整跑通的：对话诊断生成六维画像，画像生成周计划和每日任务；练习提交后批改并回写掌握度，答错自动进错题本；学生点“让老师引导我”，AI 用提问带他推导；计划完成后自动反思重诊断，知识图谱的颜色随之变化。</p>
+          <p>效果也不是自说自话。我们提供 /api/agent/metrics 和 /api/agent/probe 两个诊断接口：前者看成功率、平均轮次、平均时延；后者用带期望工具标签的探针，统计首个工具命中率。评审老师可以现场跑，结果由接口返回，不靠 PPT 里的数字。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">22 实体 / 129 接口</span><span class="tag">17 个后端测试类</span><span class="tag">完整学习闭环</span><span class="tag">指标接口可现场验证</span></dd>
+      </dl>
+    </div>
+  </article>
+
+  <div class="callout">
+    <div class="callout-label">口径纪律</div>
+    <p>不要在视频里报“工具选择准确率 95%”这类未经现场跑出的数字。只报“有接口、可现场验证”，比报一个无法复现的数字更可信。题库数量若评审追问，说明来源与统计口径即可。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">05</span><h2>学生原创贡献：把边界说清楚</h2></div>
+  <p class="sec-note">专家最反感“大模型做的”与“学生做的”混为一谈。主动划清边界，反而更能建立信任。</p>
+
+  <article class="script-card">
+    <div class="time">6:15–7:15</div>
+    <div>
+      <h3 class="scene-title">第三方能力 ≠ 团队创新<span>代码分屏 + 提交历史</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">四宫格代码分屏：<b>AgentOrchestrator</b>（护栏）、<b>RAGServiceImpl</b>（RRF 融合）、<b>MasteryFormula</b>（难度加权 EMA）、<b>ContentSafetyService</b>（三层安全）。最后切到 <b>git log</b> 或测试报告，证明提交与测试可核对。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>最后说明学生原创贡献。我们明确区分两类工作。第三方提供的是模型与基础设施：DeepSeek 负责对话生成，GLM-4.6V 负责图像识别，BGE 提供 Embedding，Milvus 提供向量存储。这些是能力供给，不是我们的创新。</p>
+          <p>团队自主完成的是把能力组织成教学产品的全部工程：Agent 编排与四道护栏、10 个工具的定义与实现、RRF 混合检索与多级降级、难度加权掌握度公式、SM-2 复习调度、反思的双重校验、学情上下文的单一出口、三层内容安全规则，以及全部页面的交互与视觉。开发过程使用了 AI 辅助，但架构取舍、代码实现、测试与验证由团队完成，提交历史和测试用例可以逐项核对。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">第三方：模型与基础设施</span><span class="tag">团队：编排 · 检索 · 闭环 · 安全 · 交互</span><span class="tag">提交与测试可核对</span></dd>
+      </dl>
+    </div>
+  </article>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">06</span><h2>收尾：回到定位，不新增信息</h2></div>
+  <p class="sec-note">结尾只做一件事：把定位再说一遍，让专家带走一句话。</p>
+
+  <article class="script-card">
+    <div class="time">7:15–7:35</div>
+    <div>
+      <h3 class="scene-title">一句话收束<span>首页全景，慢速淡出</span></h3>
+      <dl class="field">
+        <dt>画面</dt>
+        <dd class="shot">回到首页工作台全景，光标停止移动，画面静置 2 秒后淡出。不要加转场特效。</dd>
+      </dl>
+      <dl class="field">
+        <dt>口播</dt>
+        <dd class="narration">
+          <p>让每一个备考的学生，都拥有一位懂自己的 AI 导师。这是我们的定位，也是我们交付的系统。谢谢各位评审老师。</p>
+        </dd>
+      </dl>
+      <dl class="field">
+        <dt>字幕</dt>
+        <dd class="subs"><span class="tag">包你学会智能学伴</span><span class="tag">StudyAgent</span><span class="tag">懂你的 AI 学伴</span></dd>
+      </dl>
+    </div>
+  </article>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">A</span><h2>附录一：录制前检查清单</h2></div>
+  <p class="sec-note">建议按顺序逐项打勾。任何一项缺失，都会让演示在中途断掉。</p>
+  <ul class="checklist">
+    <li><span></span><div><b>环境就绪：</b>MySQL、Redis 已启动；后端 8080、前端 5173 可访问；DeepSeek 与视觉模型 Key 已注入。</div></li>
+    <li><span></span><div><b>演示账号：</b>demo1234 已注册；执行 <b>demo-seed.sql</b> 重置为“考前 30 天 · CET-4 语法薄弱生”人设，保证诊断曲线与薄弱项可见。</div></li>
+    <li><span></span><div><b>数据干净：</b>清空上次演示产生的对话与错题，避免工具轨迹里出现无关历史；确认今日任务非空。</div></li>
+    <li><span></span><div><b>关键页面预加载：</b>首页、诊断、计划、练习、错题本、知识图谱各打开一次，避免首次加载白屏被录进去。</div></li>
+    <li><span></span><div><b>指标归零：</b>重启后端，使 /api/agent/metrics 从零累计；先跑 2–3 条探针，确保视频里的指标不是全 0。</div></li>
+    <li><span></span><div><b>录屏参数：</b>1920×1080，浏览器缩放 100%，隐藏书签栏；系统通知关闭，鼠标移动放慢。</div></li>
+    <li><span></span><div><b>音频：</b>使用独立麦克风，先录 10 秒回放，确认没有电流声与爆音。</div></li>
+    <li><span></span><div><b>备录：</b>网络或模型服务不稳定时，先录“工具轨迹 + 引用卡”特写，再补全流程，避免整条重录。</div></li>
+  </ul>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">B</span><h2>附录二：数据口径与可核验来源</h2></div>
+  <p class="sec-note">视频里出现的每个数字都应能指向代码或脚本。以下为当前仓库的统计口径，答辩前建议再跑一次统计确认。</p>
+  <table>
+    <thead>
+      <tr><th>数字</th><th>口径</th><th>来源 / 核对方式</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">10</td><td>Agent 工具</td><td><code>backend/.../agent/tools</code> 目录下 10 个实现类</td></tr>
+      <tr><td class="num">5</td><td>最大工具调用轮次</td><td><code>agent.max-rounds</code> 默认值，见 <code>AgentOrchestrator</code></td></tr>
+      <tr><td class="num">4</td><td>Agent 安全护栏</td><td>白名单、参数校验、身份覆盖、重复调用去重</td></tr>
+      <tr><td class="num">22</td><td>数据实体</td><td><code>backend/.../entity</code> 目录文件数</td></tr>
+      <tr><td class="num">14</td><td>控制器</td><td><code>backend/.../controller</code> 目录文件数</td></tr>
+      <tr><td class="num">129</td><td>接口映射</td><td>控制器内 <code>@Get/Post/Put/Delete/PatchMapping</code> 计数</td></tr>
+      <tr><td class="num">24</td><td>业务页面</td><td><code>frontend/demo1/src/views</code> 下 25 个视图文件，含 1 个 404 页</td></tr>
+      <tr><td class="num">8</td><td>训练模块</td><td>词汇、听力、口语、阅读、语法、写作、翻译、错题本</td></tr>
+      <tr><td class="num">17</td><td>后端测试类</td><td><code>backend/src/test</code> 下 <code>*.java</code> 计数</td></tr>
+      <tr><td class="num">3</td><td>前端测试文件</td><td><code>src/**/__tests__</code> 下 3 个测试文件</td></tr>
+      <tr><td class="num">274</td><td>种子词汇</td><td><code>resources/data/seed_words.sql</code> 的 INSERT 行数，口播可说“270 余条”</td></tr>
+      <tr><td class="num">28</td><td>听力素材套数</td><td>项目 README 与听力素材目录</td></tr>
+      <tr><td class="num">212</td><td>题库题目数</td><td>后端 README 记录；若数据库实际数量不同，以现场查询为准</td></tr>
+      <tr><td class="num">30</td><td>反思聚合记录数</td><td><code>selectRecentByStudent(studentId, 30)</code></td></tr>
+      <tr><td class="num">25</td><td>单维最大调整幅度</td><td><code>LearningReflectionValidator</code> 硬上限；Prompt 建议 5–15 分</td></tr>
+      <tr><td class="num">60</td><td>RRF 常数</td><td><code>RAGServiceImpl.RRF_K = 60</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">C</span><h2>附录三：专家追问应答卡</h2></div>
+  <p class="sec-note">视频里没时间展开，但答辩现场大概率会问。每条回答控制在 30 秒内，先给结论，再给证据。</p>
+
+  <div class="qa">
+    <p class="q"><span>Q1</span>这和直接套一个大模型聊天有什么区别？</p>
+    <p class="a">区别在约束与闭环。聊天页只生成文本；我们把模型放进一个受控的 Agent 循环里，工具白名单、身份覆盖、轮次上限和重复调用检测决定它能做什么；工具结果再驱动掌握度与计划更新。模型是能力供给，教学行为由系统定义。</p>
+  </div>
+
+  <div class="qa">
+    <p class="q"><span>Q2</span>个性化到底体现在哪里，还是只是换了个说法？</p>
+    <p class="a">体现在三处可观察的变化：诊断产出六维分数与知识点掌握度；计划按薄弱项生成周里程碑与每日任务；练习批改后掌握度按难度加权 EMA 回写，计划完成后触发重诊断。视频里知识图谱颜色的变化，就是个性化在界面上的结果。</p>
+  </div>
+
+  <div class="qa">
+    <p class="q"><span>Q3</span>怎么证明 AI 的效果，而不是只看演示？</p>
+    <p class="a">三层证据：一是 17 个后端测试类覆盖护栏、检索融合、安全与公式；二是 /api/agent/metrics 记录成功率、平均轮次与时延；三是 /api/agent/probe 用带期望标签的样本统计首个工具命中率。我们只报接口能返回的结果，不报无法复现的准确率。</p>
+  </div>
+
+  <div class="qa">
+    <p class="q"><span>Q4</span>学生用 AI 抄答案怎么办？</p>
+    <p class="a">产品层面把“给答案”改成“给引导”：tutor_guide 默认只输出提问，且必须结合该生薄弱项；学生明确要求直接讲解时才切 direct 模式。安全层面还有学术不端词表拦截，代写、代考、买卖答案直接拒答。</p>
+  </div>
+
+  <div class="qa">
+    <p class="q"><span>Q5</span>数据与隐私怎么保证？</p>
+    <p class="a">身份只从 JWT 解析，Agent 执行工具前会用服务端 studentId 强制覆盖模型传值，模型无法越权查询他人；写操作默认关闭，需要用户二次确认；输出侧有内部实现细节与密钥泄露的净化规则。</p>
+  </div>
+
+  <div class="qa">
+    <p class="q"><span>Q6</span>哪些是学生做的，哪些是 AI 生成的？</p>
+    <p class="a">第三方模型与基础设施不算原创；编排器、工具层、RRF 融合与降级、掌握度公式、SM-2 调度、反思双重校验、上下文单一出口、安全规则和前端交互由团队完成。开发用了 AI 辅助，但取舍与验证由团队负责，提交历史和测试可以核对。</p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="sec-num">D</span><h2>附录四：剪辑与节奏建议</h2></div>
+  <div class="two-col">
+    <div>
+      <ul class="checklist">
+        <li><span></span><div><b>前 20 秒不放 Logo 动画。</b>直接上首页与判断句，先建立“这不是套壳”的预期。</div></li>
+        <li><span></span><div><b>每 40–60 秒换一次画面。</b>口播讲机制时，画面必须给到对应代码或界面，不要长时间停留在同一屏。</div></li>
+        <li><span></span><div><b>字幕只打关键词。</b>不要把整段口播做成字幕，专家会分心读字。</div></li>
+      </ul>
+    </div>
+    <div>
+      <ul class="checklist">
+        <li><span></span><div><b>演示段允许 1.2 倍速。</b>诊断与计划生成有等待时间，可加速并标注“已加速”。</div></li>
+        <li><span></span><div><b>不配背景音乐。</b>评审视频以信息为主，音乐容易压住口播。</div></li>
+        <li><span></span><div><b>结尾留 2 秒静帧。</b>方便评审截图与记笔记，不要突然黑屏。</div></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <div class="callout-label">完整版压缩到 6 分钟的删减顺序</div>
+    <p>先删创新第 4 点的口播（保留字幕），再删成果段的规模数字（保留演示），最后把原创贡献段压成两句：“第三方是模型与基础设施，团队做的是编排、检索、闭环、安全与交互。”定位与收尾不要删。</p>
+  </div>
+</section>
+
+<footer>
+  <span>包你学会智能学伴 · StudyAgent · 评审视频文案 v1.0</span>
+  <span>精简版约 1200 字 · 完整版约 2100 字</span>
+</footer>
+
+</div>
+</body>
+</html>

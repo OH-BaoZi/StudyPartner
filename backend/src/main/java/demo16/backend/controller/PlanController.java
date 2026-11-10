@@ -38,6 +38,15 @@ public class PlanController {
     @Autowired
     private PlanReflectionService planReflectionService;
 
+    /** 用户主动触发审核，返回真实保存结果。 */
+    @PostMapping("/reflect")
+    public Result reflect() {
+        boolean updated = planReflectionService.reestimateFromInteraction(currentUser.requiredStudentId());
+        return Result.success(Map.of("updated", updated,
+                "message", updated ? "学情审核通过，画像已更新；新计划仍需确认后保存。"
+                        : "本次未更新画像：学习证据不足或审核未通过，原画像已保留。"));
+    }
+
     //生成学习计划
     @PostMapping("generate")
     public Result generate(@RequestBody GeneratePlanDTO dto) {

@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.concurrent.*;
 
 @Slf4j
 @Component
@@ -23,7 +24,7 @@ public class DeepSeekAiModelClient implements AiModelClient {
 
     private final WebClient webClient;
 
-    @Value("${ai.deepseek.model:deepseek-v4-flash}")
+    @Value("${ai.deepseek.model:deepseek-flash}")
     private String model;
 
     @Value("${ai.deepseek.tool-timeout-seconds:60}")
@@ -48,13 +49,17 @@ public class DeepSeekAiModelClient implements AiModelClient {
         try {
             String raw = webClient.post().uri("/v1/chat/completions")
                     .bodyValue(body).retrieve().bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(timeoutSeconds)).block();
+                    .timeout(Duration.ofSeconds(timeoutSeconds)).transform(this::awaitCancelable).block();
             return parseResponse(raw);
+        } catch (StreamCancelledException e) {
+            throw e;
         } catch (Exception e) {
             log.error("统一模型客户端调用失败：{}", e.getMessage(), e);
             return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());
         }
-    }    @Override
+    }
+
+    @Override
     public AiModelResponse chat(List<Map<String, Object>> messages,
                                 List<Map<String, Object>> tools,
                                 String toolChoice,
@@ -70,8 +75,10 @@ public class DeepSeekAiModelClient implements AiModelClient {
         try {
             String raw = webClient.post().uri("/v1/chat/completions")
                     .bodyValue(body).retrieve().bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(timeoutSeconds)).block();
+                    .timeout(Duration.ofSeconds(timeoutSeconds)).transform(this::awaitCancelable).block();
             return parseResponse(raw);
+        } catch (StreamCancelledException e) {
+            throw e;
         } catch (Exception e) {
             log.error("统一模型客户端结构化调用失败：{}", e.getMessage(), e);
             return AiModelResponse.failure("AI 服务暂时不可用：" + e.getMessage());
@@ -110,6 +117,27 @@ public class DeepSeekAiModelClient implements AiModelClient {
         }
     }
 
+    private reactor.core.publisher.Mono<String> awaitCancelable(reactor.core.publisher.Mono<String> mono) {
+        AiCancellation.check();
+        CompletableFuture<String> pending = mono.toFuture();
+        long started = System.nanoTime();
+        try {
+            while (true) {
+                AiCancellation.check();
+                try { return reactor.core.publisher.Mono.justOrEmpty(pending.get(100, TimeUnit.MILLISECONDS)); }
+                catch (TimeoutException waiting) { /* Continue checking request cancellation. */ }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new StreamCancelledException();
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(e.getCause());
+        } finally {
+            if (!pending.isDone()) pending.cancel(true);
+            AiCancellation.record((System.nanoTime() - started) / 1_000_000);
+        }
+    }
+
     private Map<String, Object> baseBody(List<Map<String, Object>> messages) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
@@ -143,7 +171,7 @@ public class DeepSeekAiModelClient implements AiModelClient {
                 JSONObject json = JSON.parseObject(text);
                 buffer.setLength(0);
                 extractDelta(json, content, tokenConsumer);
-            } catch (Exception ignored) {
+            } catch (com.alibaba.fastjson2.JSONException ignored) {
                 log.debug("忽略无法解析的模型流片段");
             }
         }
@@ -157,7 +185,7 @@ public class DeepSeekAiModelClient implements AiModelClient {
         if (data.isEmpty() || "[DONE]".equals(data)) return;
         try {
             extractDelta(JSON.parseObject(data), content, tokenConsumer);
-        } catch (Exception ignored) {
+        } catch (com.alibaba.fastjson2.JSONException ignored) {
             log.debug("忽略无法解析的模型流片段");
         }
     }

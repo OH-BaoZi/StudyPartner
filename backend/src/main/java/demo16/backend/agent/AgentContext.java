@@ -30,6 +30,21 @@ public class AgentContext {
     private String learningMemory;
 
     private boolean writeAuthorized;
+    private String requestId;
+    private final long startedNanos = System.nanoTime();
+    private final List<Long> modelCallMs = new ArrayList<>();
+    private final List<Long> decisionCallMs = new ArrayList<>();
+    private long firstVisibleTokenMs = -1;
+    public void recordModelCall(long milliseconds) { modelCallMs.add(milliseconds); }
+    public void recordDecisionCall(long milliseconds) { decisionCallMs.add(milliseconds); }
+    public void markFirstToken() { if (firstVisibleTokenMs < 0) firstVisibleTokenMs = elapsedMs(); }
+    public long elapsedMs() { return (System.nanoTime() - startedNanos) / 1_000_000; }
+    public Map<String, Object> timings() {
+        return Map.of("modelCalls", modelCallMs.size(), "modelCallMs", List.copyOf(modelCallMs),
+                "decisionCallMs", List.copyOf(decisionCallMs),
+                "toolMs", invocations.stream().mapToLong(ToolInvocation::getCostMs).sum(),
+                "firstVisibleTokenMs", firstVisibleTokenMs, "totalMs", elapsedMs());
+    }
 
 
     /** 最大工具调用轮次，防止死循环与 token 爆炸 */
@@ -64,17 +79,17 @@ public class AgentContext {
 
     /**
      * 会话级「题目→知识点」登记表：出题工具按题干写入（题干归一化为键），
-     * 批改工具按题干匹配取回知识点后回写掌握度。仅本次运行内存态，不落库。
+     * 仅用于教学上下文，不落库，也不能作为可信题目、答案或正式判分依据。
      */
     private final Map<String, String> questionKnowledgeMap = new ConcurrentHashMap<>();
 
-    /** 题目→难度（1-5）登记：与上表同键，批改时用于难度加权掌握度更新 */
+    /** 题目→难度（1-5）登记：与上表同键，仅供教学参考 */
     private final Map<String, Integer> questionDifficultyMap = new ConcurrentHashMap<>();
 
-    /** 本次运行是否发生过出题交互（供会话级学情重估防抖判断） */
+    /** 本次运行是否发生过出题交互；该标记本身不触发画像写入 */
     private boolean quizGenerated;
 
-    /** 本次运行是否发生过批改交互（供会话级学情重估防抖判断） */
+    /** 保留批改交互标记的兼容性；正式写入须另有可信结果，参考反馈不设置此标记 */
     private boolean quizEvaluated;
 
     /**

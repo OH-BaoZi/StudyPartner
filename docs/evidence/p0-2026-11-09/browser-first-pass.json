@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-11-09T15:30:27.364Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-home.png",
+      "note": "空账号，无诊断数据",
+      "url": "/"
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-wrong-questions.png",
+      "note": "空账号，无虚构错题",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "screenshot": "before-plan.png",
+      "note": "操作前：合成画像与5分钟任务",
+      "url": "/plan/overview"
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "before-practice.png",
+      "note": "操作前：原错题未解决",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "networkUrl": "http://127.0.0.1:5173/api/wrong-questions/15/similar",
+      "httpStatus": 403
+    }
+  ],
+  "errors": [],
+  "failure": "Timed out: real similar question generation",
+  "failurePage": "包你学会\n·\n智能学伴\n首页\n学情诊断\nAI 对话\n学习计划\n学习中心\n错题本\n知识图谱\n学习报告\n学习小组\n积分\nP\nP0合成演示账号\nWRONG QUESTION BOOK\n错题本\n\n错题自动留痕 · 同类题重练 · 越练越薄\n\n1\n道未解决\n全部\n未解决\n已解决\n全部知识点\n虚拟语气\n+ 手动录入\n📷 拍照录题\n#15\n虚拟语气\n错 1 次\n未解决\n任务\nIf I ___ you, I would review the evidence.\n详情\n🔄 同类题重练\n标记已解决\n包你学会 · 智能学伴\n\n让每个学生都能真正学会英语 — 2026\n\nP0合成验收 · 操作前：原错题未解决"
+}

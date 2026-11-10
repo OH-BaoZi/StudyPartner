@@ -1,0 +1,51 @@
+{
+  "collectedAt": "2026-11-10T16:45:46.948616+08:00",
+  "sources": {
+    "deepseek": {
+      "url": "https://api-docs.deepseek.com/quick_start/pricing",
+      "retrievedAt": "2026-11-10T16:45:44.648658+08:00",
+      "httpStatus": 200,
+      "finalUrl": "https://api-docs.deepseek.com/quick_start/pricing/",
+      "sha256": "027bba6c9e038c25b3cb760ef9f2c803f1325489ebb28c57a97947041033789b",
+      "excerpts": [
+        "| MODEL VERSION | DeepSeek-V4.1-Flash-1017 | DeepSeek-V4-Pro-0813",
+        "| PRICING(2) | 1M INPUT TOKENS(CACHE HIT) | OFF-PEAK | $0.003 | $0.022",
+        "| PEAK | $0.006 | $0.044",
+        "| 1M INPUT TOKENS(CACHE MISS) | OFF-PEAK | $0.15 | $0.66",
+        "| PEAK | $0.3 | $1.32",
+        "| 1M OUTPUT TOKENS | OFF-PEAK | $0.6 | $1.98",
+        "| PEAK | $1.2 | $3.96",
+        "(1) Use deepseek-flash as the model name. The legacy names deepseek-v4-flash and deepseek-v4-flash-vision-exp are still accepted, but the corresponding models have been retired, their requests are served by the DeepSeek-V4.1-Flash-1017 model and billed at the Flash price.",
+        "(2) Off-peak rates are half of the peak rates. Peak hours are 01:00 - 04:00 and 06:00 - 10:00 UTC, Monday through Friday, excluding Chinese public holidays. All other hours are off-peak, including weekends and Chinese public holidays in full."
+      ],
+      "tariffVerified": true
+    },
+    "zhipu": {
+      "url": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-4.6v",
+      "retrievedAt": "2026-11-10T16:45:45.120517+08:00",
+      "httpStatus": 200,
+      "finalUrl": "https://docs.bigmodel.cn/cn/guide/models/vlm/glm-4.6v",
+      "sha256": "53c47af78d09a0927c1ee7e4dfa1b696f9a87e83be65715ac44d30044c408146",
+      "excerpts": [
+        "M 系列在多模态方向上的一次重要迭代，包含 GLM-4.6V（高性能版）、GLM-4.6V-FlashX（轻量高速版）、GLM-4.6V-Flash（完全免费）。它将训练时上下文窗口提升到 128K Tokens，在视觉理解精度上达到同参数规模 SOTA，并首次在模型架构中将 Functi"
+      ],
+      "tariffVerified": true
+    },
+    "repository": {
+      "url": "https://gitee.com/iwillfevery1/StudyHelper",
+      "retrievedAt": "2026-11-10T16:45:45.489364+08:00",
+      "httpStatus": 200,
+      "finalUrl": "https://gitee.com/iwillfevery1/StudyHelper",
+      "sha256": "06e4f9e2886476cb903e14bf998d55103bf3da6ad2180583c03dd350af7081d5",
+      "scope": "Landing-page HTTP access only; does not prove clone permission, branch parity or deployed experience."
+    },
+    "contest": {
+      "url": "https://www.itcast.cn/chuanzhibei/",
+      "retrievedAt": "2026-11-10T16:45:46.702487+08:00",
+      "httpStatus": 404,
+      "errorType": "HTTPError",
+      "requirementsVerified": false,
+      "scope": "Candidate historical organizer URL only. Current official rules, eligibility, originality/re-entry conditions and video limits still require the current rule source."
+    }
+  }
+}

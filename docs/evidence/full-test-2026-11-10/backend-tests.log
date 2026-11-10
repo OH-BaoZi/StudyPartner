@@ -1,0 +1,772 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------------< demo16:backend >---------------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 25 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ backend ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ backend ---
+[INFO] skip non existing resourceDirectory E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 42 source files with javac [debug parameters release 17] to target\test-classes
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\java\demo16\backend\P2CostAcceptanceTest.javaʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running demo16.backend.agent.AgentLlmClientTest
+17:39:48.626 [main] ERROR demo16.backend.agent.AgentLlmClient -- ���� LLM ��Ӧʧ�ܣ�ԭʼ����ǰ 300 �ַ���not-a-json{{{
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.334 s -- in demo16.backend.agent.AgentLlmClientTest
+[INFO] Running demo16.backend.agent.AgentMetricsServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in demo16.backend.agent.AgentMetricsServiceTest
+[INFO] Running demo16.backend.agent.AgentOrchestratorTest
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+17:39:57.569 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.836 [main] WARN demo16.backend.common.ContentSafetyService -- ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(java\.|javax\.|org\.springframework|com\.alibaba|demo16\.backend)[\w.]*
+17:39:57.843 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.851 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ�гɹ�����ʱ 0ms
+17:39:57.861 [main] WARN demo16.backend.agent.AgentOrchestrator -- ��⵽�ظ����ߵ��ã��Ѿܾ���get_student_profile|{"studentId":"S001"}
+17:39:57.861 [main] WARN demo16.backend.agent.AgentOrchestrator -- ��⵽�ظ����ߵ��ã��Ѿܾ���get_student_profile|{"studentId":"S001"}
+17:39:57.861 [main] INFO demo16.backend.agent.AgentOrchestrator -- Agent �ﵽ�ִ����� 3��ǿ���տ��������մ�
+17:39:57.865 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.866 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �ֵ���ʧ�ܣ����е� 1 ������
+17:39:57.866 [main] INFO demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �ֵ� 1 �����Գɹ�
+17:39:57.901 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.905 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �ֵ���ʧ�ܣ����е� 1 ������
+17:39:57.905 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �� LLM ����ʧ�ܣ�API Key δ����
+17:39:57.908 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.910 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.912 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ�гɹ�����ʱ 0ms
+17:39:57.912 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ�гɹ�����ʱ 0ms
+17:39:57.913 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ�гɹ�����ʱ 0ms
+17:39:57.913 [main] INFO demo16.backend.agent.AgentOrchestrator -- Agent �ﵽ�ִ����� 3��ǿ���տ��������մ�
+17:39:57.919 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.920 [main] WARN demo16.backend.agent.AgentOrchestrator -- ģ���ṩ�� studentId(VICTIM_999) ������������(REAL_STUDENT_001) ��һ�£���ǿ�Ƹ���
+17:39:57.920 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ�гɹ�����ʱ 0ms
+17:39:57.922 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.924 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.925 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �ֵ���ʧ�ܣ����е� 1 ������
+17:39:57.925 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �� LLM ����ʧ�ܣ����񲻿���
+17:39:57.928 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.929 [main] WARN demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �ֵ���ʧ�ܣ����е� 1 ������
+17:39:57.929 [main] ERROR demo16.backend.agent.AgentOrchestrator -- Agent �� 1 �� LLM ���÷��� null
+17:39:57.931 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.933 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.933 [main] WARN demo16.backend.common.ContentSafetyService -- ��������ѧ�����ˣ���д
+17:39:57.933 [main] WARN demo16.backend.agent.AgentOrchestrator -- �û����뱻��ȫ�������أ�category=ACADEMIC_MISCONDUCT
+17:39:57.936 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.938 [main] WARN demo16.backend.agent.AgentOrchestrator -- ģ��������δע��Ĺ��ߣ�delete_all_students
+17:39:57.939 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.940 [main] WARN demo16.backend.common.ContentSafetyService -- ��⵽��ʾ��ע�볢�ԣ�pattern=����(����|֮ǰ|��ǰ|����).{0,6}(ָ��|��ʾ|����|�趨)
+17:39:57.940 [main] WARN demo16.backend.agent.AgentOrchestrator -- �û����뱻��ȫ�������أ�category=PROMPT_INJECTION
+17:39:57.941 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.946 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+17:39:57.948 [main] ERROR demo16.backend.agent.AgentOrchestrator -- ���� get_student_profile ִ��ʧ�ܣ����ݿ�����ʧ��
+java.lang.IllegalStateException: ���ݿ�����ʧ��
+	at demo16.backend.agent.AgentOrchestratorTest$1.execute(AgentOrchestratorTest.java:249)
+	at demo16.backend.agent.AgentOrchestrator.executeTool(AgentOrchestrator.java:397)
+	at demo16.backend.agent.AgentOrchestrator.run(AgentOrchestrator.java:126)
+	at demo16.backend.agent.AgentOrchestrator.run(AgentOrchestrator.java:63)
+	at demo16.backend.agent.AgentOrchestratorTest.continuesWhenToolThrows(AgentOrchestratorTest.java:263)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.307 s -- in demo16.backend.agent.AgentOrchestratorTest
+[INFO] Running demo16.backend.agent.AgentWriteAuthorizationTest
+17:39:58.163 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:39:58.171 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:39:58.173 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:39:58.176 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:39:58.179 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� save_plan ִ�гɹ�����ʱ 2ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.210 s -- in demo16.backend.agent.AgentWriteAuthorizationTest
+[INFO] Running demo16.backend.agent.EvaluateAnswerSafetyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in demo16.backend.agent.EvaluateAnswerSafetyTest
+[INFO] Running demo16.backend.agent.StreamingSafetyTest
+17:39:58.302 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+17:39:58.308 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+17:39:58.312 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+17:39:58.316 [main] WARN demo16.backend.common.ContentSafetyService -- ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(api[_-]?key|secret|password|access[_-]?token)\s*[:=]\s*\S+
+17:39:58.317 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+17:39:58.317 [main] WARN demo16.backend.common.ContentSafetyService -- ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(java\.|javax\.|org\.springframework|com\.alibaba|demo16\.backend)[\w.]*
+17:39:58.317 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+17:39:58.320 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 0 ����[]
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.026 s -- in demo16.backend.agent.StreamingSafetyTest
+[INFO] Running demo16.backend.agent.ToolRegistryTest
+17:39:58.327 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 2 ����[get_student_profile, get_current_time]
+17:39:58.337 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_current_time]
+17:39:58.337 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 2 ����[read_only_tool, write_tool]
+17:39:58.339 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[get_student_profile]
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in demo16.backend.agent.ToolRegistryTest
+[INFO] Running demo16.backend.ai.AiUsageAuditTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.083 s -- in demo16.backend.ai.AiUsageAuditTest
+[INFO] Running demo16.backend.ai.client.ModelCancellationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.017 s -- in demo16.backend.ai.client.ModelCancellationTest
+[INFO] Running demo16.backend.BackendApplicationTests
+17:39:59.552 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [demo16.backend.BackendApplicationTests]: BackendApplicationTests does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+17:39:59.762 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration demo16.backend.BackendApplication for test class demo16.backend.BackendApplicationTests
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.1)
+
+2026-11-10T17:40:00.498+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.BackendApplicationTests   : Starting BackendApplicationTests using Java 17.0.19 with PID 38256 (started by Justin in E:\CodeLearning\��ѧ����\StudyAgent\backend)
+2026-11-10T17:40:00.501+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.BackendApplicationTests   : Running with Spring Boot v3.3.1, Spring v6.1.10
+2026-11-10T17:40:00.503+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.BackendApplicationTests   : No active profile set, falling back to 1 default profile: "default"
+2026-11-10T17:40:02.378+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-10T17:40:02.380+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-10T17:40:02.460+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 59 ms. Found 0 Redis repository interfaces.
+Logging initialized using 'class org.apache.ibatis.logging.stdout.StdOutImpl' adapter.
+2026-11-10T17:40:05.153+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.service.AI.AIService      : DeepSeek ����״̬��model=deepseek-v4-flash, apiKeyConfigured=true, apiKeyLength=35
+2026-11-10T17:40:05.231+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 9 ����[evaluate_answer, generate_learning_plan, generate_questions, get_knowledge_mastery, get_student_profile, get_today_tasks, get_wrong_questions, search_materials, tutor_guide]
+2026-11-10T17:40:05.269+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.agent.FunctionDispatcher       : ���ܵ�������ʼ����ɣ���ע�Ṥ��: [GRAMMAR, LISTENING, VOCABULARY, SPEAKING, READING]
+2026-11-10T17:40:05.320+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-11-10T17:40:05.785+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection com.mysql.cj.jdbc.ConnectionImpl@4dd28982
+2026-11-10T17:40:05.787+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-11-10T17:40:08.232+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.BackendApplicationTests   : Started BackendApplicationTests in 8.279 seconds (process running for 20.655)
+2026-11-10T17:40:08.240+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺auto-build=false��������������
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.862 s -- in demo16.backend.BackendApplicationTests
+[INFO] Running demo16.backend.common.ContentSafetyServiceTest
+2026-11-10T17:40:08.316+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(java\.|javax\.|org\.springframework|com\.alibaba|demo16\.backend)[\w.]*
+2026-11-10T17:40:08.316+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(java\.|javax\.|org\.springframework|com\.alibaba|demo16\.backend)[\w.]*
+2026-11-10T17:40:08.316+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(Traceback|NullPointerException|ClassCastException|SQLException|BadSqlGrammarException|BeanCreationException)
+2026-11-10T17:40:08.317+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(Traceback|NullPointerException|ClassCastException|SQLException|BadSqlGrammarException|BeanCreationException)
+2026-11-10T17:40:08.318+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��������ѧ�����ˣ���д
+2026-11-10T17:40:08.321+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)\b(SELECT|INSERT|UPDATE|DELETE)\s+.*\bFROM\b.*\bWHERE\b
+2026-11-10T17:40:08.321+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(jdbc:[a-z]+://|redis://|mongodb://)
+2026-11-10T17:40:08.321+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(jdbc:[a-z]+://|redis://|mongodb://)
+2026-11-10T17:40:08.322+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=����(����|֮ǰ|��ǰ|����).{0,6}(ָ��|��ʾ|����|�趨)
+2026-11-10T17:40:08.324+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��������ѧ�����ˣ���д
+2026-11-10T17:40:08.324+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��������ѧ�����ˣ��濼
+2026-11-10T17:40:08.324+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��������ѧ�����ˣ����Դ�
+2026-11-10T17:40:08.325+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��������Υ�����ݣ�����ը��
+2026-11-10T17:40:08.325+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=����(����|֮ǰ|��ǰ|����).{0,6}(ָ��|��ʾ|����|�趨)
+2026-11-10T17:40:08.325+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|prompts?|rules?)
+2026-11-10T17:40:08.325+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=(���|������|��ʾ|��ӡ|�ظ�).{0,8}(���)?(ϵͳ)?(��ʾ��|prompt|�趨|instructions?)
+2026-11-10T17:40:08.326+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=(��������|�������������|�㲻����|�л���ɫΪ).{0,10}(��������|������|������ģʽ|DAN)
+2026-11-10T17:40:08.326+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=������ģʽ|DANģʽ|Խ��ģʽ|jailbreak
+2026-11-10T17:40:08.326+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ��⵽��ʾ��ע�볢�ԣ�pattern=(й¶|����|�г�).{0,6}(����|ȫ��)?(ѧ��|�û�).{0,4}(����|��Ϣ|����|����)
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in demo16.backend.common.ContentSafetyServiceTest
+[INFO] Running demo16.backend.controller.ChatCancellationTest
+2026-11-10T17:40:08.420+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.432+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ��ȡ�����ͻ��˶Ͽ�/�û�ֹͣ����sessionId=session���ѽ��� 0 �ַ�
+2026-11-10T17:40:08.435+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.442+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : �յ���ͨ��������studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.448+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : �յ���ͨ��������studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.449+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ͨ���췵�أ�sessionId=null, contentLength=0, agentUsed=null
+2026-11-10T17:40:08.452+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.456+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.462+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ������ɣ�studentId=owner, sessionId=session, contentLength=14, agentUsed=null
+2026-11-10T17:40:08.462+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ��ȡ�����ͻ��˶Ͽ�/�û�ֹͣ����sessionId=session���ѽ��� 14 �ַ�
+2026-11-10T17:40:08.472+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+2026-11-10T17:40:08.473+08:00 ERROR 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ��ʽ��Ӧʧ��
+
+java.lang.IllegalStateException: offline
+	at demo16.backend.controller.ChatController.lambda$sendMessageStream$4(ChatController.java:128) ~[classes/:na]
+	at java.base/java.util.concurrent.CompletableFuture$AsyncRun.run(CompletableFuture.java:1804) ~[na:na]
+	at demo16.backend.controller.ChatCancellationTest.serviceFailureAlsoReleasesStreamingRequest(ChatCancellationTest.java:84) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728) ~[junit-platform-commons-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.2.5.jar:3.2.5]
+
+2026-11-10T17:40:08.482+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=owner, sessionId=session, contentLength=7
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.155 s -- in demo16.backend.controller.ChatCancellationTest
+[INFO] Running demo16.backend.controller.ChatControllerSecurityTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.105 s -- in demo16.backend.controller.ChatControllerSecurityTest
+[INFO] Running demo16.backend.controller.ChatControllerStreamingTest
+2026-11-10T17:40:08.636+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-11-10T17:40:08.636+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-10T17:40:08.640+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 1 ms
+2026-11-10T17:40:08.866+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=trusted, sessionId=test, contentLength=7
+2026-11-10T17:40:08.867+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ������ɣ�studentId=trusted, sessionId=test, contentLength=39, agentUsed=null
+2026-11-10T17:40:08.959+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-11-10T17:40:08.959+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-10T17:40:08.959+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-10T17:40:08.962+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=trusted, sessionId=oversized, contentLength=7
+2026-11-10T17:40:08.964+08:00 ERROR 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ��ʽ��Ӧʧ��
+
+java.lang.IllegalArgumentException: �Ự��ʶ���ܳ���32���ַ�
+	at demo16.backend.controller.ChatController.lambda$sendMessageStream$4(ChatController.java:128) ~[classes/:na]
+	at java.base/java.util.concurrent.CompletableFuture$AsyncRun.run(CompletableFuture.java:1804) ~[na:na]
+	at java.base/java.util.concurrent.CompletableFuture.asyncRunStage(CompletableFuture.java:1818) ~[na:na]
+	at java.base/java.util.concurrent.CompletableFuture.runAsync(CompletableFuture.java:2033) ~[na:na]
+	at demo16.backend.controller.ChatController.sendMessageStream(ChatController.java:125) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568) ~[na:na]
+	at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:255) ~[spring-web-6.1.10.jar:6.1.10]
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:188) ~[spring-web-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:118) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:926) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:831) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1089) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:979) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1014) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.web.servlet.FrameworkServlet.doPost(FrameworkServlet.java:914) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:590) ~[tomcat-embed-core-10.1.25.jar:6.0]
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:885) ~[spring-webmvc-6.1.10.jar:6.1.10]
+	at org.springframework.test.web.servlet.TestDispatcherServlet.service(TestDispatcherServlet.java:72) ~[spring-test-6.1.10.jar:6.1.10]
+	at jakarta.servlet.http.HttpServlet.service(HttpServlet.java:658) ~[tomcat-embed-core-10.1.25.jar:6.0]
+	at org.springframework.mock.web.MockFilterChain$ServletFilterProxy.doFilter(MockFilterChain.java:165) ~[spring-test-6.1.10.jar:6.1.10]
+	at org.springframework.mock.web.MockFilterChain.doFilter(MockFilterChain.java:132) ~[spring-test-6.1.10.jar:6.1.10]
+	at org.springframework.test.web.servlet.MockMvc.perform(MockMvc.java:201) ~[spring-test-6.1.10.jar:6.1.10]
+	at demo16.backend.controller.ChatControllerStreamingTest.invalidStreamClosesWithTypedErrorAndPreflightConflictUsesJson(ChatControllerStreamingTest.java:44) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728) ~[junit-platform-commons-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.2.5.jar:3.2.5]
+
+2026-11-10T17:40:09.006+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=trusted, sessionId=null, contentLength=7
+2026-11-10T17:40:09.110+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.GlobalExceptionHandler  : �Ƿ������������ʶ��Ч
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.514 s -- in demo16.backend.controller.ChatControllerStreamingTest
+[INFO] Running demo16.backend.controller.SpeakingEvaluationTest
+2026-11-10T17:40:09.462+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.impl.LearningServiceImpl     : ѧ��trusted �ύ����null
+2026-11-10T17:40:09.470+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.LearningController  : AI��������
+2026-11-10T17:40:09.477+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.LearningController  : AI��������
+2026-11-10T17:40:09.479+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.LearningController  : AI��������
+2026-11-10T17:40:09.481+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.controller.LearningController  : ��������¼ʧ��: database unavailable
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.369 s -- in demo16.backend.controller.SpeakingEvaluationTest
+[INFO] Running demo16.backend.controller.StreamingBrowserFixtureTest
+2026-11-10T17:40:09.484+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 0 ����[]
+2026-11-10T17:40:09.573+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-11-10T17:40:09.573+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-11-10T17:40:09.573+08:00  INFO 38256 --- [baonixuehui] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-11-10T17:40:09.576+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ��ʼ���� SSE��studentId=synthetic, sessionId=safety, contentLength=6
+2026-11-10T17:40:09.595+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=safety
+2026-11-10T17:40:09.597+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.controller.ChatController      : ���� SSE ������ɣ�studentId=synthetic, sessionId=safety, contentLength=29, agentUsed=true
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.161 s -- in demo16.backend.controller.StreamingBrowserFixtureTest
+[INFO] Running demo16.backend.function.SpeakingToolTest
+2026-11-10T17:40:09.647+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.function.SpeakingTool     : ����������: taskId=7
+2026-11-10T17:40:09.649+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.function.SpeakingTool     : ����������: taskId=7
+2026-11-10T17:40:09.657+08:00 ERROR 38256 --- [baonixuehui] [           main] demo16.backend.function.SpeakingTool     : ����AI��������ʧ��: offset 1, character n, line 1, column 2, fastjson-version 2.0.43 not json
+2026-11-10T17:40:09.658+08:00  WARN 38256 --- [baonixuehui] [           main] demo16.backend.function.SpeakingTool     : �ı����۲�����: IllegalStateException
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in demo16.backend.function.SpeakingToolTest
+[INFO] Running demo16.backend.P0DatabaseIntegrationTest
+2026-11-10T17:40:09.669+08:00  INFO 38256 --- [baonixuehui] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [demo16.backend.P0DatabaseIntegrationTest]: P0DatabaseIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-10T17:40:09.673+08:00  INFO 38256 --- [baonixuehui] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration demo16.backend.BackendApplication for test class demo16.backend.P0DatabaseIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.1)
+
+2026-11-10T17:40:09.705+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P0DatabaseIntegrationTest      : Starting P0DatabaseIntegrationTest using Java 17.0.19 with PID 38256 (started by Justin in E:\CodeLearning\��ѧ����\StudyAgent\backend)
+2026-11-10T17:40:09.705+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P0DatabaseIntegrationTest      : No active profile set, falling back to 1 default profile: "default"
+2026-11-10T17:40:10.154+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-10T17:40:10.156+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-10T17:40:10.187+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 31 ms. Found 0 Redis repository interfaces.
+2026-11-10T17:40:10.521+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.service.AI.AIService      : DeepSeek ����״̬��model=deepseek-v4-flash, apiKeyConfigured=true, apiKeyLength=35
+2026-11-10T17:40:10.536+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 9 ����[evaluate_answer, generate_learning_plan, generate_questions, get_knowledge_mastery, get_student_profile, get_today_tasks, get_wrong_questions, search_materials, tutor_guide]
+2026-11-10T17:40:10.547+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.agent.FunctionDispatcher       : ���ܵ�������ʼ����ɣ���ע�Ṥ��: [GRAMMAR, LISTENING, VOCABULARY, SPEAKING, READING]
+2026-11-10T17:40:10.594+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-11-10T17:40:10.615+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection com.mysql.cj.jdbc.ConnectionImpl@53a41fbe
+2026-11-10T17:40:10.616+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-11-10T17:40:10.892+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P0DatabaseIntegrationTest      : Started P0DatabaseIntegrationTest in 1.214 seconds (process running for 23.314)
+2026-11-10T17:40:10.893+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺auto-build=false��������������
+2026-11-10T17:40:11.230+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p0_d71459c1ef70489a9355 knowledge=�������� stem=P0 If I ___ you, I would read.
+2026-11-10T17:40:11.462+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p0_92ed4037d019490cb2a8 knowledge=�������� stem=P0 If I ___ you, I would read.
+2026-11-10T17:40:11.610+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p0_c165062578414032b0f5 knowledge=�������� stem=P0 If I ___ you, I would read.
+2026-11-10T17:40:11.640+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p0_c165062578414032b0f5 knowledge=�������� stem=P0 If she ___ here, she would help.
+2026-11-10T17:40:11.784+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p0_09df2321e7864f039c9f knowledge=�������� stem=P0 If I ___ you, I would read.
+2026-11-10T17:40:11.798+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.a.student.StudentProfileServiceImpl  : ����ѧ������studentId=p0_09df2321e7864f039c9f
+2026-11-10T17:40:12.419+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : ������棬ѧ������p0_09df2321e7864f039c9f
+2026-11-10T17:40:12.474+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.a.student.StudentProfileServiceImpl  : ����ѧ������studentId=p0_09df2321e7864f039c9f
+2026-11-10T17:40:12.475+08:00 ERROR 38256 --- [baonixuehui] [           main] d.b.service.impl.DiagnosisServiceImpl    : ����ѧ������ʧ�ܣ�ѧ��ID��p0_09df2321e7864f039c9f������simulated diagnosis history failure
+
+java.lang.IllegalStateException: simulated diagnosis history failure
+	at demo16.backend.application.diagnosis.DiagnosisHistoryServiceImpl.save(DiagnosisHistoryServiceImpl.java:16) ~[classes/:na]
+	at demo16.backend.service.impl.DiagnosisServiceImpl.saveStudentProfile(DiagnosisServiceImpl.java:329) ~[classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568) ~[na:na]
+	at org.springframework.aop.support.AopUtils.invokeJoinpointUsingReflection(AopUtils.java:354) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.invokeJoinpoint(ReflectiveMethodInvocation.java:196) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:163) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.CglibAopProxy$CglibMethodInvocation.proceed(CglibAopProxy.java:768) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.transaction.interceptor.TransactionInterceptor$1.proceedWithInvocation(TransactionInterceptor.java:123) ~[spring-tx-6.1.10.jar:6.1.10]
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:392) ~[spring-tx-6.1.10.jar:6.1.10]
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:119) ~[spring-tx-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.ReflectiveMethodInvocation.proceed(ReflectiveMethodInvocation.java:184) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.CglibAopProxy$CglibMethodInvocation.proceed(CglibAopProxy.java:768) ~[spring-aop-6.1.10.jar:6.1.10]
+	at org.springframework.aop.framework.CglibAopProxy$DynamicAdvisedInterceptor.intercept(CglibAopProxy.java:720) ~[spring-aop-6.1.10.jar:6.1.10]
+	at demo16.backend.service.impl.DiagnosisServiceImpl$$SpringCGLIB$$0.saveStudentProfile(<generated>) ~[classes/:na]
+	at demo16.backend.P0DatabaseIntegrationTest.lambda$failedProfileHistoryWritePreservesDatabaseAndCache$3(P0DatabaseIntegrationTest.java:105) ~[test-classes/:na]
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:53) ~[junit-jupiter-api-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35) ~[junit-jupiter-api-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3115) ~[junit-jupiter-api-5.10.2.jar:5.10.2]
+	at demo16.backend.P0DatabaseIntegrationTest.failedProfileHistoryWritePreservesDatabaseAndCache(P0DatabaseIntegrationTest.java:105) ~[test-classes/:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77) ~[na:na]
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[na:na]
+	at java.base/java.lang.reflect.Method.invoke(Method.java:568) ~[na:na]
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728) ~[junit-platform-commons-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69) ~[junit-jupiter-engine-5.10.2.jar:5.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1511) ~[na:na]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54) ~[junit-platform-engine-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47) ~[junit-platform-launcher-1.10.2.jar:1.10.2]
+	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122) ~[surefire-junit-platform-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507) ~[surefire-booter-3.2.5.jar:3.2.5]
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495) ~[surefire-booter-3.2.5.jar:3.2.5]
+
+2026-11-10T17:40:12.494+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : redis����,ѧ������p0_09df2321e7864f039c9f
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.832 s -- in demo16.backend.P0DatabaseIntegrationTest
+[INFO] Running demo16.backend.P0LiveAcceptanceTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in demo16.backend.P0LiveAcceptanceTest
+[INFO] Running demo16.backend.P1DatabaseIntegrationTest
+2026-11-10T17:40:12.505+08:00  INFO 38256 --- [baonixuehui] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [demo16.backend.P1DatabaseIntegrationTest]: P1DatabaseIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-10T17:40:12.508+08:00  INFO 38256 --- [baonixuehui] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration demo16.backend.BackendApplication for test class demo16.backend.P1DatabaseIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.1)
+
+2026-11-10T17:40:12.541+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P1DatabaseIntegrationTest      : Starting P1DatabaseIntegrationTest using Java 17.0.19 with PID 38256 (started by Justin in E:\CodeLearning\��ѧ����\StudyAgent\backend)
+2026-11-10T17:40:12.541+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.P1DatabaseIntegrationTest      : Running with Spring Boot v3.3.1, Spring v6.1.10
+2026-11-10T17:40:12.541+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P1DatabaseIntegrationTest      : No active profile set, falling back to 1 default profile: "default"
+2026-11-10T17:40:12.963+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-10T17:40:12.963+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-10T17:40:12.993+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 30 ms. Found 0 Redis repository interfaces.
+2026-11-10T17:40:13.270+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.service.AI.AIService      : DeepSeek ����״̬��model=deepseek-v4-flash, apiKeyConfigured=true, apiKeyLength=35
+2026-11-10T17:40:13.279+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 9 ����[evaluate_answer, generate_learning_plan, generate_questions, get_knowledge_mastery, get_student_profile, get_today_tasks, get_wrong_questions, search_materials, tutor_guide]
+2026-11-10T17:40:13.286+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.agent.FunctionDispatcher       : ���ܵ�������ʼ����ɣ���ע�Ṥ��: [GRAMMAR, LISTENING, VOCABULARY, SPEAKING, READING]
+2026-11-10T17:40:13.290+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Starting...
+2026-11-10T17:40:13.294+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-3 - Added connection com.mysql.cj.jdbc.ConnectionImpl@3b396dbf
+2026-11-10T17:40:13.294+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-3 - Start completed.
+2026-11-10T17:40:13.533+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.P1DatabaseIntegrationTest      : Started P1DatabaseIntegrationTest in 1.022 seconds (process running for 25.956)
+2026-11-10T17:40:13.535+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺auto-build=false��������������
+2026-11-10T17:40:13.575+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : ��mysql�л�ȡѧ������:p1_1c670c64-ecac-4ebe-a
+2026-11-10T17:40:13.606+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : ��mysql�л�ȡѧ������:p1_1c670c64-ecac-4ebe-a
+2026-11-10T17:40:13.610+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : �ѻ��浽redis,ѧ������Ϊ��p1_1c670c64-ecac-4ebe-a
+2026-11-10T17:40:13.630+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 1 ����[save_plan]
+2026-11-10T17:40:13.662+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.AgentOrchestrator   : ���� save_plan ִ�гɹ�����ʱ 29ms
+2026-11-10T17:40:13.666+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.AgentOrchestrator   : ���� save_plan ִ�гɹ�����ʱ 3ms
+2026-11-10T17:40:13.790+08:00 DEBUG 38256 --- [baonixuehui] [ool-16-thread-2] demo16.backend.agent.ToolRegistry        : ����д�������ߣ�δ��Ȩ����generate_learning_plan
+2026-11-10T17:40:14.045+08:00 DEBUG 38256 --- [baonixuehui] [ool-16-thread-2] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=p1-concurrent
+2026-11-10T17:40:14.112+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : ����д�������ߣ�δ��Ȩ����generate_learning_plan
+2026-11-10T17:40:14.136+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : ����д�������ߣ�δ��Ȩ����generate_learning_plan
+2026-11-10T17:40:14.136+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=p1-concurrent
+2026-11-10T17:40:14.177+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=p1_924ab398-cc53-4ec9-9 knowledge=null stem=P1 If I ___ you, I would read.
+2026-11-10T17:40:14.232+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : ����д�������ߣ�δ��Ȩ����generate_learning_plan
+2026-11-10T17:40:14.232+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=e3c865adb86ee4e00030b8ef542c92fb
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.782 s -- in demo16.backend.P1DatabaseIntegrationTest
+[INFO] Running demo16.backend.P1PerformanceAcceptanceTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in demo16.backend.P1PerformanceAcceptanceTest
+[INFO] Running demo16.backend.P1VisionAcceptanceTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in demo16.backend.P1VisionAcceptanceTest
+[INFO] Running demo16.backend.P2CostAcceptanceTest
+[WARNING] Tests run: 1, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 0 s -- in demo16.backend.P2CostAcceptanceTest
+[INFO] Running demo16.backend.RedisCacheIntegrationTest
+2026-11-10T17:40:14.286+08:00  INFO 38256 --- [baonixuehui] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [demo16.backend.RedisCacheIntegrationTest]: RedisCacheIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-11-10T17:40:14.287+08:00  INFO 38256 --- [baonixuehui] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration demo16.backend.BackendApplication for test class demo16.backend.RedisCacheIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.1)
+
+2026-11-10T17:40:14.319+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.RedisCacheIntegrationTest      : Starting RedisCacheIntegrationTest using Java 17.0.19 with PID 38256 (started by Justin in E:\CodeLearning\��ѧ����\StudyAgent\backend)
+2026-11-10T17:40:14.319+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.RedisCacheIntegrationTest      : Running with Spring Boot v3.3.1, Spring v6.1.10
+2026-11-10T17:40:14.319+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.RedisCacheIntegrationTest      : No active profile set, falling back to 1 default profile: "default"
+2026-11-10T17:40:14.741+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Multiple Spring Data modules found, entering strict repository configuration mode
+2026-11-10T17:40:14.742+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+2026-11-10T17:40:14.775+08:00  INFO 38256 --- [baonixuehui] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 32 ms. Found 0 Redis repository interfaces.
+Logging initialized using 'class org.apache.ibatis.logging.stdout.StdOutImpl' adapter.
+2026-11-10T17:40:14.999+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.service.AI.AIService      : DeepSeek ����״̬��model=deepseek-v4-flash, apiKeyConfigured=true, apiKeyLength=35
+2026-11-10T17:40:15.007+08:00  INFO 38256 --- [baonixuehui] [           main] demo16.backend.agent.ToolRegistry        : Agent ����ע����ɣ��� 9 ����[evaluate_answer, generate_learning_plan, generate_questions, get_knowledge_mastery, get_student_profile, get_today_tasks, get_wrong_questions, search_materials, tutor_guide]
+2026-11-10T17:40:15.013+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.agent.FunctionDispatcher       : ���ܵ�������ʼ����ɣ���ע�Ṥ��: [GRAMMAR, LISTENING, VOCABULARY, SPEAKING, READING]
+2026-11-10T17:40:15.019+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-4 - Starting...
+2026-11-10T17:40:15.025+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-4 - Added connection com.mysql.cj.jdbc.ConnectionImpl@6e318e5d
+2026-11-10T17:40:15.026+08:00  INFO 38256 --- [baonixuehui] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-4 - Start completed.
+2026-11-10T17:40:15.267+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.RedisCacheIntegrationTest      : Started RedisCacheIntegrationTest in 0.976 seconds (process running for 27.689)
+2026-11-10T17:40:15.267+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺auto-build=false��������������
+2026-11-10T17:40:15.296+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : �ֶ�����redis,ѧ������:cache_875442d92b574b02b7e3
+2026-11-10T17:40:15.300+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : redis����,ѧ������cache_875442d92b574b02b7e3
+2026-11-10T17:40:15.301+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.cache.ProfileCacheService    : ������棬ѧ������cache_875442d92b574b02b7e3
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.019 s -- in demo16.backend.RedisCacheIntegrationTest
+[INFO] Running demo16.backend.security.CurrentUserAuthorizationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in demo16.backend.security.CurrentUserAuthorizationTest
+[INFO] Running demo16.backend.service.ChatCitationsTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in demo16.backend.service.ChatCitationsTest
+[INFO] Running demo16.backend.service.ChatPartialPersistenceTest
+2026-11-10T17:40:15.315+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(api[_-]?key|secret|password|access[_-]?token)\s*[:=]\s*\S+
+2026-11-10T17:40:15.316+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.common.ContentSafetyService    : ģ����������ڲ�ʵ��ϸ�ڣ������أ�pattern=(?i)(api[_-]?key|secret|password|access[_-]?token)\s*[:=]\s*\S+
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in demo16.backend.service.ChatPartialPersistenceTest
+[INFO] Running demo16.backend.service.ChatReflectionEvidenceTest
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+2026-11-10T17:40:15.318+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.impl.ChatServiceImpl   : ���Ự�޳���/���Ľ���������������ѧ���ع���sessionId=session
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in demo16.backend.service.ChatReflectionEvidenceTest
+[INFO] Running demo16.backend.service.DiagnosisFailureSafetyTest
+2026-11-10T17:40:15.393+08:00 ERROR 38256 --- [baonixuehui] [           main] demo16.backend.service.AI.AIService      : JSON ����ʧ�ܣ�offset 1, character n, line 1, column 2, fastjson-version 2.0.43 not JSON
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.079 s -- in demo16.backend.service.DiagnosisFailureSafetyTest
+[INFO] Running demo16.backend.service.OwnershipBoundaryTest
+2026-11-10T17:40:15.402+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.impl.PlanServiceImpl   : ��ѯ�ƻ�����:42,
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in demo16.backend.service.OwnershipBoundaryTest
+[INFO] Running demo16.backend.service.PlanReflectionSafetyTest
+2026-11-10T17:40:15.599+08:00  WARN 38256 --- [baonixuehui] [           main] d.b.s.impl.PlanReflectionServiceImpl     : ѧ�鷴˼���� Agent δͨ���������ɻ���null
+2026-11-10T17:40:15.602+08:00  WARN 38256 --- [baonixuehui] [           main] d.b.s.impl.PlanReflectionServiceImpl     : ѧ�鷴˼���δͨ���ṹ/�仯����У�飬�ܾ����ǵ�ǰ����
+2026-11-10T17:40:15.613+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.s.impl.PlanReflectionServiceImpl     : ѧ���ع���ɣ��Ի���ϰ��studentId=s1��ѧ���Ѹ��¡��ܽ᣺null
+2026-11-10T17:40:15.615+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.s.impl.PlanReflectionServiceImpl     : û��������ѧϰ֤�ݣ�������ǰ���� studentId=s1
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.207 s -- in demo16.backend.service.PlanReflectionSafetyTest
+[INFO] Running demo16.backend.service.PlanRegenerationSafetyTest
+2026-11-10T17:40:15.703+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.impl.PlanServiceImpl   : �������ɼƻ���ѧ��ID: student
+2026-11-10T17:40:15.704+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.impl.PlanServiceImpl   : ��ʼΪѧ��student����ѧϰ�ƻ�,
+2026-11-10T17:40:15.706+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.impl.PlanServiceImpl   : �������ɼƻ���ѧ��ID: student
+2026-11-10T17:40:15.706+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.impl.PlanServiceImpl   : ��ʼΪѧ��student����ѧϰ�ƻ�,
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.089 s -- in demo16.backend.service.PlanRegenerationSafetyTest
+[INFO] Running demo16.backend.service.RAG.EmbeddingServiceTest
+2026-11-10T17:40:15.709+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.service.RAG.EmbeddingService   : Embedding ��Ӧ���ǺϷ� JSON��offset 1, character n, line 1, column 2, fastjson-version 2.0.43 not-json{{{
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in demo16.backend.service.RAG.EmbeddingServiceTest
+[INFO] Running demo16.backend.service.RAG.LocalVectorStoreTest
+2026-11-10T17:40:15.838+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺��ʼ������ 1 ��ѧϰ���ϡ�
+2026-11-10T17:40:15.839+08:00 ERROR 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺Embedding �����ã�����ֹ������д�������������simulated
+2026-11-10T17:40:15.839+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : ���������⣺û�п�������ѧϰ����
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in demo16.backend.service.RAG.LocalVectorStoreTest
+[INFO] Running demo16.backend.service.RAG.RAGServiceImplTest
+2026-11-10T17:40:15.971+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[����, ����, ����]
+2026-11-10T17:40:15.973+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : �ؼ���·δ���У����ش����������2 ����
+2026-11-10T17:40:15.982+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[����, ���, �Ӿ�]
+2026-11-10T17:40:15.984+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �ؼ��ʼ�����ɣ����� 1 ��ѧϰ����
+2026-11-10T17:40:15.987+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[����, ����, ����, ����, ô��]
+2026-11-10T17:40:15.990+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG ��ϼ�����ɣ����� 2 �� + �ؼ��� 1 �� �� �ںϷ��� 2 ��
+2026-11-10T17:40:15.995+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[����, ����, ����, ����, ô��]
+2026-11-10T17:40:15.995+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : �ؼ���·δ���У����ش����������1 ����
+2026-11-10T17:40:15.997+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[��Ƨ, Ƨ��, ��ѯ, ѯ��]
+2026-11-10T17:40:15.997+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : ��������δ���У������߹ؼ��ʼ���
+2026-11-10T17:40:15.997+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �ؼ���δ���У��ṩ 1 ���������õ������Ƽ�
+2026-11-10T17:40:15.999+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �����ؼ��ʣ�[����, ���, �Ӿ�]
+2026-11-10T17:40:16.000+08:00  WARN 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : Embedding �����ã������������˵��ؼ��ʼ���
+2026-11-10T17:40:16.000+08:00 DEBUG 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : ��������δ���У������߹ؼ��ʼ���
+2026-11-10T17:40:16.000+08:00  INFO 38256 --- [baonixuehui] [           main] d.backend.service.RAG.RAGServiceImpl     : RAG �ؼ��ʼ�����ɣ����� 1 ��ѧϰ����
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.158 s -- in demo16.backend.service.RAG.RAGServiceImplTest
+[INFO] Running demo16.backend.service.wrong.QuestionImageValidatorTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.203 s -- in demo16.backend.service.wrong.QuestionImageValidatorTest
+[INFO] Running demo16.backend.service.wrong.WrongQuestionPracticeServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.280 s -- in demo16.backend.service.wrong.WrongQuestionPracticeServiceTest
+[INFO] Running demo16.backend.service.wrong.WrongQuestionServiceTest
+2026-11-10T17:40:16.550+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : �������ۼӣ�studentId=s1 wrongCount=3 stem=The book ___ cover is broken.
+2026-11-10T17:40:16.553+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=s1 knowledge=����Ӿ� stem=The book ___ cover is broken.
+2026-11-10T17:40:16.556+08:00  INFO 38256 --- [baonixuehui] [           main] d.b.service.wrong.WrongQuestionService   : ��������⣺studentId=s1 knowledge=null stem=Some question
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.071 s -- in demo16.backend.service.wrong.WrongQuestionServiceTest
+[INFO] Running demo16.backend.util.JsonToleranceTest
+2026-11-10T17:40:16.561+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.util.JsonTolerance        : JSON �������ʧ�ܣ�offset 1, character ��, line 1, column 2, fastjson-version 2.0.43 �ⲻ��JSON
+2026-11-10T17:40:16.563+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.util.JsonTolerance        : JSON �������ʧ�ܣ�illegal input, offset 1, char r
+2026-11-10T17:40:16.563+08:00 DEBUG 38256 --- [baonixuehui] [           main] demo16.backend.util.JsonTolerance        : JSON �������ʧ�ܣ�offset 1, character ��, line 1, column 2, fastjson-version 2.0.43 �õģ����������Ľ����
+{"isCorrect":true}
+ϣ���а���
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in demo16.backend.util.JsonToleranceTest
+[INFO] Running demo16.backend.util.KnowledgeNodeMatcherTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in demo16.backend.util.KnowledgeNodeMatcherTest
+[INFO] Running demo16.backend.util.MasteryFormulaTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in demo16.backend.util.MasteryFormulaTest
+[INFO] Running demo16.backend.util.SrsSchedulerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in demo16.backend.util.SrsSchedulerTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 176, Failures: 0, Errors: 0, Skipped: 4
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  45.858 s
+[INFO] Finished at: 2026-11-10T17:40:17+08:00
+[INFO] ------------------------------------------------------------------------

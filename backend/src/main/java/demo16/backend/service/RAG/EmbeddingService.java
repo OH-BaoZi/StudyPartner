@@ -44,7 +44,7 @@ public class EmbeddingService {
 
     /**
      * 向量维度。必须与 {@code VectorService.VECTOR_DIM} 保持一致。
-     * 仅用于旧回退路径的向量长度，正常链路使用模型真实输出维度。
+     * 真实响应必须与配置维度一致；不接受伪造向量或静默截断。
      */
     @Value("${embedding.dimension:512}")
     private int embeddingDimension;
@@ -52,55 +52,13 @@ public class EmbeddingService {
     /**
      * 将文本转为向量
      * @param text 输入文本
-     * @return 384维浮点向量
+     * @return 与配置维度一致的真实浮点向量
      */
     public List<Float> textToVector(String text) {
-        if (text == null || text.trim().isEmpty()) {
-            return getRandomVector(0);
-        }
-        try {
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("model", embeddingModel);
-            requestBody.put("input", text);
-
-            log.debug("调用 Embedding API，模型：{}", embeddingModel);
-
-            String response = embeddingWebClient.post()
-                    .uri("/v1/embeddings")
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(30))
-                    .block();
-
-            JSONObject jsonResponse = JSON.parseObject(response);
-            JSONArray data = jsonResponse.getJSONArray("data");
-            if (data != null && !data.isEmpty()) {
-                JSONArray embedding = data.getJSONObject(0).getJSONArray("embedding");
-                List<Float> vector = new ArrayList<>(embedding.size());
-                for (int i = 0; i < embedding.size(); i++) {
-                    vector.add(embedding.getFloat(i));
-                }
-                log.debug("Embedding 成功，向量维度：{}", vector.size());
-                return vector;
-            }
-        } catch (Exception e) {
-            log.warn("Embedding API 调用失败，回退到哈希向量：{}", e.getMessage());
-        }
-        // 回退：使用哈希种子确保相同文本生成相同向量
-        return getRandomVector(text.hashCode());
+        return embedStrict(text);
     }
 
-    /**
-     * 探活：确认 Embedding API 真正可用。
-     *
-     * <p><b>为什么需要它</b>：{@link #textToVector} 与 {@link #batchTextToVector}
-     * 在 API 失败时会**静默回退到哈希随机向量**。若在未配置 API Key 的情况下初始化向量库，
-     * 索引里会灌满无意义的随机向量——检索仍能"返回结果"，但语义完全错误，
-     * 属于**最危险的一类静默故障**。
-     *
-     * @return true 表示真实 embedding 可用
-     */
+    /** 探活只使用真实 Embedding。 */
     public boolean isAvailable() {
         try {
             embedStrict("健康检查");
@@ -139,6 +97,7 @@ public class EmbeddingService {
             if (vector == null || vector.isEmpty()) {
                 throw new EmbeddingUnavailableException("Embedding 响应中没有向量数据");
             }
+            validateVector(vector);
             return vector;
         } catch (EmbeddingUnavailableException e) {
             throw e;
@@ -181,6 +140,7 @@ public class EmbeddingService {
                 throw new EmbeddingUnavailableException(
                         "向量条数与输入不一致：期望 " + texts.size() + "，实际 " + vectors.size());
             }
+            for (List<Float> vector : vectors) validateVector(vector);
             return vectors;
         } catch (EmbeddingUnavailableException e) {
             throw e;
@@ -285,76 +245,20 @@ public class EmbeddingService {
      * @return 向量列表
      */
     public List<List<Float>> batchTextToVector(List<String> texts) {
-        if (texts == null || texts.isEmpty()) return Collections.emptyList();
-
-        // 过滤空文本
-        List<String> validTexts = new ArrayList<>();
-        for (String t : texts) {
-            validTexts.add(t != null && !t.trim().isEmpty() ? t : "");
-        }
-
-        try {
-            Map<String, Object> requestBody = new HashMap<>();
-            requestBody.put("model", embeddingModel);
-            requestBody.put("input", validTexts);
-
-            log.debug("批量 Embedding，模型：{}，数量：{}", embeddingModel, validTexts.size());
-
-            String response = embeddingWebClient.post()
-                    .uri("/v1/embeddings")
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(60))
-                    .block();
-
-            JSONObject jsonResponse = JSON.parseObject(response);
-            JSONArray data = jsonResponse.getJSONArray("data");
-            if (data != null && !data.isEmpty()) {
-                // 按 index 排序
-                data.sort((a, b) -> Integer.compare(
-                        ((JSONObject) a).getIntValue("index"),
-                        ((JSONObject) b).getIntValue("index")));
-
-                List<List<Float>> vectors = new ArrayList<>(data.size());
-                for (int i = 0; i < data.size(); i++) {
-                    JSONArray embedding = data.getJSONObject(i).getJSONArray("embedding");
-                    List<Float> vector = new ArrayList<>(embedding.size());
-                    for (int j = 0; j < embedding.size(); j++) {
-                        vector.add(embedding.getFloat(j));
-                    }
-                    vectors.add(vector);
-                }
-                log.debug("批量 Embedding 成功，返回 {} 条向量", vectors.size());
-                return vectors;
-            }
-        } catch (Exception e) {
-            log.warn("批量 Embedding API 调用失败，回退到哈希向量：{}", e.getMessage());
-        }
-        // 回退
-        List<List<Float>> fallback = new ArrayList<>(validTexts.size());
-        for (String t : validTexts) {
-            fallback.add(getRandomVector(t.hashCode()));
-        }
-        return fallback;
+        return batchEmbedStrict(texts);
     }
 
-    /**
-     * 基于哈希种子生成确定性随机向量（回退方案）。
-     *
-     * <p><b>注意</b>：该向量**没有任何语义**，仅供不依赖语义正确性的旧链路兜底。
-     * 向量库初始化与向量检索必须走 {@link #embedStrict} / {@link #batchEmbedStrict}，
-     * 否则会把随机向量写进索引，造成"检索能返回结果但语义全错"的静默故障。
-     *
-     * <p>维度取 {@code embedding.dimension}，必须与 {@code VectorService.VECTOR_DIM} 一致。
-     */
-    private List<Float> getRandomVector(int seed) {
-        int dim = embeddingDimension > 0 ? embeddingDimension : 512;
-        List<Float> vector = new ArrayList<>(dim);
-        Random random = new Random(seed);
-        for (int i = 0; i < dim; i++) {
-            vector.add(random.nextFloat());
+    private void validateVector(List<Float> vector) {
+        if (vector.size() != embeddingDimension) {
+            throw new EmbeddingUnavailableException("Embedding 维度与配置不一致");
         }
-        return vector;
+        double norm = 0;
+        for (Float value : vector) {
+            if (value == null || !Float.isFinite(value)) {
+                throw new EmbeddingUnavailableException("Embedding 包含无效数值");
+            }
+            norm += (double) value * value;
+        }
+        if (norm < 1e-16) throw new EmbeddingUnavailableException("Embedding 为零向量");
     }
 }

@@ -30,6 +30,13 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(RequestConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public org.springframework.http.ResponseEntity<Result<Void>> handleConflict(RequestConflictException e) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON).body(Result.error(409, e.getMessage()));
+    }
+
     @ExceptionHandler(UnauthorizedException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Result<Void> handleUnauthorized(UnauthorizedException e) {
@@ -103,9 +110,10 @@ public class GlobalExceptionHandler {
     /** 业务异常：保留业务方给出的提示信息 */
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.OK)
-    public Result<Void> handleIllegalArgument(IllegalArgumentException e) {
+    public org.springframework.http.ResponseEntity<Result<Void>> handleIllegalArgument(IllegalArgumentException e) {
         log.warn("非法参数：{}", e.getMessage());
-        return Result.error(e.getMessage() == null ? "请求参数不合法" : e.getMessage());
+        return org.springframework.http.ResponseEntity.ok().contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(Result.error(e.getMessage() == null ? "请求参数不合法" : e.getMessage()));
     }
 
     /**

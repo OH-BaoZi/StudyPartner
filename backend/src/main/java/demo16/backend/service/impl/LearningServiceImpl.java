@@ -248,7 +248,7 @@ public class LearningServiceImpl implements LearningService {
         if (dto.getTaskId() != null){
             PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
             if (task == null) throw new ResourceNotFoundException("任务不存在");
-            int score = dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0;
+            Integer score = dto.getTranscriptScore();
             if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "COMPLETED", score) == 0) {
                 throw new ResourceNotFoundException("任务不存在");
             }
@@ -259,10 +259,10 @@ public class LearningServiceImpl implements LearningService {
         record.setTaskId(dto.getTaskId());
         record.setTaskType("SPEAKING");
         record.setContent(dto.getTranscript());
-        record.setScore(dto.getPronunciationScore() != null ? dto.getPronunciationScore().intValue() : 0);
+        record.setScore(dto.getTranscriptScore());
         record.setDuration(dto.getDurationSeconds() != null ? dto.getDurationSeconds() / 60 : 0);
-        record.setCorrectCount(dto.getWordCount() != null ? dto.getWordCount() : 0);
-        record.setTotalCount(dto.getWordCount() != null ? dto.getWordCount() : 0);
+        record.setCorrectCount(null);
+        record.setTotalCount(null);
         record.setAiFeedback(dto.getSuggestion());
         learningRecordMapper.insertRecord(record);
         recordTaskMemory(record);
@@ -273,6 +273,7 @@ public class LearningServiceImpl implements LearningService {
     }
 
     private void updateProfileAfterTask(LearningRecord record) {
+        if (record.getScore() == null) return;
         try {
             planReflectionService.updateFromTaskResult(
                     record.getStudentId(), record.getTaskType(), record.getScore());

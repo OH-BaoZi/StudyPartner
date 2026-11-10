@@ -1,0 +1,222 @@
+{
+  "startedAt": "2026-11-10T16:21:37.531411+08:00",
+  "synthetic": true,
+  "requests": [
+    {
+      "path": "/api/chat/send",
+      "input": {
+        "sessionId": "p1-33093ae0292546e1-session",
+        "requestId": "p1-33093ae0292546e1",
+        "content": "请查询我的真实学情和最近练习，给出下一轮5分钟学习建议，说明可核对的依据；没有学情请如实说明并引导补充。只给建议，不生成或保存计划。"
+      },
+      "actor": "demo",
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "content": "# 你的真实学情（可核对）\n\n**六维画像（CET4，目标 425）**\n\n| 维度 | 词汇 | 语法 | 阅读 | 听力 | 写作 | 口语 |\n|---|---|---|---|---|---|---|\n| 得分 | 50 | **42** | 50 | 50 | 50 | 50 |\n\n- 最弱维度：**语法（42）**；薄弱项标注：**虚拟语气**；优势项：暂无\n- 学习风格：视觉型；你的计划设定是每天 30 分钟、每周 5 天\n\n**知识点掌握度（只追踪到 1 个）**\n\n- 虚拟语气：**36%**，作答 3 次、对 1 次，状态「严重薄弱」\n\n**错题本（未解决 3 道，全部是 if 条件句）**\n\n1. `If I ___ you, I would take the job without hesitation.` 你选 A，正确答案 C\n2. `If she ___ here, she would help us.`（你之前错过 1 次）\n3. `If he ___ more careful, he would not have made such a serious mistake in the exam.` 你选 A，正确答案 B\n\n> 说明：以上都是真实查询结果。需要提醒的是，历史记录里也有“虚拟语气答对”的一次，但 3 次里只对 1 次，所以目前仍判定为严重薄弱——**单题对错不能代表能力提升**，要看连续表现。\n\n# 下一轮 5 分钟学习建议（只给建议，不生成、不保存计划）\n\n**核心判断**：3 道错题全部是 if 引导的虚拟条件句，说明问题不在“没背过规则”，而在**没有先判断“这个假设与事实相反，还是真实可能”**，就直接套形式。\n\n**第 0–1 分钟｜先做判断，不背规则**\n看这三句的汉语意思，各用一句话回答：这件事“现实中是真的还是假的”？例如第 1 句“如果我是你”——现实中我不可能是你，所以这是**与事实相反**的假设；对照第 2 张卡片讲的真实条件句（if + 一般现在时，主句 will），体会两类句子的分界 [2]。\n\n**第 1–3 分钟｜只记一条规则，练“be 动词”**\n与现在事实相反：从句用一般过去式，主句用 would/could/might + 动词原形；**be 动词统一用 were** [1]。然后把你错的两道题（第 1、2 题）里的空格，只看“该填 were 还是 was”，大声说出理由。注意第 1 题你选的是 A，想一想：A 是不是把“与现在相反”当成了“真实条件”？\n\n**第 3–5 分钟｜视觉化整理（配合你的视觉型风格）**\n在纸上画三列：`与现在相反 / 与过去相反 / 真实可能`，每列只写“从句形式 + 主句形式 + 一个自己的例句”。第 3 题（`would not have made` 说明是**与过去相反**）正好填第二列，填完后对照卡片检查 [1]。\n\n**可选加练**：想巩固的话，我可以针对虚拟语气给你出 3 道难度中等的题（不会直接给答案，先让你做）。\n\n# 关于数据完整性\n\n你的学情**不是空的**，画像和掌握度都有数据；但目前只追踪到「虚拟语气」这 1 个知识点，其他语法点（如定语从句、宾语从句、时态等）没有掌握度记录 [3]。所以“语法 42 分”的具体构成还看不清。建议你在接下来几次练习中多覆盖不同语法点，我才能定位除虚拟语气之外的第二个薄弱环节——需要我现在按你的薄弱项出一组题，帮你补全这个诊断吗？",
+          "sessionId": "p1-33093ae0292546e1-session",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": [
+            {
+              "tool": "get_student_profile",
+              "costMs": 15,
+              "success": true,
+              "label": "查询你的学情画像",
+              "detail": null
+            },
+            {
+              "tool": "get_knowledge_mastery",
+              "costMs": 4,
+              "success": true,
+              "label": "查询知识点掌握度",
+              "detail": null
+            },
+            {
+              "tool": "get_wrong_questions",
+              "costMs": 4,
+              "success": true,
+              "label": "查询你的错题本",
+              "detail": null
+            },
+            {
+              "tool": "search_materials",
+              "costMs": 30,
+              "success": true,
+              "label": "检索学习资料",
+              "detail": {
+                "mode": "KEYWORD",
+                "found": 3,
+                "citations": [
+                  {
+                    "index": 1,
+                    "id": 1,
+                    "title": "[P0合成资料] 虚拟语气：与现在事实相反",
+                    "type": "GRAMMAR",
+                    "topic": "虚拟语气",
+                    "difficulty": 3,
+                    "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01",
+                    "content": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。",
+                    "snippet": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。"
+                  },
+                  {
+                    "index": 2,
+                    "id": 2,
+                    "title": "[P0合成资料] 真实条件句：将来可能发生",
+                    "type": "GRAMMAR",
+                    "topic": "真实条件句",
+                    "difficulty": 2,
+                    "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02",
+                    "content": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。",
+                    "snippet": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。"
+                  },
+                  {
+                    "index": 3,
+                    "id": 4,
+                    "title": "[P0合成资料] 宾语从句：陈述语序与连接词",
+                    "type": "GRAMMAR",
+                    "topic": "宾语从句",
+                    "difficulty": 3,
+                    "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04",
+                    "content": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。",
+                    "snippet": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。"
+                  }
+                ],
+                "query": "虚拟语气 if 条件句 与现在事实相反 were 用法",
+                "degradationReason": "EMBEDDING_UNAVAILABLE"
+              }
+            }
+          ],
+          "citations": [
+            {
+              "index": 1,
+              "id": 1,
+              "title": "[P0合成资料] 虚拟语气：与现在事实相反",
+              "materialType": "GRAMMAR",
+              "topic": "虚拟语气",
+              "difficulty": 3,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01",
+              "sourceUrl": null,
+              "snippet": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。"
+            },
+            {
+              "index": 2,
+              "id": 2,
+              "title": "[P0合成资料] 真实条件句：将来可能发生",
+              "materialType": "GRAMMAR",
+              "topic": "真实条件句",
+              "difficulty": 2,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02",
+              "sourceUrl": null,
+              "snippet": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。"
+            },
+            {
+              "index": 3,
+              "id": 4,
+              "title": "[P0合成资料] 宾语从句：陈述语序与连接词",
+              "materialType": "GRAMMAR",
+              "topic": "宾语从句",
+              "difficulty": 3,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04",
+              "sourceUrl": null,
+              "snippet": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。"
+            }
+          ],
+          "agentUsed": true,
+          "memoryInjected": true,
+          "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 42 · 重点覆盖 1 个薄弱知识点",
+          "masteryDelta": null,
+          "requestId": "p1-33093ae0292546e1",
+          "replayed": true,
+          "timings": {
+            "decisionCallMs": [
+              1193,
+              773,
+              7163
+            ],
+            "modelCallMs": [
+              1191,
+              772,
+              7162
+            ],
+            "totalMs": 9220,
+            "firstVisibleTokenMs": 9215,
+            "modelCalls": 3,
+            "toolMs": 53
+          }
+        }
+      }
+    },
+    {
+      "path": "/api/chat/requests/p1-final-cancel-f3ad20ef48be/cancel",
+      "input": {},
+      "actor": "blank",
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "cancelled": false
+        }
+      }
+    },
+    {
+      "path": "/api/chat/requests/p1-final-cancel-f3ad20ef48be/cancel",
+      "input": {},
+      "actor": "demo",
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "cancelled": true
+        }
+      }
+    },
+    {
+      "path": "/api/chat/requests/p1-final-cancel-f3ad20ef48be/cancel",
+      "input": {},
+      "actor": "demo",
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "cancelled": false
+        }
+      }
+    }
+  ],
+  "invalidSession": {
+    "input": {
+      "requestId": "p1-invalid-f053add7bcfa",
+      "sessionId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "content": "explain"
+    },
+    "error": {
+      "message": "会话标识不能超过32个字符",
+      "code": "INVALID"
+    },
+    "typedErrorAndCleanClose": true
+  },
+  "restartReplay": {
+    "historyBefore": 2,
+    "historyAfter": 2,
+    "noExtraGeneration": true
+  },
+  "cancellation": {
+    "input": {
+      "requestId": "p1-final-cancel-f3ad20ef48be",
+      "sessionId": "p1-stop-329cdf7ff8e50161",
+      "content": "请详细讲解虚拟语气的三个时间类型，每类给出五个例句和引导问题。"
+    },
+    "events": [
+      {
+        "type": "phase",
+        "data": "正在分析你的问题…"
+      }
+    ],
+    "cancelToCloseMs": 146,
+    "persistedStatus": "FAILED"
+  },
+  "completedAt": "2026-11-10T16:21:38.976671+08:00",
+  "passed": true
+}

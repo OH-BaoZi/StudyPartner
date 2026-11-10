@@ -1,6 +1,7 @@
 import request from '../request'
 
 export const planAPI = {
+  reflect: () => request.post('/api/plan/reflect'),
   // 生成学习计划
   generate: (data) => request.post('/api/plan/generate', data),
 

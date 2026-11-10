@@ -1,0 +1,197 @@
+{
+  "license": "CC0-1.0",
+  "author": "伴学助手项目验收自编合成资料",
+  "notOfficialExamMaterial": true,
+  "materials": [
+    {
+      "code": "M01",
+      "title": "虚拟语气：与现在事实相反",
+      "materialType": "GRAMMAR",
+      "topic": "虚拟语气",
+      "difficulty": 3,
+      "content": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。",
+      "tags": [
+        "虚拟语气",
+        "subjunctive",
+        "were",
+        "非真实条件句"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M01"
+    },
+    {
+      "code": "M02",
+      "title": "真实条件句：将来可能发生",
+      "materialType": "GRAMMAR",
+      "topic": "真实条件句",
+      "difficulty": 2,
+      "content": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。",
+      "tags": [
+        "真实条件句",
+        "first conditional",
+        "if",
+        "will"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M02"
+    },
+    {
+      "code": "M03",
+      "title": "定语从句：关系代词指向先行词",
+      "materialType": "GRAMMAR",
+      "topic": "定语从句",
+      "difficulty": 3,
+      "content": "定语从句修饰先行词。who 指人并可作主语，which 指物，that 可指人或物；限制性从句中作宾语的关系代词有时可省。The book that I bought is useful. 先找被修饰的名词，再判断从句缺主语还是宾语。非限制性定语从句用逗号隔开，通常不用 that。",
+      "tags": [
+        "定语从句",
+        "relative clause",
+        "先行词"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M03"
+    },
+    {
+      "code": "M04",
+      "title": "宾语从句：陈述语序与连接词",
+      "materialType": "GRAMMAR",
+      "topic": "宾语从句",
+      "difficulty": 3,
+      "content": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。",
+      "tags": [
+        "宾语从句",
+        "object clause",
+        "陈述语序"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M04"
+    },
+    {
+      "code": "M05",
+      "title": "阅读略读：先抓主旨结构",
+      "materialType": "READING",
+      "topic": "略读主旨",
+      "difficulty": 2,
+      "content": "Skimming（略读）目的是快速把握文章主旨与结构。优先看标题、首尾段、各段主题句，不逐字翻译。遇到问 main idea 或 best title，归纳覆盖全文的核心观点，避免用一个细节替代主旨。略读与 scanning 定位具体信息的目标不同。",
+      "tags": [
+        "skimming",
+        "略读",
+        "主旨",
+        "main idea"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M05"
+    },
+    {
+      "code": "M06",
+      "title": "阅读寻读：按线索定位细节",
+      "materialType": "READING",
+      "topic": "寻读定位",
+      "difficulty": 2,
+      "content": "Scanning（寻读）用于定位日期、数字、人名等具体信息。先圈题干关键词及同义词，再在原文定位相关句，最后核对上下文和限定词。不能只因为某选项重复原文词语就选它。细节题应找证据句，而不是仅凭常识。",
+      "tags": [
+        "scanning",
+        "寻读",
+        "细节",
+        "定位"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M06"
+    },
+    {
+      "code": "M07",
+      "title": "听力转折：关注 but 后的信息",
+      "materialType": "LISTENING",
+      "topic": "听力转折",
+      "difficulty": 2,
+      "content": "听力中 but、however、actually 等转折或修正信号常引出说话者的重点。I planned to go, but I have an exam. 实际未必会去。先记原计划，再记转折后的原因和最终态度。训练时先听完整句并复述，再核对转写；只看文字不能评定声学发音质量。",
+      "tags": [
+        "but",
+        "however",
+        "听力",
+        "转折"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M07"
+    },
+    {
+      "code": "M08",
+      "title": "同义替换：意义与范围都要一致",
+      "materialType": "READING",
+      "topic": "同义替换",
+      "difficulty": 3,
+      "content": "四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。",
+      "tags": [
+        "paraphrase",
+        "同义替换",
+        "postpone",
+        "put off"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M08"
+    },
+    {
+      "code": "M09",
+      "title": "词汇搭配：effect 与 affect",
+      "materialType": "GRAMMAR",
+      "topic": "词汇辨析",
+      "difficulty": 2,
+      "content": "Affect 通常是动词，表示影响；effect 通常是名词，表示影响或结果。例：Sleep affects attention. The effect is clear. 注意在特定语境中 effect 也可作动词表示实现，但基础练习先根据词性和句子结构判断。",
+      "tags": [
+        "affect",
+        "effect",
+        "词性",
+        "词汇辨析"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M09"
+    },
+    {
+      "code": "M10",
+      "title": "词根词缀：前缀与派生词",
+      "materialType": "GRAMMAR",
+      "topic": "词根词缀",
+      "difficulty": 2,
+      "content": "常见否定前缀 un-、in- 可帮助理解 unfamiliar、inaccurate。后缀 -ness 常构成名词，如 happiness；-ly 常构成副词，如 carefully，但 friendly 是形容词。推断词义时同时检查词根、词缀和句中位置，不能仅靠一个后缀机械判断。",
+      "tags": [
+        "词根",
+        "词缀",
+        "prefix",
+        "suffix"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M10"
+    },
+    {
+      "code": "M11",
+      "title": "议论文段落：观点证据解释",
+      "materialType": "READING",
+      "topic": "写作论证",
+      "difficulty": 3,
+      "content": "议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。",
+      "tags": [
+        "议论文",
+        "writing",
+        "证据",
+        "topic sentence"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M11"
+    },
+    {
+      "code": "M12",
+      "title": "翻译检查：主干与信息完整",
+      "materialType": "READING",
+      "topic": "翻译检查",
+      "difficulty": 3,
+      "content": "汉译英先找主语、谓语、宾语，再处理修饰语、时态和单复数。中文长句可以拆为较短英文句，但不能遗漏因果或转折关系。完成后回查专名、数字、否定和逻辑连接。允许表达不同，只要核心含义与语法正确。",
+      "tags": [
+        "翻译",
+        "translation",
+        "主干",
+        "逻辑"
+      ],
+      "source": "伴学助手自编教学卡片（合成验收，CC0）",
+      "locator": "p0-materials.json#M12"
+    }
+  ]
+}

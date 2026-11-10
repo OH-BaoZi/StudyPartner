@@ -38,6 +38,8 @@ public class PlanServiceImpl implements PlanService {
     private LearningWorkflowStateService learningWorkflowStateService;
     @Autowired
     private LearningReflectionValidator reflectionValidator;
+    @Autowired
+    private demo16.backend.service.RecommendationEvidenceService recommendationEvidenceService;
 
     //生成学习计划
     @Override
@@ -69,6 +71,7 @@ public class PlanServiceImpl implements PlanService {
 
         //停用旧计划，保证同一时间只有一份使用中的计划
         LearningPlan oldPlan = learningPlanMapper.selectPlanByStudentId(dto.getStudentId());
+        recommendationEvidenceService.attach(plan, oldPlan, dto.getSchedule() != null && !dto.getSchedule().isEmpty());
         if (oldPlan != null) {
             learningPlanMapper.deactivatePlan(oldPlan.getId());
             log.info("已停用旧计划，计划ID: {}", oldPlan.getId());
@@ -124,7 +127,9 @@ public class PlanServiceImpl implements PlanService {
             throw new ResourceNotFoundException("学习计划不存在");
         }
 
+        LearningPlan previous = JSON.parseObject(JSON.toJSONString(plan), LearningPlan.class);
         plan.setPlanJson(mergeAdjustments(plan.getPlanJson(), dto.getAdjustments()));
+        recommendationEvidenceService.attach(plan, previous, true);
         if (learningPlanMapper.updatePlanJsonOwned(planId, studentId, plan.getPlanJson()) == 0) {
             throw new ResourceNotFoundException("学习计划不存在");
         }
@@ -138,20 +143,12 @@ public class PlanServiceImpl implements PlanService {
 
     //重新生成计划
     @Override
+    @Transactional
     public LearningPlan regeneratePlan(String studentId, GeneratePlanDTO dto) {
         log.info("重新生成计划，学生ID: {}", studentId);
 
-        // 停用旧计划
-        LearningPlan oldPlan = learningPlanMapper.selectPlanByStudentId(studentId);
-        if (oldPlan != null) {
-            learningPlanMapper.deactivatePlan(oldPlan.getId());
-            log.info("已停用旧计划，计划ID: {}", oldPlan.getId());
-        }
-
-        // 清除缓存
-        learningPlanCacheService.evictLearningPlan(studentId);
-
-        // 生成新计划
+        // 先完成候选校验，再由 generatePlan 的同一事务切换生效计划。
+        dto.setStudentId(studentId);
         return generatePlan(dto);
     }
 

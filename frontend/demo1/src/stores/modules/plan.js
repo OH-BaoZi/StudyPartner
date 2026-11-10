@@ -1,23 +1,28 @@
+// @ts-check
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { planAPI } from '@/api/modules/plan'
 
 export const usePlanStore = defineStore('plan', () => {
   // 当前活跃计划
-  const currentPlan = ref(null)
+  const currentPlan = ref(/** @type {import('@/types/learning').LearningPlan | null} */ (null))
+  const recommendationEvidence = computed(() => {
+    try { return currentPlan.value?.planJson ? JSON.parse(currentPlan.value.planJson).recommendationEvidence || null : null }
+    catch { return null }
+  })
   // 时间轴任务（今日计划）
-  const timeSlots = ref([
+  const timeSlots = ref(/** @type {import('@/types/learning').TimeSlot[]} */ ([
     { id: 'slot-1', label: '08:00', items: [] },
     { id: 'slot-2', label: '09:30', items: [] },
     { id: 'slot-3', label: '11:00', items: [] },
     { id: 'slot-4', label: '14:00', items: [] },
     { id: 'slot-5', label: '15:30', items: [] },
     { id: 'slot-6', label: '19:00', items: [] }
-  ])
+  ]))
   // 计划是否已保存（无未保存的修改）
   const planSaved = ref(false)
   const loading = ref(false)
-  const error = ref(null)
+  const error = ref(/** @type {unknown} */ (null))
   const aiGenerating = ref(false)
 
   // 今日任务完成状态 key = `${slotId}|${moduleId}`
@@ -155,6 +160,7 @@ export const usePlanStore = defineStore('plan', () => {
               moduleId: task.moduleId || task.id,
               name: task.name || task.taskTitle,
               duration: task.duration || 30,
+              recommendationEvidence: task.recommendationEvidence,
               difficulty: task.difficulty || '中级'
             })
           }
@@ -176,6 +182,7 @@ export const usePlanStore = defineStore('plan', () => {
             moduleId: `${category}-${idx}`,
             name: task.detail || task.taskTitle || '学习任务',
             duration: task.duration || 20,
+            recommendationEvidence: task.recommendationEvidence,
             difficulty: '中级'
           })
         })
@@ -191,6 +198,7 @@ export const usePlanStore = defineStore('plan', () => {
             moduleId: task.id || `task-${idx}`,
             name: task.detail || task.name || task.taskTitle || '学习任务',
             duration: task.duration || 20,
+            recommendationEvidence: task.recommendationEvidence,
             difficulty: '中级'
           })
         })
@@ -260,11 +268,13 @@ export const usePlanStore = defineStore('plan', () => {
       schedule: scheduleData
     })
     currentPlan.value = plan
+    parsePlanToTimeline(plan)
     planSaved.value = true
     return plan
   }
 
   return {
+    recommendationEvidence,
     currentPlan,
     timeSlots,
     planSaved,

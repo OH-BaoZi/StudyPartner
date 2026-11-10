@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public class LocalVectorStore implements VectorStore {
 
     /** materialId → 归一化后的向量。归一化后余弦相似度退化为点积，省去开方 */
-    private final Map<Long, float[]> index = new ConcurrentHashMap<>();
+    private volatile Map<Long, float[]> index = Map.of();
 
     private final EmbeddingService embeddingService;
     private final LearningMaterialMapper materialMapper;
@@ -98,6 +98,7 @@ public class LocalVectorStore implements VectorStore {
         try {
             List<LearningMaterial> materials = materialMapper.selectPublishedTop(maxMaterials);
             if (materials == null || materials.isEmpty()) {
+                index = Map.of();
                 log.warn("本地向量库：没有可索引的学习资料");
                 return 0;
             }
@@ -115,8 +116,9 @@ public class LocalVectorStore implements VectorStore {
             long start = System.currentTimeMillis();
             List<List<Float>> vectors = embeddingService.batchEmbedStrict(texts);
 
-            index.clear();
-            int written = upsert(ids, vectors);
+            Map<Long, float[]> next = validatedEntries(ids, vectors, Map.of());
+            index = Map.copyOf(next);
+            int written = next.size();
             long cost = System.currentTimeMillis() - start;
             log.info("本地向量库构建完成：{} 条向量，耗时 {} ms（{}）",
                     written, cost, implementationName());
@@ -130,24 +132,27 @@ public class LocalVectorStore implements VectorStore {
     }
 
     @Override
-    public int upsert(List<Long> materialIds, List<List<Float>> vectors) {
-        if (materialIds == null || vectors == null || materialIds.size() != vectors.size()) {
-            log.warn("本地向量库：写入参数不匹配，ids={}, vectors={}",
-                    materialIds == null ? -1 : materialIds.size(),
-                    vectors == null ? -1 : vectors.size());
-            return 0;
+    public synchronized int upsert(List<Long> materialIds, List<List<Float>> vectors) {
+        Map<Long, float[]> next = validatedEntries(materialIds, vectors, index);
+        index = Map.copyOf(next);
+        return materialIds.size();
+    }
+
+    private Map<Long, float[]> validatedEntries(List<Long> ids, List<List<Float>> vectors,
+                                                 Map<Long, float[]> existing) {
+        if (ids == null || vectors == null || ids.size() != vectors.size()) {
+            throw new IllegalArgumentException("向量与资料条数不一致");
         }
-        int count = 0;
-        for (int i = 0; i < materialIds.size(); i++) {
-            Long id = materialIds.get(i);
-            List<Float> v = vectors.get(i);
-            if (id == null || v == null || v.isEmpty()) {
-                continue;
-            }
-            index.put(id, normalize(v));
-            count++;
+        Map<Long, float[]> next = new java.util.HashMap<>(existing);
+        int dimension = next.isEmpty() ? -1 : next.values().iterator().next().length;
+        for (int i = 0; i < ids.size(); i++) {
+            if (ids.get(i) == null) throw new IllegalArgumentException("资料 ID 为空");
+            float[] value = normalize(vectors.get(i));
+            if (dimension < 0) dimension = value.length;
+            if (dimension != value.length) throw new IllegalArgumentException("向量维度不一致");
+            next.put(ids.get(i), value);
         }
-        return count;
+        return next;
     }
 
     @Override
@@ -161,9 +166,13 @@ public class LocalVectorStore implements VectorStore {
 
         float[] query = normalize(queryVector);
 
+        Map<Long, float[]> snapshot = index;
+        if (!snapshot.isEmpty() && query.length != snapshot.values().iterator().next().length) {
+            throw new IllegalArgumentException("查询向量与索引维度不一致");
+        }
         // 暴力检索：对全部向量计算余弦相似度
         // 归一化后点积即余弦相似度，无需开方
-        return index.entrySet().stream()
+        return snapshot.entrySet().stream()
                 .map(e -> Map.entry(e.getKey(), dot(query, e.getValue())))
                 .filter(entry -> entry.getValue() >= vectorMinScore)
                 .sorted((a, b) -> Float.compare(b.getValue(), a.getValue()))
@@ -178,20 +187,23 @@ public class LocalVectorStore implements VectorStore {
     }
 
     @Override
-    public void clear() {
-        index.clear();
+    public synchronized void clear() {
+        index = Map.of();
     }
 
-    /** 归一化：L2 范数为 0 时返回零向量，避免除零 */
+    /** 校验有限数值和非零范数，再进行 L2 归一化。 */
     private float[] normalize(List<Float> v) {
+        if (v == null || v.isEmpty()) throw new IllegalArgumentException("向量为空");
         float[] arr = new float[v.size()];
         double sum = 0.0;
         for (int i = 0; i < v.size(); i++) {
-            float f = v.get(i) == null ? 0f : v.get(i);
+            if (v.get(i) == null || !Float.isFinite(v.get(i))) throw new IllegalArgumentException("向量数值无效");
+            float f = v.get(i);
             arr[i] = f;
             sum += (double) f * f;
         }
         double norm = Math.sqrt(sum);
+        if (norm <= 1e-8) throw new IllegalArgumentException("不接受零向量");
         if (norm > 1e-8) {
             for (int i = 0; i < arr.length; i++) {
                 arr[i] = (float) (arr[i] / norm);
@@ -202,7 +214,8 @@ public class LocalVectorStore implements VectorStore {
 
     /** 点积（入参均已归一化，等价于余弦相似度） */
     private float dot(float[] a, float[] b) {
-        int len = Math.min(a.length, b.length);
+        if (a.length != b.length) throw new IllegalArgumentException("向量维度不一致");
+        int len = a.length;
         float sum = 0f;
         for (int i = 0; i < len; i++) {
             sum += a[i] * b[i];

@@ -1,0 +1,415 @@
+{
+  "at": "2026-11-10T23:58:56.882239+08:00",
+  "gitHead": "af0f097d093e7c24126e8cb5d5d01a8c26e3a1ef",
+  "workingTreeDirty": true,
+  "backend": {
+    "totals": {
+      "tests": 222,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 5
+    },
+    "suites": [
+      {
+        "name": "demo16.backend.agent.AgentLlmClientTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.426"
+      },
+      {
+        "name": "demo16.backend.agent.AgentMetricsServiceTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.01"
+      },
+      {
+        "name": "demo16.backend.agent.AgentOrchestratorTest",
+        "tests": "15",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.571"
+      },
+      {
+        "name": "demo16.backend.agent.AgentPromptGuardrailExampleTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.151"
+      },
+      {
+        "name": "demo16.backend.agent.AgentWriteAuthorizationTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.224"
+      },
+      {
+        "name": "demo16.backend.agent.EvaluateAnswerSafetyTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.128"
+      },
+      {
+        "name": "demo16.backend.agent.StreamingSafetyTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.031"
+      },
+      {
+        "name": "demo16.backend.agent.ToolRegistryTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.021"
+      },
+      {
+        "name": "demo16.backend.ai.AiUsageAuditTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.11"
+      },
+      {
+        "name": "demo16.backend.ai.client.ModelCancellationTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.015"
+      },
+      {
+        "name": "demo16.backend.ai.client.VisionModelClientTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.144"
+      },
+      {
+        "name": "demo16.backend.BackendApplicationTests",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "8.48"
+      },
+      {
+        "name": "demo16.backend.common.ContentSafetyServiceTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.031"
+      },
+      {
+        "name": "demo16.backend.config.VisionConfigurationTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.124"
+      },
+      {
+        "name": "demo16.backend.controller.AgentToolSchemaExampleTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "5.678"
+      },
+      {
+        "name": "demo16.backend.controller.ChatCancellationTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.255"
+      },
+      {
+        "name": "demo16.backend.controller.ChatControllerSecurityTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.121"
+      },
+      {
+        "name": "demo16.backend.controller.ChatControllerStreamingTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.404"
+      },
+      {
+        "name": "demo16.backend.controller.SpeakingEvaluationTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.47"
+      },
+      {
+        "name": "demo16.backend.controller.StreamingBrowserFixtureTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.178"
+      },
+      {
+        "name": "demo16.backend.controller.VisionUploadRoutesTest",
+        "tests": "24",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.36"
+      },
+      {
+        "name": "demo16.backend.function.SpeakingToolTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.02"
+      },
+      {
+        "name": "demo16.backend.P0DatabaseIntegrationTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "3.321"
+      },
+      {
+        "name": "demo16.backend.P0LiveAcceptanceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "1",
+        "time": "0.0"
+      },
+      {
+        "name": "demo16.backend.P1DatabaseIntegrationTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.353"
+      },
+      {
+        "name": "demo16.backend.P1PerformanceAcceptanceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "1",
+        "time": "0.0"
+      },
+      {
+        "name": "demo16.backend.P1VisionAcceptanceTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "2",
+        "time": "0.0"
+      },
+      {
+        "name": "demo16.backend.P2CostAcceptanceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "1",
+        "time": "0.0"
+      },
+      {
+        "name": "demo16.backend.RedisCacheIntegrationTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.443"
+      },
+      {
+        "name": "demo16.backend.security.CurrentUserAuthorizationTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.004"
+      },
+      {
+        "name": "demo16.backend.service.AiJsonGuardrailExampleTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.133"
+      },
+      {
+        "name": "demo16.backend.service.ChatCitationsTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.004"
+      },
+      {
+        "name": "demo16.backend.service.ChatPartialPersistenceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.003"
+      },
+      {
+        "name": "demo16.backend.service.ChatReflectionEvidenceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.004"
+      },
+      {
+        "name": "demo16.backend.service.DiagnosisFailureSafetyTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.1"
+      },
+      {
+        "name": "demo16.backend.service.OwnershipBoundaryTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.008"
+      },
+      {
+        "name": "demo16.backend.service.PlanReflectionSafetyTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.274"
+      },
+      {
+        "name": "demo16.backend.service.PlanRegenerationSafetyTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.118"
+      },
+      {
+        "name": "demo16.backend.service.RAG.EmbeddingServiceTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.018"
+      },
+      {
+        "name": "demo16.backend.service.RAG.LocalVectorStoreTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.151"
+      },
+      {
+        "name": "demo16.backend.service.RAG.RAGServiceImplTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.169"
+      },
+      {
+        "name": "demo16.backend.service.wrong.QuestionImageValidatorTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.053"
+      },
+      {
+        "name": "demo16.backend.service.wrong.WrongQuestionPracticeServiceTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.285"
+      },
+      {
+        "name": "demo16.backend.service.wrong.WrongQuestionServiceTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.084"
+      },
+      {
+        "name": "demo16.backend.util.JsonToleranceTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.006"
+      },
+      {
+        "name": "demo16.backend.util.KnowledgeNodeMatcherTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.003"
+      },
+      {
+        "name": "demo16.backend.util.MasteryFormulaTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.007"
+      },
+      {
+        "name": "demo16.backend.util.SrsSchedulerTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.01"
+      }
+    ],
+    "command": "mvn package; P0_DB_TESTS=true, P1_DB_TESTS=true; other live suites disabled"
+  },
+  "frontend": {
+    "tests": 38,
+    "files": 8,
+    "lintErrors": 0,
+    "lintWarnings": 6,
+    "typecheck": "tsc and configured Vue checker passed; not a claim of all strict typing",
+    "build": "passed"
+  },
+  "logs": "backend/target/ds-flash-*.log (local only)",
+  "cleanup": {
+    "at": "2026-11-11T00:08:11.198832+08:00",
+    "temporaryBackend": "stopped after API acceptance",
+    "mysqlRedisOllama": "left running",
+    "userGitChanges": "preserved; no staging, commit or push"
+  }
+}

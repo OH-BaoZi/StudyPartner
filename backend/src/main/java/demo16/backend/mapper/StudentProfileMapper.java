@@ -5,7 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
 public interface StudentProfileMapper {
-    void insertStudentProfile(StudentProfile profile);
-    void updateStudentProfile(StudentProfile profile);
+    int insertStudentProfile(StudentProfile profile);
+    int updateStudentProfile(StudentProfile profile);
     StudentProfile selectStudentProfileById(String studentId);
 }

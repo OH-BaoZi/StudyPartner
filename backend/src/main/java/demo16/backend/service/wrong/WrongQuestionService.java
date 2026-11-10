@@ -50,6 +50,7 @@ public class WrongQuestionService {
         WrongQuestion existing = wrongQuestionMapper.selectByStudentAndStem(studentId, stem.trim());
         if (existing != null) {
             existing.setWrongCount(nz(existing.getWrongCount()) + 1);
+            existing.setStatus(WrongQuestion.STATUS_UNRESOLVED);
             existing.setUserAnswer(userAnswer);
             if (correctAnswer != null && !correctAnswer.isBlank()) {
                 existing.setCorrectAnswer(correctAnswer);

@@ -97,7 +97,7 @@
                   </button>
                   <span class="today-time">{{ item.time }}</span>
                   <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
-                  <span class="today-name">{{ item.name }}</span>
+                  <span class="today-name">{{ item.name }}<RecommendationEvidence :evidence="item.recommendationEvidence" /></span>
                   <span class="today-dur">{{ item.duration }}分</span>
                 </div>
               </div>
@@ -145,7 +145,7 @@
                   </button>
                   <span class="today-time">{{ item.time }}</span>
                   <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
-                  <span class="today-name">{{ item.name }}</span>
+                  <span class="today-name">{{ item.name }}<RecommendationEvidence :evidence="item.recommendationEvidence" /></span>
                   <span class="today-dur">{{ item.duration }}分</span>
                 </div>
               </div>
@@ -213,6 +213,7 @@
 </template>
 
 <script setup>
+import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'

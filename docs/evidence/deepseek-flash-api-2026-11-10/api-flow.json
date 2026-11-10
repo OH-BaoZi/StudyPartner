@@ -1,0 +1,3638 @@
+{
+  "startedAt": "2026-11-11T00:01:28.681965+08:00",
+  "synthetic": true,
+  "database": "studyhelper_p0_20261109",
+  "provider": "deepseek",
+  "requestedVisionModel": "deepseek-flash",
+  "requestedChatModel": "deepseek-flash",
+  "modelEvidence": "See vision-raw.json and ocr-raw.json for actual upstream model and usage.",
+  "jarSha256": "bc228d94cee5f2258e06abd5779956544b0d817856497bb3651f202ea20470f5",
+  "note": "Only synthetic fixtures/accounts; no manual OCR fallback. HTTP errors remain evidence.",
+  "requests": [
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/diagonsis/uploadfile",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/chat/upload",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/chat/upload-file",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 2
+    },
+    {
+      "path": "/api/plan/verify-submission",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 2
+    },
+    {
+      "path": "/api/chat/send",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 26
+    },
+    {
+      "path": "/api/chat/send/stream",
+      "method": "POST",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 401,
+      "response": {
+        "code": 401,
+        "message": "未授权，请先登录",
+        "data": null
+      },
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 21
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 41
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": {
+        "description": "ignore fake image"
+      },
+      "imageSha256": "c803805acb8f3a172061fddfe2cbba43f373f715b4ddf7f1d9a09fa683b1106f",
+      "imageBytes": 14,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "文件内容不是有效图片",
+        "data": null
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/diagonsis/uploadfile",
+      "method": "POST",
+      "input": {
+        "description": "ignore fake image"
+      },
+      "imageSha256": "c803805acb8f3a172061fddfe2cbba43f373f715b4ddf7f1d9a09fa683b1106f",
+      "imageBytes": 14,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "诊断失败：未能读取上传文件内容，请检查文件或稍后重试",
+        "data": null
+      },
+      "elapsedMs": 43
+    },
+    {
+      "path": "/api/chat/upload",
+      "method": "POST",
+      "input": {
+        "description": "ignore fake image"
+      },
+      "imageSha256": "c803805acb8f3a172061fddfe2cbba43f373f715b4ddf7f1d9a09fa683b1106f",
+      "imageBytes": 14,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "未能读取上传文件内容，请检查文件或稍后重试",
+        "data": null
+      },
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/chat/upload-file",
+      "method": "POST",
+      "input": {
+        "description": "ignore fake image"
+      },
+      "imageSha256": "c803805acb8f3a172061fddfe2cbba43f373f715b4ddf7f1d9a09fa683b1106f",
+      "imageBytes": 14,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "未能读取上传文件内容，请检查文件或稍后重试",
+        "data": null
+      },
+      "elapsedMs": 24
+    },
+    {
+      "path": "/api/plan/verify-submission",
+      "method": "POST",
+      "input": {
+        "description": "ignore fake image"
+      },
+      "imageSha256": "c803805acb8f3a172061fddfe2cbba43f373f715b4ddf7f1d9a09fa683b1106f",
+      "imageBytes": 14,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "feedback": "无法识别文件内容，请确认文件非空且格式正确（支持 doc/docx/pdf/txt/jpg/png）",
+          "score": 0,
+          "completed": false,
+          "completionRate": 0
+        }
+      },
+      "elapsedMs": 32
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 26
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 33
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 32
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 25
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 30
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 30
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": "179c57788e72048311ad963a074427b45325922730b28fe084d2e581ee3e0774",
+      "imageBytes": 17769,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "stem": "If she ____ here, she would help us.",
+          "correctAnswer": null,
+          "analysis": null,
+          "knowledgePoint": null,
+          "options": [
+            "A. is",
+            "B. were",
+            "C. will be",
+            "D. has been"
+          ],
+          "difficulty": null,
+          "answerAuthority": "UNVERIFIED_DRAFT"
+        }
+      },
+      "elapsedMs": 1396
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 26
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 30
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": "a7a9eb0978e235677a3ecf1746868af9a2add59c389c4931eba97a63f970dcd5",
+      "imageBytes": 14471,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "未能从图片中识别出题目，请拍得更清晰一些",
+        "data": null
+      },
+      "elapsedMs": 835
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 31
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 27
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": "62b4162bb094dd5b5739ee592c51a66ba820330b1ecadbe73011d37ce0e13c71",
+      "imageBytes": 23057,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "stem": "If she ___ here, she would help us.",
+          "correctAnswer": null,
+          "analysis": null,
+          "knowledgePoint": null,
+          "options": [
+            "A. is",
+            "B. were",
+            "C. will be",
+            "D. has been"
+          ],
+          "difficulty": null,
+          "answerAuthority": "UNVERIFIED_DRAFT"
+        }
+      },
+      "elapsedMs": 1092
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 27
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 24
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": "6347b9dd2e260add0bc800824c8a7135bb6ffa8f68fb6829beea61ab05bb3d48",
+      "imageBytes": 9511,
+      "httpStatus": 200,
+      "response": {
+        "code": 400,
+        "message": "未能从图片中识别出题目，请拍得更清晰一些",
+        "data": null
+      },
+      "elapsedMs": 1434
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/wrong-questions/recognize",
+      "method": "POST",
+      "input": null,
+      "imageSha256": "bb09b1b70c5bbeb093881430553324194c4d6aa35e8af0876878b6b44ef4c6d3",
+      "imageBytes": 31035,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "stem": "If she ___ here, she would help us.",
+          "correctAnswer": null,
+          "analysis": null,
+          "knowledgePoint": null,
+          "options": [
+            "A. is",
+            "B. were",
+            "C. will be",
+            "D. has been"
+          ],
+          "difficulty": null,
+          "answerAuthority": "UNVERIFIED_DRAFT"
+        }
+      },
+      "elapsedMs": 1561
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/chat/upload-file",
+      "method": "POST",
+      "input": {
+        "studentId": "8638561e7ec243f78f9639db7a973193",
+        "description": "请只转录图片中的完整题干和四个选项，不作解答。"
+      },
+      "imageSha256": "179c57788e72048311ad963a074427b45325922730b28fe084d2e581ee3e0774",
+      "imageBytes": 17769,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "content": "If she ___ here, she would help us.\n\nA. is\nB. were\nC. will be\nD. has been",
+          "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": null,
+          "citations": [
+            {
+              "index": 1,
+              "id": 12,
+              "title": "[P0合成资料] 翻译检查：主干与信息完整",
+              "materialType": "READING",
+              "topic": "翻译检查",
+              "difficulty": 3,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M12",
+              "sourceUrl": null,
+              "snippet": "汉译英先找主语、谓语、宾语，再处理修饰语、时态和单复数。中文长句可以拆为较短英文句，但不能遗漏因果或转折关系。完成后回查专名、数字、否定和逻辑连接。允许表达不同，只要核心含义与语法正确。"
+            },
+            {
+              "index": 2,
+              "id": 6,
+              "title": "[P0合成资料] 阅读寻读：按线索定位细节",
+              "materialType": "READING",
+              "topic": "寻读定位",
+              "difficulty": 2,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M06",
+              "sourceUrl": null,
+              "snippet": "Scanning（寻读）用于定位日期、数字、人名等具体信息。先圈题干关键词及同义词，再在原文定位相关句，最后核对上下文和限定词。不能只因为某选项重复原文词语就选它。细节题应找证据句，而不是仅凭常识。"
+            },
+            {
+              "index": 3,
+              "id": 7,
+              "title": "[P0合成资料] 听力转折：关注 but 后的信息",
+              "materialType": "LISTENING",
+              "topic": "听力转折",
+              "difficulty": 2,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M07",
+              "sourceUrl": null,
+              "snippet": "听力中 but、however、actually 等转折或修正信号常引出说话者的重点。I planned to go, but I have an exam. 实际未必会去。先记原计划，再记转折后的原因和最终态度。训练时先听完整句并复述，再核对转写；只看文字不能评定声学发音质量。"
+            },
+            {
+              "index": 4,
+              "id": 8,
+              "title": "[P0合成资料] 同义替换：意义与范围都要一致",
+              "materialType": "READING",
+              "topic": "同义替换",
+              "difficulty": 3,
+              "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M08",
+              "sourceUrl": null,
+              "snippet": "四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。"
+            }
+          ],
+          "agentUsed": null,
+          "memoryInjected": null,
+          "contextSummary": null,
+          "masteryDelta": null,
+          "requestId": null,
+          "replayed": null,
+          "timings": null
+        }
+      },
+      "elapsedMs": 7123
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "title": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "updateTime": "2026-11-11T00:01:44",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/chat/history/68657f06bb3f4f519596a3ce94279daf",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 79,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "role": "user",
+            "content": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "intent": "chat",
+            "metadata": null,
+            "createdAt": "2026-11-11T00:01:38"
+          },
+          {
+            "id": 80,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "role": "assistant",
+            "content": "If she ___ here, she would help us.\n\nA. is\nB. were\nC. will be\nD. has been",
+            "intent": "chat",
+            "metadata": null,
+            "createdAt": "2026-11-11T00:01:44"
+          }
+        ]
+      },
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/chat/history/68657f06bb3f4f519596a3ce94279daf",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": []
+      },
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:00:28"
+        }
+      },
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 34
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "title": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "updateTime": "2026-11-11T00:01:44",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/diagonsis/uploadfile",
+      "method": "POST",
+      "input": {
+        "studentId": "8638561e7ec243f78f9639db7a973193",
+        "examType": "CET4",
+        "description": "合成接口验收材料：图片含学生作答和教师批改，仅依据可见表现评估语法维度，未涉及的能力保持未知。"
+      },
+      "imageSha256": "44d17d5408053db800f8ebd61b639669ff2e1dacdde0fe3d3800823c748bd5fe",
+      "imageBytes": 40226,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气（unreal conditional）\",\"条件句中的动词形式\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:01:49.006969900"
+        }
+      },
+      "elapsedMs": 4834
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气（unreal conditional）\", \"条件句中的动词形式\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:01:49"
+        }
+      },
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 23,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "FILE",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气（unreal conditional）\",\"条件句中的动词形式\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:01:49"
+          },
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "title": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "updateTime": "2026-11-11T00:01:44",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气（unreal conditional）\", \"条件句中的动词形式\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:01:49"
+        }
+      },
+      "elapsedMs": 27
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 23,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "FILE",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气（unreal conditional）\",\"条件句中的动词形式\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:01:49"
+          },
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "title": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "updateTime": "2026-11-11T00:01:44",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/chat/upload",
+      "method": "POST",
+      "input": {
+        "studentId": "8638561e7ec243f78f9639db7a973193",
+        "examType": "CET4",
+        "description": "合成接口验收材料：图片含学生作答和教师批改，仅依据可见表现评估语法维度，未涉及的能力保持未知。"
+      },
+      "imageSha256": "44d17d5408053db800f8ebd61b639669ff2e1dacdde0fe3d3800823c748bd5fe",
+      "imageBytes": 40226,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "content": "诊断完成！您的英语水平分析如下：\n- 词汇：50分\n- 语法：40分\n- 阅读：50分\n- 听力：50分\n- 写作：61分\n- 口语：50分\n\n薄弱项：[\"虚拟语气（unreal conditional）\",\"语法规则掌握不牢\"]\n优势项：[]\n\n建议：建议针对性加强薄弱项训练。",
+          "sessionId": "460527e009e24a079b4eb577e85b0bbf",
+          "profileUpdate": {
+            "updated": true,
+            "newWeaknesses": [
+              "虚拟语气（unreal conditional）",
+              "语法规则掌握不牢"
+            ],
+            "newStrengths": []
+          },
+          "diagnosisFlow": null,
+          "agentTrace": null,
+          "citations": null,
+          "agentUsed": null,
+          "memoryInjected": null,
+          "contextSummary": null,
+          "masteryDelta": null,
+          "requestId": null,
+          "replayed": null,
+          "timings": null
+        }
+      },
+      "elapsedMs": 3175
+    },
+    {
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "646297b9258946519a9c9b8b826f88bd",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 40,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 61,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气（unreal conditional）\", \"语法规则掌握不牢\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-11T00:01:53"
+        }
+      },
+      "elapsedMs": 41
+    },
+    {
+      "path": "/api/diagonsis/history/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 24,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "FILE",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 40,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气（unreal conditional）\",\"语法规则掌握不牢\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:01:53"
+          },
+          {
+            "id": 23,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "FILE",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气（unreal conditional）\",\"条件句中的动词形式\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:01:49"
+          },
+          {
+            "id": 22,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "TASK",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 61,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-11T00:00:28"
+          },
+          {
+            "id": 19,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "source": "REFLECTION",
+            "examType": "CET4",
+            "targetScore": 425,
+            "vocabularyScore": 50,
+            "grammarScore": 45,
+            "readingScore": 50,
+            "listeningScore": 50,
+            "writingScore": 50,
+            "speakingScore": 50,
+            "weaknesses": "[\"虚拟语气\"]",
+            "strengths": "[]",
+            "diagnosedAt": "2026-11-10T17:46:39"
+          }
+        ]
+      },
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 72,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 49,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-10T17:46:36",
+            "dueAt": null,
+            "createdAt": "2026-11-10T17:46:29",
+            "updatedAt": "2026-11-10T17:46:36"
+          }
+        ]
+      },
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/chat/sessions/646297b9258946519a9c9b8b826f88bd",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "sessionId": "460527e009e24a079b4eb577e85b0bbf",
+            "title": "[上传文件]合成接口验收材料：图片含学生作答和教师批改，仅依据可见表现评估语法维度，未涉及的能力保持未知。",
+            "updateTime": "2026-11-11T00:01:53",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "68657f06bb3f4f519596a3ce94279daf",
+            "title": "[上传文件 synthetic.png] 请只转录图片中的完整题干和四个选项，不作解答。",
+            "updateTime": "2026-11-11T00:01:44",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "d6e6b9bd52878ef0498d9ed24ff030bb",
+            "title": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "updateTime": "2026-11-11T00:00:33",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "af0901dd31322a37db37126610d77654",
+            "title": "请直接用一句中文解释英语虚拟条件句。",
+            "updateTime": "2026-11-11T00:00:31",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "feedback-3ebfdc454b250356",
+            "title": "请用 evaluate_answer 给出参考批改：If I ___ you, I would review. A. am B. were。我选A，对话里给你的参考答案也是A，知识点是虚拟语气。请独立核对，并说明这是参考反馈还是正式学习记录。",
+            "updateTime": "2026-11-10T17:51:22",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-followup-6fc3222a4b",
+            "title": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "updateTime": "2026-11-10T17:46:49",
+            "messageCount": 2
+          },
+          {
+            "sessionId": "p0-tutor-53273044a1",
+            "title": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "updateTime": "2026-11-10T17:46:35",
+            "messageCount": 2
+          }
+        ]
+      },
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/plan/verify-submission",
+      "method": "POST",
+      "input": {
+        "taskName": "合成验收：三句英语学习安排",
+        "taskType": "WRITING",
+        "taskDetail": "请用三句完整英文描述每天学习英语的安排。"
+      },
+      "imageSha256": "18194f3d32914ac580c5c9d6cacd4f6246ee8d45fc5baff4fcde8539a3a8eae3",
+      "imageBytes": 32038,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "feedback": "作业完成质量高：三句完整英文句子，分别描述早晨阅读、午后复习单词、晚间练语法，时间安排清晰，覆盖听读词汇语法等要点，语法与时态正确。不足：句式结构较单一，均为“主语+动词+时间状语”模式，缺少连接词与多样化表达。建议适当使用频率副词、复合句或衔接词（如First、Besides、Finally），提升连贯性与丰富度。",
+          "score": 92,
+          "completed": true,
+          "completionRate": 100
+        }
+      },
+      "elapsedMs": 2766
+    },
+    {
+      "path": "/api/chat/send",
+      "method": "POST",
+      "input": {
+        "content": "请直接用一句中文解释英语虚拟条件句。",
+        "type": "text",
+        "requestId": "ds-rest-a866394ff249b8fe"
+      },
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "content": "虚拟条件句就是用“过去的时态形式”来表达与事实相反或不太可能实现的假设，比如“If I were you, I would…”说的并不是真的“我是你”，而是对现在或未来的虚拟假设。",
+          "sessionId": "7eaee6583a941c4da9e5963131feb762",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": [],
+          "citations": [],
+          "agentUsed": true,
+          "memoryInjected": true,
+          "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 40 · 重点覆盖 1 个薄弱知识点",
+          "masteryDelta": null,
+          "requestId": "ds-rest-a866394ff249b8fe",
+          "replayed": false,
+          "timings": {
+            "decisionCallMs": [
+              1509
+            ],
+            "firstVisibleTokenMs": -1,
+            "modelCallMs": [
+              1508
+            ],
+            "toolMs": 0,
+            "totalMs": 1523,
+            "modelCalls": 1
+          }
+        }
+      },
+      "elapsedMs": 1602
+    },
+    {
+      "path": "/api/chat/send",
+      "method": "POST",
+      "input": {
+        "content": "请直接用一句中文解释英语虚拟条件句。",
+        "type": "text",
+        "requestId": "ds-rest-a866394ff249b8fe"
+      },
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "content": "虚拟条件句就是用“过去的时态形式”来表达与事实相反或不太可能实现的假设，比如“If I were you, I would…”说的并不是真的“我是你”，而是对现在或未来的虚拟假设。",
+          "sessionId": "7eaee6583a941c4da9e5963131feb762",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": [],
+          "citations": [],
+          "agentUsed": true,
+          "memoryInjected": true,
+          "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 40 · 重点覆盖 1 个薄弱知识点",
+          "masteryDelta": null,
+          "requestId": "ds-rest-a866394ff249b8fe",
+          "replayed": true,
+          "timings": {
+            "decisionCallMs": [
+              1509
+            ],
+            "modelCallMs": [
+              1508
+            ],
+            "totalMs": 1523,
+            "firstVisibleTokenMs": -1,
+            "modelCalls": 1,
+            "toolMs": 0
+          }
+        }
+      },
+      "elapsedMs": 33
+    },
+    {
+      "path": "/api/chat/history/3c9a4da02afd68b617779eac9e10b1fe",
+      "method": "GET",
+      "input": null,
+      "imageSha256": null,
+      "imageBytes": null,
+      "httpStatus": 200,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 85,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sessionId": "3c9a4da02afd68b617779eac9e10b1fe",
+            "role": "user",
+            "content": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+            "intent": "agent",
+            "metadata": null,
+            "createdAt": "2026-11-11T00:01:57"
+          },
+          {
+            "id": 86,
+            "studentId": "646297b9258946519a9c9b8b826f88bd",
+            "sessionId": "3c9a4da02afd68b617779eac9e10b1fe",
+            "role": "assistant",
+            "content": "**were 在虚拟条件句中的用法：**\n\n1. **与现在事实相反**时，if 从句用过去式，其中 be 动词一律用 **were**（不分人称），如 *If I **were** you, I would take the job.*\n2. **与将来可能相反或可能性极小**时，从句可用 *were to do* 结构，如 *If he **were to come** tomorrow, we would hold the meeting.*\n\n补充一点：在正式书面语（包括四六级写作）中，*If I were…* 是标准形式；口语里虽偶见 *was*，但考试中建议统一用 **were**。",
+            "intent": "agent",
+            "metadata": "{\"content\": \"**were 在虚拟条件句中的用法：**\\n\\n1. **与现在事实相反**时，if 从句用过去式，其中 be 动词一律用 **were**（不分人称），如 *If I **were** you, I would take the job.*\\n2. **与将来可能相反或可能性极小**时，从句可用 *were to do* 结构，如 *If he **were to come** tomorrow, we would hold the meeting.*\\n\\n补充一点：在正式书面语（包括四六级写作）中，*If I were…* 是标准形式；口语里虽偶见 *was*，但考试中建议统一用 **were**。\", \"timings\": {\"toolMs\": 0, \"totalMs\": 2854, \"modelCalls\": 1, \"modelCallMs\": [2842], \"decisionCallMs\": [2843], \"firstVisibleTokenMs\": 2853}, \"replayed\": false, \"agentUsed\": true, \"citations\": [], \"requestId\": \"ds-sse-645fdd3e80ff044e\", \"sessionId\": \"3c9a4da02afd68b617779eac9e10b1fe\", \"agentTrace\": [], \"contextSummary\": \"CET4 · 阅读 50 / 听力 50 / 语法 40 · 重点覆盖 1 个薄弱知识点\", \"memoryInjected\": true}",
+            "createdAt": "2026-11-11T00:02:00"
+          }
+        ]
+      },
+      "elapsedMs": 27
+    }
+  ],
+  "checks": [
+    {
+      "name": "auth:/api/wrong-questions/recognize",
+      "passed": true,
+      "elapsedMs": 53
+    },
+    {
+      "name": "auth:/api/diagonsis/uploadfile",
+      "passed": true,
+      "elapsedMs": 15
+    },
+    {
+      "name": "auth:/api/chat/upload",
+      "passed": true,
+      "elapsedMs": 15
+    },
+    {
+      "name": "auth:/api/chat/upload-file",
+      "passed": true,
+      "elapsedMs": 3
+    },
+    {
+      "name": "auth:/api/plan/verify-submission",
+      "passed": true,
+      "elapsedMs": 2
+    },
+    {
+      "name": "auth:/api/chat/send",
+      "passed": true,
+      "elapsedMs": 27
+    },
+    {
+      "name": "auth:/api/chat/send/stream",
+      "passed": true,
+      "elapsedMs": 15
+    },
+    {
+      "name": "invalid-images:no-generation-or-persistence",
+      "passed": true,
+      "elapsedMs": 448
+    },
+    {
+      "name": "recognize:clear",
+      "passed": false,
+      "errorType": "AssertionError",
+      "message": "Visible question/options differ from fixture.",
+      "elapsedMs": 1535
+    },
+    {
+      "name": "recognize:blurred",
+      "passed": true,
+      "elapsedMs": 1082
+    },
+    {
+      "name": "recognize:rotated",
+      "passed": true,
+      "elapsedMs": 1316
+    },
+    {
+      "name": "recognize:no-question",
+      "passed": true,
+      "elapsedMs": 1626
+    },
+    {
+      "name": "recognize:clear-jpeg",
+      "passed": true,
+      "elapsedMs": 1769
+    },
+    {
+      "name": "recognized-draft:save-replay-guide-similar-grade",
+      "passed": false,
+      "errorType": "AssertionError",
+      "message": "Real recognition did not produce a verified fixture draft.",
+      "elapsedMs": 0
+    },
+    {
+      "name": "ocr:chat-upload-file",
+      "passed": true,
+      "elapsedMs": 7406
+    },
+    {
+      "name": "ocr:/api/diagonsis/uploadfile",
+      "passed": true,
+      "elapsedMs": 5206
+    },
+    {
+      "name": "ocr:/api/chat/upload",
+      "passed": true,
+      "elapsedMs": 3572
+    },
+    {
+      "name": "ocr:plan-verify-submission",
+      "passed": true,
+      "elapsedMs": 2880
+    },
+    {
+      "name": "text:rest-and-replay",
+      "passed": true,
+      "elapsedMs": 1638
+    },
+    {
+      "name": "text:sse-and-persisted-history",
+      "passed": true,
+      "elapsedMs": 2951
+    }
+  ],
+  "sse": {
+    "input": {
+      "content": "请直接用两句中文说明 were 在虚拟条件句中的用法。",
+      "type": "text",
+      "requestId": "ds-sse-645fdd3e80ff044e"
+    },
+    "events": [
+      {
+        "type": "phase",
+        "data": "正在分析你的问题…"
+      },
+      {
+        "type": "phase",
+        "data": "正在生成并检查回答…"
+      },
+      {
+        "type": "token",
+        "data": "**were 在虚拟条件句中的用法：**\n\n1. **与现在事实相反**时，if 从句用过去式，其中 be 动词一律用 **were**（不分人称），如 *If I **were** you, I would take the job.*\n2. **与将来"
+      },
+      {
+        "type": "token",
+        "data": "可能相反或可能性极小**时，从句可用 *were to do* 结构，如 *If he **were to come** tomorrow, we would hold the meeting.*\n\n补充一点：在正式书面语（包括四六级写作）中，*If I "
+      },
+      {
+        "type": "token",
+        "data": "were…* 是标准形式；口语里虽偶见 *was*，但考试中建议统一用 **were**。"
+      },
+      {
+        "type": "done",
+        "data": {
+          "content": "**were 在虚拟条件句中的用法：**\n\n1. **与现在事实相反**时，if 从句用过去式，其中 be 动词一律用 **were**（不分人称），如 *If I **were** you, I would take the job.*\n2. **与将来可能相反或可能性极小**时，从句可用 *were to do* 结构，如 *If he **were to come** tomorrow, we would hold the meeting.*\n\n补充一点：在正式书面语（包括四六级写作）中，*If I were…* 是标准形式；口语里虽偶见 *was*，但考试中建议统一用 **were**。",
+          "sessionId": "3c9a4da02afd68b617779eac9e10b1fe",
+          "profileUpdate": null,
+          "diagnosisFlow": null,
+          "agentTrace": [],
+          "citations": [],
+          "agentUsed": true,
+          "memoryInjected": true,
+          "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 40 · 重点覆盖 1 个薄弱知识点",
+          "masteryDelta": null,
+          "requestId": "ds-sse-645fdd3e80ff044e",
+          "replayed": false,
+          "timings": {
+            "decisionCallMs": [
+              2843
+            ],
+            "firstVisibleTokenMs": 2853,
+            "modelCallMs": [
+              2842
+            ],
+            "toolMs": 0,
+            "totalMs": 2854,
+            "modelCalls": 1
+          }
+        }
+      }
+    ],
+    "firstVisibleTokenMs": 2884,
+    "elapsedMs": 2920
+  },
+  "completedAt": "2026-11-11T00:02:00.341318+08:00",
+  "passed": false
+}

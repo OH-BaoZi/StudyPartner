@@ -1,0 +1,38 @@
+{
+  "checkedAt": "2026-11-10T17:57:52.974245+08:00",
+  "jarSha256": "1877e5adad946a7cc01769dab6d7350a1e2ccfddb98ea4c5aa337611bc4bc885",
+  "checks": [
+    {
+      "origin": "http://localhost:8080",
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "httpStatus": 200,
+      "businessCode": 200
+    },
+    {
+      "origin": "http://localhost:5173",
+      "path": "/",
+      "httpStatus": 200,
+      "htmlReturned": true
+    },
+    {
+      "origin": "http://localhost:5173",
+      "path": "/chat",
+      "httpStatus": 200,
+      "htmlReturned": true
+    },
+    {
+      "origin": "http://localhost:5173",
+      "path": "/api/diagonsis/profile/646297b9258946519a9c9b8b826f88bd",
+      "httpStatus": 200,
+      "businessCode": 200
+    }
+  ],
+  "vectorStartup": [
+    "2026-11-10T17:57:02.471+08:00  INFO 24960 --- [baonixuehui] [           main] d.backend.service.RAG.LocalVectorStore   : 本地向量库构建完成：12 条向量，耗时 74 ms（local-in-memory）"
+  ],
+  "syntheticProfileCacheHit": [
+    "2026-11-10T17:57:52.686+08:00  INFO 24960 --- [baonixuehui] [nio-8080-exec-3] d.b.service.cache.ProfileCacheService    : redis命中,学生画像：646297b9258946519a9c9b8b826f88bd",
+    "2026-11-10T17:57:52.958+08:00  INFO 24960 --- [baonixuehui] [nio-8080-exec-4] d.b.service.cache.ProfileCacheService    : redis命中,学生画像：646297b9258946519a9c9b8b826f88bd"
+  ],
+  "browserInterpretation": "HTTP HTML/SPA and Vite proxy responses only; not browser interaction acceptance"
+}

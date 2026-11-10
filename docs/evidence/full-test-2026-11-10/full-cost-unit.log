@@ -1,0 +1,9 @@
+test_failed_attempt_does_not_disappear_from_task_total (test_p2_cost_report.CostReportTest.test_failed_attempt_does_not_disappear_from_task_total) ... ok
+test_inconsistent_counts_and_unknown_model_are_not_priced (test_p2_cost_report.CostReportTest.test_inconsistent_counts_and_unknown_model_are_not_priced) ... ok
+test_missing_cache_counts_use_explicit_range (test_p2_cost_report.CostReportTest.test_missing_cache_counts_use_explicit_range) ... ok
+test_reported_cache_counts_and_missing_fields (test_p2_cost_report.CostReportTest.test_reported_cache_counts_and_missing_fields) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.002s
+
+OK

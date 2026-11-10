@@ -1,0 +1,41 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------------< demo16:backend >---------------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 25 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 223 source files with javac [debug parameters release 17] to target\classes
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/main/java/demo16/backend/function/VocabularyTool.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/main/java/demo16/backend/function/VocabularyTool.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ backend ---
+[INFO] skip non existing resourceDirectory E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 42 source files with javac [debug parameters release 17] to target\test-classes
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\java\demo16\backend\P2CostAcceptanceTest.javaʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ backend ---
+[INFO] Tests are skipped.
+[INFO] 
+[INFO] --- jar:3.4.2:jar (default-jar) @ backend ---
+[INFO] Building jar: E:\CodeLearning\��ѧ����\StudyAgent\backend\target\backend-0.0.1-SNAPSHOT.jar
+[INFO] 
+[INFO] --- spring-boot:3.3.1:repackage (repackage) @ backend ---
+[INFO] Replacing main artifact E:\CodeLearning\��ѧ����\StudyAgent\backend\target\backend-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[INFO] The original artifact has been renamed to E:\CodeLearning\��ѧ����\StudyAgent\backend\target\backend-0.0.1-SNAPSHOT.jar.original
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  16.351 s
+[INFO] Finished at: 2026-11-10T17:55:43+08:00
+[INFO] ------------------------------------------------------------------------

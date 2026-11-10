@@ -34,6 +34,12 @@
         </div>
       </section>
 
+      <section v-if="savedQuestion" class="toolbar" role="status">
+        <span>题目 #{{ savedQuestion.id }} 已保存，录入答案未经验证。</span>
+        <button class="meeko-btn meeko-btn-ghost" @click="guideQuestion(savedQuestion)">引导讲解</button>
+        <button class="meeko-btn" @click="startRepractice(savedQuestion)">同类题练习与批改</button>
+        <router-link to="/learning/tasks">后续复习安排</router-link>
+      </section>
       <div v-if="loading" class="loading-state animate-fade-up">加载中...</div>
 
       <div v-else-if="!list.length" class="empty-state animate-fade-up">
@@ -79,13 +85,15 @@
               <span class="value wrong">{{ wq.userAnswer || '—' }}</span>
             </div>
             <div class="wq-answer-row">
-              <span class="label">正确答案</span>
+              <span class="label">{{ wq.sourceType === 'MANUAL' ? '录入答案（未经验证）' : '记录答案' }}</span>
               <span class="value right">{{ wq.correctAnswer || '—' }}</span>
             </div>
             <div v-if="wq.analysis" class="wq-analysis">{{ wq.analysis }}</div>
           </div>
 
+          <div v-if="guide.id === wq.id" class="wq-analysis" role="status">{{ guide.loading ? '正在组织引导讲解…' : guide.content }}</div>
           <div class="wq-actions">
+            <a class="link primary" @click="guideQuestion(wq)">引导讲解</a>
             <a class="link" @click="toggleExpand(wq.id)">{{
               expanded === wq.id ? '收起' : '详情'
             }}</a>
@@ -101,7 +109,7 @@
     <!-- 重练弹窗 -->
     <div v-if="repractice.visible" class="modal-mask" @click.self="closeRepractice">
       <div class="modal">
-        <h3>同类题重练</h3>
+        <h3>错题重练</h3>
         <div v-if="repractice.loading" class="modal-hint">AI 正在根据这道错题出变体题…</div>
         <template v-else-if="repractice.question">
           <div class="quiz-stem">{{ repractice.question.stem }}</div>
@@ -129,10 +137,18 @@
             <p class="result-head">
               {{
                 repractice.result.correct
-                  ? '✓ 答对了！这道错题已解决'
+                  ? repractice.result.originalResolved ? '✓ 答对了！原错题已解决' : '✓ 同类题答对了，原错题仍保留待复习'
                   : '✗ 又错了，错题会继续留在本子里'
               }}
             </p>
+            <p v-if="repractice.result.correctAnswer">标准答案：{{ repractice.result.correctAnswer }}</p>
+            <RecommendationEvidence :evidence="repractice.result.recommendationEvidence" label="这次练习影响了什么" />
+            <p>掌握度反映本知识点的练习表现，与六维画像、考试成绩分别记录。</p>
+            <button class="meeko-btn meeko-btn-ghost" :disabled="reflecting" @click="reflectLearning">
+              {{ reflecting ? '正在分析并审核…' : '根据最新练习审核学情' }}
+            </button>
+            <p v-if="reflectionMessage">{{ reflectionMessage }}</p>
+            <router-link to="/plan/overview">查看并确认下一轮计划</router-link>
             <p v-if="repractice.result.analysis" class="result-analysis">
               {{ repractice.result.analysis }}
             </p>
@@ -140,7 +156,7 @@
               v-if="repractice.result.masteryDelta && repractice.result.masteryDelta.length"
               class="result-mastery"
             >
-              📈 {{ repractice.result.masteryDelta[0].knowledgeName || '知识点' }} 掌握度
+              {{ repractice.result.masteryDelta[0].knowledgeName || '知识点' }} 掌握度
               {{
                 repractice.result.masteryDelta[0].before != null
                   ? repractice.result.masteryDelta[0].before + '%'
@@ -154,10 +170,10 @@
             <button
               v-if="!repractice.result"
               class="meeko-btn"
-              :disabled="!repractice.answer"
+              :disabled="!repractice.answer || repractice.submitting"
               @click="submitRepractice"
             >
-              提交答案
+              {{ repractice.submitting ? '正在提交…' : '提交答案' }}
             </button>
             <button v-else class="meeko-btn" @click="closeRepractice">完成</button>
             <button class="meeko-btn meeko-btn-ghost" @click="closeRepractice">取消</button>
@@ -170,16 +186,17 @@
     <div v-if="form.visible" class="modal-mask" @click.self="closeForm">
       <div class="modal form-modal">
         <h3>{{ form.photo ? '拍照录题' : '手动录入错题' }}</h3>
-        <div v-if="form.photo && !form.recognized" class="modal-hint">
+        <div v-if="form.photo" class="modal-hint">
           <input
             ref="photoInputRef"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png"
             style="display: none"
             @change="onPhotoSelected"
           />
-          <button class="meeko-btn" @click="photoInputRef?.click()">选择图片并识别</button>
-          <p class="recognize-tip">AI 识别后需确认内容再入库；识别失败会切换为手动录入</p>
+          <button class="meeko-btn" :disabled="form.recognizing" @click="photoInputRef?.click()">选择图片并识别</button>
+          <p v-if="recognizeError" class="modal-hint" role="alert">{{ recognizeError }}，可重新选择图片或填写下方表单。</p>
+          <p class="recognize-tip">仅支持 JPEG/PNG，最大5MB。识别结果需核对；未知字段留空，录入答案仅供参考。</p>
         </div>
         <div v-if="form.recognizing" class="modal-hint">AI 正在识别图片中的题目…</div>
 
@@ -227,7 +244,7 @@
             <textarea v-model="form.analysis" rows="2"></textarea>
           </div>
           <div class="modal-actions">
-            <button class="meeko-btn" :disabled="!form.stem" @click="saveForm">保存到错题本</button>
+            <button class="meeko-btn" :disabled="saving || form.recognizing || !form.stem.trim()" @click="saveForm">{{ saving ? '正在保存…' : '确认并保存' }}</button>
             <button class="meeko-btn meeko-btn-ghost" @click="closeForm">取消</button>
           </div>
         </template>
@@ -237,9 +254,32 @@
 </template>
 
 <script setup>
+import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
+import { planAPI } from '@/api/modules/plan'
+import { useStudentStore } from '@/stores/modules/student'
+
+const studentStore = useStudentStore()
+const practiceStorageKey = () => 'wrong-practice:' + studentStore.getUserId
+
+const reflecting = ref(false)
+const reflectionMessage = ref('')
+const reflectLearning = async () => {
+  if (reflecting.value) return
+  reflecting.value = true
+  reflectionMessage.value = ''
+  try {
+    const result = await planAPI.reflect()
+    reflectionMessage.value = result.message
+  } catch {
+    reflectionMessage.value = '审核请求失败，请稍后重试；请刷新学情页核对当前状态。'
+  } finally {
+    reflecting.value = false
+  }
+}
+
 
 // ===== 列表与筛选 =====
 const list = ref([])
@@ -259,7 +299,8 @@ const SOURCE_LABELS = {
   AGENT_EVAL: 'AI批改',
   TASK_SUBMIT: '任务',
   WORD_TRAIN: '单词训练',
-  MANUAL: '手动录入'
+  MANUAL: '手动录入',
+  RE_PRACTICE: '同类题重练'
 }
 const sourceLabel = (s) => SOURCE_LABELS[s] || s
 
@@ -290,7 +331,10 @@ const loadList = async () => {
     loading.value = false
   }
 }
-onMounted(loadList)
+onMounted(async () => {
+  await loadList()
+  await restoreRepractice()
+})
 
 const applyFilter = (value) => {
   filterStatus.value = value
@@ -328,7 +372,9 @@ const repractice = ref({
   question: null,
   answer: '',
   result: null,
-  wrongQuestionId: null
+  wrongQuestionId: null,
+  practiceId: null,
+  submitting: false
 })
 
 const quizOptions = computed(() => {
@@ -359,11 +405,19 @@ const startRepractice = async (wq) => {
     question: null,
     answer: '',
     result: null,
-    wrongQuestionId: wq.id
+    wrongQuestionId: wq.id,
+    practiceId: null,
+    submitting: false
   }
   try {
     const resp = await wrongQuestionsAPI.similar(wq.id)
     repractice.value.question = resp?.question || null
+    repractice.value.practiceId = resp?.practiceId || null
+    if (resp?.practiceId) {
+      sessionStorage.setItem(practiceStorageKey(), JSON.stringify({
+        wrongQuestionId: wq.id, practiceId: resp.practiceId
+      }))
+    }
     repractice.value.loading = false
     if (!repractice.value.question) {
       ElMessage.error('同类题生成失败，请稍后重试')
@@ -376,36 +430,57 @@ const startRepractice = async (wq) => {
 
 const submitRepractice = async () => {
   const state = repractice.value
-  const q = state.question
-  if (!state.answer) return
+  if (!state.answer || !state.practiceId || state.submitting) return
+  state.submitting = true
   try {
     const resp = await wrongQuestionsAPI.repractice(state.wrongQuestionId, {
-      stem: q.stem,
-      userAnswer: state.answer,
-      correctAnswer: q.answer ?? q.correctAnswer,
-      analysis: q.analysis,
-      knowledgePoint: q.knowledgePoint,
-      difficulty: q.difficulty
+      practiceId: state.practiceId,
+      userAnswer: state.answer
     })
     state.result = {
       correct: !!resp?.correct,
+      originalResolved: !!resp?.originalResolved,
+      correctAnswer: resp?.correctAnswer,
       analysis: resp?.analysis,
+      recommendationEvidence: resp?.recommendationEvidence,
       masteryDelta: resp?.masteryDelta || []
     }
     loadList()
   } catch (e) {
     ElMessage.error(e?.message || '提交失败，请重试')
+  } finally {
+    state.submitting = false
+  }
+}
+
+const restoreRepractice = async () => {
+  const saved = sessionStorage.getItem(practiceStorageKey())
+  if (!saved) return
+  try {
+    const ids = JSON.parse(saved)
+    const data = await wrongQuestionsAPI.practiceState(ids.wrongQuestionId, ids.practiceId)
+    repractice.value = {
+      visible: true, loading: false, question: data.question, answer: '',
+      result: data.result || null, wrongQuestionId: data.wrongQuestionId,
+      practiceId: data.practiceId, submitting: false
+    }
+  } catch {
+    sessionStorage.removeItem(practiceStorageKey())
+    ElMessage.warning('上次练习已失效或暂时无法读取，请重新开始重练')
   }
 }
 
 const closeRepractice = () => {
+  sessionStorage.removeItem(practiceStorageKey())
   repractice.value = {
     visible: false,
     loading: false,
     question: null,
     answer: '',
     result: null,
-    wrongQuestionId: null
+    wrongQuestionId: null,
+    practiceId: null,
+    submitting: false
   }
 }
 
@@ -420,12 +495,26 @@ const form = ref({
   userAnswer: '',
   correctAnswer: '',
   knowledgePoint: '',
-  difficulty: 3,
+  difficulty: null,
   analysis: ''
 })
 const photoInputRef = ref(null)
+const recognizeError = ref('')
+const saving = ref(false)
+const savedQuestion = ref(null)
+const draftRequestId = ref(crypto.randomUUID())
+const guide = ref({ id: null, loading: false, content: '' })
+const guideQuestion = async (question) => {
+  if (guide.value.loading) return
+  guide.value = { id: question.id, loading: true, content: '' }
+  try { guide.value.content = (await wrongQuestionsAPI.guide(question.id)).content }
+  catch (error) { guide.value.content = error?.message || '讲解失败，请重试' }
+  finally { guide.value.loading = false }
+}
 
 const openManual = () => {
+  draftRequestId.value = crypto.randomUUID()
+  recognizeError.value = ''
   form.value = {
     visible: true,
     photo: false,
@@ -436,12 +525,14 @@ const openManual = () => {
     userAnswer: '',
     correctAnswer: '',
     knowledgePoint: '',
-    difficulty: 3,
+    difficulty: null,
     analysis: ''
   }
 }
 
 const triggerPhoto = () => {
+  draftRequestId.value = crypto.randomUUID()
+  recognizeError.value = ''
   form.value = {
     visible: true,
     photo: true,
@@ -452,7 +543,7 @@ const triggerPhoto = () => {
     userAnswer: '',
     correctAnswer: '',
     knowledgePoint: '',
-    difficulty: 3,
+    difficulty: null,
     analysis: ''
   }
 }
@@ -461,6 +552,11 @@ const onPhotoSelected = async (e) => {
   const file = e.target.files?.[0]
   e.target.value = ''
   if (!file) return
+  if (!['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    recognizeError.value = '请选择5MB以内的 JPEG 或 PNG 图片'
+    return
+  }
+  recognizeError.value = ''
   form.value.recognizing = true
   try {
     const fd = new FormData()
@@ -474,18 +570,21 @@ const onPhotoSelected = async (e) => {
       draft?.correctAnswer && draft.correctAnswer !== 'null' ? draft.correctAnswer : ''
     form.value.knowledgePoint =
       draft?.knowledgePoint && draft.knowledgePoint !== 'null' ? draft.knowledgePoint : ''
-    form.value.difficulty = Number(draft?.difficulty) > 0 ? Number(draft.difficulty) : 3
+    form.value.difficulty = Number(draft?.difficulty) > 0 ? Number(draft.difficulty) : null
     form.value.analysis = draft?.analysis && draft.analysis !== 'null' ? draft.analysis : ''
     form.value.recognized = true
   } catch (err) {
     form.value.recognized = true
-    ElMessage.warning(err?.message || '图片识别失败，已切换为手动录入')
+    recognizeError.value = err?.message || '图片识别失败'
+    ElMessage.warning(recognizeError.value)
   } finally {
     form.value.recognizing = false
   }
 }
 
 const saveForm = async () => {
+  if (saving.value || form.value.recognizing || !form.value.stem.trim()) return
+  saving.value = true
   const f = form.value
   const options = f.optionsText.trim()
     ? f.optionsText
@@ -494,7 +593,8 @@ const saveForm = async () => {
         .filter(Boolean)
     : null
   try {
-    await wrongQuestionsAPI.add({
+    const saved = await wrongQuestionsAPI.add({
+      requestId: draftRequestId.value,
       sourceType: 'MANUAL',
       stem: f.stem,
       options,
@@ -502,17 +602,20 @@ const saveForm = async () => {
       correctAnswer: f.correctAnswer,
       analysis: f.analysis,
       knowledgePoint: f.knowledgePoint,
-      difficulty: f.difficulty
+      difficulty: f.difficulty === '' ? null : f.difficulty
     })
-    ElMessage.success('已加入错题本')
-    closeForm()
+    savedQuestion.value = saved
+    expanded.value = saved.id
+    ElMessage.success('已保存，可继续引导讲解和同类题练习')
+    form.value.visible = false
     loadList()
   } catch (e) {
     ElMessage.error(e?.message || '保存失败')
-  }
+  } finally { saving.value = false }
 }
 
 const closeForm = () => {
+  if (saving.value || form.value.recognizing) return
   form.value = {
     visible: false,
     photo: false,
@@ -523,7 +626,7 @@ const closeForm = () => {
     userAnswer: '',
     correctAnswer: '',
     knowledgePoint: '',
-    difficulty: 3,
+    difficulty: null,
     analysis: ''
   }
 }
@@ -853,7 +956,7 @@ const closeForm = () => {
   }
   .result-mastery {
     margin: 0;
-    color: #1d7d55;
+    color: var(--text-2);
     font-weight: 600;
   }
 }

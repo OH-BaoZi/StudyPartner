@@ -6,6 +6,11 @@
 **/.idea/
 **/.DS_Store
 
+# Local previews and Python bytecode
+_preview/
+**/__pycache__/
+**/*.py[cod]
+
 # Local Git metadata
 **/.git/
 

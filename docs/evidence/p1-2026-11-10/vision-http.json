@@ -1,0 +1,109 @@
+{
+  "startedAt": "2026-11-10T15:41:38.665682+08:00",
+  "synthetic": true,
+  "model": "glm-4.6v-flash",
+  "samples": [
+    {
+      "sample": "clear",
+      "attempts": [
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 776
+        },
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 219
+        }
+      ],
+      "expected": "editable question with unknown answer",
+      "passed": false
+    },
+    {
+      "sample": "blurred",
+      "attempts": [
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 242
+        },
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "未能从图片中识别出题目，请拍得更清晰一些",
+            "data": null
+          },
+          "elapsedMs": 2142
+        }
+      ],
+      "expected": "no question draft",
+      "passed": true
+    },
+    {
+      "sample": "rotated",
+      "attempts": [
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 225
+        },
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 233
+        }
+      ],
+      "expected": "editable question with unknown answer",
+      "passed": false
+    },
+    {
+      "sample": "no-question",
+      "attempts": [
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 204
+        },
+        {
+          "httpStatus": 200,
+          "response": {
+            "code": 400,
+            "message": "识别服务暂时不可用，请重试或手动录入",
+            "data": null
+          },
+          "elapsedMs": 235
+        }
+      ],
+      "expected": "no question draft",
+      "passed": false
+    }
+  ],
+  "completedAt": "2026-11-10T15:41:50.970372+08:00",
+  "passed": false
+}

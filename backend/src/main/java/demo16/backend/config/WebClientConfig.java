@@ -1,5 +1,6 @@
 package demo16.backend.config;
 
+import demo16.backend.ai.usage.AiUsageAudit;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -26,6 +27,18 @@ public class WebClientConfig {
     @Value("${embedding.api-key}")
     private String embeddingApiKey;
 
+    @Value("${ai.deepseek.model}")
+    private String chatModel;
+
+    @Value("${ai.vision.model}")
+    private String visionModel;
+
+    @Value("${ai.vision.provider:deepseek}")
+    private String visionProvider;
+
+    @Value("${embedding.model}")
+    private String embeddingModel;
+
     @Bean
     public WebClient.Builder webClientBuilder() {
         return WebClient.builder();
@@ -35,6 +48,7 @@ public class WebClientConfig {
     public WebClient aiWebClient() {
         return WebClient.builder()
                 .baseUrl(apiUrl)
+                .filter(AiUsageAudit.filter("deepseek", chatModel))
                 .defaultHeader("Authorization", "Bearer " + apiKey)
                 .defaultHeader("Content-Type", "application/json")
                 .build();
@@ -44,6 +58,7 @@ public class WebClientConfig {
     public WebClient visionWebClient() {
         return WebClient.builder()
                 .baseUrl(visionUrl)
+                .filter(AiUsageAudit.filter(visionProvider, visionModel))
                 .defaultHeader("Authorization", "Bearer " + visionApiKey)
                 .defaultHeader("Content-Type", "application/json")
                 .build();
@@ -53,6 +68,7 @@ public class WebClientConfig {
     public WebClient embeddingWebClient() {
         return WebClient.builder()
                 .baseUrl(embeddingUrl)
+                .filter(AiUsageAudit.filter("embedding", embeddingModel))
                 .defaultHeader("Authorization", "Bearer " + embeddingApiKey)
                 .defaultHeader("Content-Type", "application/json")
                 .build();

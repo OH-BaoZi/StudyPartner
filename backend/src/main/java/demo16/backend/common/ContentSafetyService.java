@@ -83,6 +83,11 @@ public class ContentSafetyService {
             Pattern.compile("(?i)(api[_-]?key|secret|password|access[_-]?token)\\s*[:=]\\s*\\S+")
     );
 
+    private static final Pattern RAW_SECRET = Pattern.compile(
+            "(?i)\\b(sk-[a-z0-9_-]{12,}|Bearer\\s+[a-z0-9._-]{16,}|eyJ[a-z0-9_-]+\\.[a-z0-9_-]+\\.[a-z0-9_-]+)");
+    private static final Pattern HIDDEN_REASONING = Pattern.compile(
+            "(?is)<(?:think|analysis|reasoning)>|(?:^|\\n)\\s*(?:Thought|思维链|内部推理)\\s*[:：]");
+
     /** 统一的安全拒答话术（不解释具体规则，避免被试探绕过） */
     private static final String REFUSAL_MESSAGE =
             "抱歉，这个问题我没办法帮你处理。我们可以聊聊英语学习——比如你的薄弱环节怎么突破，或者某道题的思路。";
@@ -156,6 +161,9 @@ public class ContentSafetyService {
             return CheckResult.pass();
         }
 
+        if (RAW_SECRET.matcher(output).find() || HIDDEN_REASONING.matcher(output).find()) {
+            return CheckResult.block("抱歉，刚才的回复出现了异常，请再问一次，我会重新为你解答。", "SENSITIVE_OUTPUT");
+        }
         for (Pattern p : INTERNAL_LEAK_PATTERNS) {
             if (p.matcher(output).find()) {
                 log.warn("模型输出包含内部实现细节，已拦截：pattern={}", p.pattern());

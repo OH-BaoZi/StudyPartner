@@ -1,0 +1,31 @@
+{
+	"startedAt":"2026-11-10T23:59:26.825483400+08:00",
+	"provider":"deepseek",
+	"model":"deepseek-flash",
+	"synthetic":true,
+	"sample":"clear",
+	"text":"If she ___ here, she would help us.\n\nA. is\n\nB. were\n\nC. will be\n\nD. has been",
+	"passed":true,
+	"attempts":[
+		{
+			"startedAt":"2026-11-10T23:59:26.826481900+08:00",
+			"provider":"deepseek",
+			"requestedModel":"deepseek-flash",
+			"status":"HTTP_OK",
+			"httpStatus":200,
+			"elapsedMs":985,
+			"responseModel":"deepseek-flash",
+			"usageSource":"provider_usage",
+			"usageState":"REPORTED",
+			"usage":{
+				"prompt_tokens":429,
+				"completion_tokens":27,
+				"total_tokens":456,
+				"prompt_cache_hit_tokens":0,
+				"prompt_cache_miss_tokens":429,
+				"cached_tokens":0
+			}
+		}
+	],
+	"elapsedMs":987
+}

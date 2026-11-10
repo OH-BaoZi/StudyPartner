@@ -31,6 +31,9 @@ public class RetrievalResult {
     /** 本次检索实际走的模式，取值见上方 MODE_* 常量 */
     private String mode = MODE_EMPTY;
 
+    /** 当前请求降级原因；固定代码，不回传供应商错误或密钥。 */
+    private String degradationReason;
+
     /** 关键词检索路径实际使用的关键词（向量命中时为空） */
     private List<String> keywords = new ArrayList<>();
 

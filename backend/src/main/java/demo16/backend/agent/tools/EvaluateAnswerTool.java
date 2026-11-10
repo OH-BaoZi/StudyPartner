@@ -3,12 +3,8 @@ package demo16.backend.agent.tools;
 import com.alibaba.fastjson2.JSONObject;
 import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
-import demo16.backend.agent.AgentTool;
 import demo16.backend.ai.context.PromptContextService;
-import demo16.backend.entity.WrongQuestion;
 import demo16.backend.service.AI.AIService;
-import demo16.backend.service.KnowledgeMasteryService;
-import demo16.backend.service.wrong.WrongQuestionService;
 import demo16.backend.util.JsonTolerance;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,10 +16,8 @@ import java.util.Map;
 /**
  * 工具：批改学生作答并给出针对性反馈。
  *
- * <p>与出题工具配对，构成「出题 → 作答 → 批改 → 反思」的最小闭环。
- * 反馈必须说明**错因**（而不只是对错），这是产品对比传统题库的核心差异。
- * 批改 prompt 额外注入目标知识点掌握度（buildFocus），让反馈能点名学生的真实水平。
- * 批改成功后回写知识点掌握度（记忆闭环），失败不影响批改主流程。
+ * <p>题干与参考答案来自对话，尚未绑定服务端可信练习，因此只提供教学反馈。
+ * 正式判分、错题和掌握度写入由可信练习提交链路负责。
  */
 @Slf4j
 @Component
@@ -31,17 +25,11 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
 
     private final AIService aiService;
     private final PromptContextService promptContextService;
-    private final KnowledgeMasteryService knowledgeMasteryService;
-    private final WrongQuestionService wrongQuestionService;
 
     public EvaluateAnswerTool(AIService aiService,
-                              PromptContextService promptContextService,
-                              KnowledgeMasteryService knowledgeMasteryService,
-                              WrongQuestionService wrongQuestionService) {
+                              PromptContextService promptContextService) {
         this.aiService = aiService;
         this.promptContextService = promptContextService;
-        this.knowledgeMasteryService = knowledgeMasteryService;
-        this.wrongQuestionService = wrongQuestionService;
     }
 
     @Override
@@ -51,10 +39,10 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
 
     @Override
     public String description() {
-        return "批改学生对某道题目的作答，返回是否正确、得分与**错因分析**。"
+        return "针对对话中的题目提供 AI 参考批改、得分与错因分析，不写入错题、掌握度或学习记录。"
                 + "当学生提交了答案（如\"我选B\"\"我的答案是……\"）需要判断对错，"
                 + "或需要针对错误给出讲解时调用。"
-                + "批改后请结合错因继续引导，而不是只报对错。";
+                + "请说明这是教学参考；需要计入学习记录时，引导学生在正式练习页面提交。";
     }
 
     @Override
@@ -70,7 +58,7 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
                 "description", "学生的作答内容。"));
         props.put("correctAnswer", Map.of(
                 "type", "string",
-                "description", "标准答案。若已知请提供，可显著提高批改准确度。"));
+                "description", "对话提供的参考答案，未经服务端题目记录验证，不是可信判分依据。"));
         props.put("questionType", Map.of(
                 "type", "string",
                 "description", "题型，例如 单选/填空/翻译/写作。默认为单选。"));
@@ -81,7 +69,7 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         props.put("difficulty", Map.of(
                 "type", "integer",
                 "description", "题目难度 1-5（若已知，如出题时标注的难度）。"
-                        + "用于按难度加权更新知识点掌握度，未知可省略。"));
+                        + "仅用于教学反馈，不更新知识点掌握度，未知可省略。"));
         props.put("studentId", Map.of(
                 "type", "string",
                 "description", "学生ID。无需填写，服务端会自动注入当前登录学生。"));
@@ -93,6 +81,9 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
     @Override
     public Map<String, Object> execute(Map<String, Object> arguments, AgentContext context) {
         Map<String, Object> result = new LinkedHashMap<>();
+        result.put("evaluationMode", "AI_FEEDBACK_ONLY");
+        result.put("masteryUpdated", false);
+        result.put("wrongQuestionRecorded", false);
 
         String stem = str(arguments.get("stem"));
         String studentAnswer = str(arguments.get("studentAnswer"));
@@ -112,12 +103,6 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
             questionType = "单选";
         }
         String knowledgePoint = str(arguments.get("knowledgePoint"));
-        // 难度：模型显式提供优先，否则取出题时登记的难度，都没有按 null（加权公式按中等难度 3 处理）
-        Integer difficulty = toIntOrNull(arguments.get("difficulty"));
-        if (difficulty == null && context != null) {
-            difficulty = context.findDifficultyByStem(stem);
-        }
-
         // 目标知识点掌握度精注入：批改反馈能结合学生对该知识点的真实水平
         String focus = knowledgePoint == null ? ""
                 : promptContextService.buildFocus(
@@ -143,7 +128,7 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         if (parsed == null) {
             result.put("parsed", false);
             result.put("rawContent", String.valueOf(content));
-            result.put("instruction", "批改结果未能结构化，请据此整理后回复学生。");
+            result.put("instruction", "批改结果未能结构化，只能整理为教学参考；本次未更新学习记录。");
             return result;
         }
 
@@ -153,89 +138,9 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         result.put("errorType", parsed.getString("errorType"));
         result.put("feedback", parsed.getString("feedback"));
         result.put("explanation", parsed.getString("explanation"));
-        // 明确提示模型：批改之后应继续引导，体现产品的教学理念
-        result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。");
-
-        // 记忆闭环：批改成功后回写知识点掌握度（updateByWeakPoints 内部做名称→图谱节点匹配，
-        // 匹配不到时静默跳过，绝不阻塞批改主流程）
-        if (context != null) {
-            context.setQuizEvaluated(true);
-        }
-        boolean masteryUpdated = false;
-        String knowledge = knowledgePoint;
-        if ((knowledge == null || knowledge.isBlank()) && context != null) {
-            knowledge = context.findKnowledgeByStem(stem);
-        }
-        if (knowledge != null && !knowledge.isBlank() && studentId != null && !studentId.isBlank()) {
-            try {
-                int correctCount = Boolean.TRUE.equals(parsed.getBoolean("isCorrect")) ? 1 : 0;
-                List<demo16.backend.dto.MasteryDeltaDTO> deltas = knowledgeMasteryService
-                        .updateByWeakPointsWithDelta(studentId, List.of(knowledge), correctCount, 1, difficulty);
-                masteryUpdated = !deltas.isEmpty();
-                if (context != null) {
-                    deltas.forEach(context::registerMasteryDelta);
-                }
-                if (knowledgePoint != null && context != null) {
-                    context.registerQuestionKnowledge(stem, knowledgePoint, difficulty);
-                }
-            } catch (Exception e) {
-                log.warn("批改后回写掌握度失败（不阻塞主流程）：{}", e.getMessage());
-            }
-        }
-        result.put("masteryUpdated", masteryUpdated);
-        if (masteryUpdated) {
-            result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。"
-                    + "可顺带提及：这次练习已计入该知识点的掌握度记录。");
-        }
-
-        // 错题自动入库（Phase B1）：批改判错 → 错题本留痕，供错题本页/重练/agent 查询。
-        // 失败不阻塞批改主流程
-        if (studentId != null && !studentId.isBlank()
-                && !Boolean.TRUE.equals(parsed.getBoolean("isCorrect"))) {
-            try {
-                String analysis = buildAnalysis(parsed);
-                wrongQuestionService.recordWrong(studentId, WrongQuestion.SOURCE_AGENT_EVAL, null,
-                        stem, null, studentAnswer,
-                        correctAnswer != null ? correctAnswer : parsed.getString("correctAnswer"),
-                        analysis, knowledge, difficulty);
-                result.put("wrongQuestionRecorded", true);
-                result.put("instruction", "请结合错因引导学生理解，采用提问方式，不要直接公布完整答案。"
-                        + "可顺带用一句话告知学生：这道题已自动收进错题本，之后可在错题本里重练同类题"
-                        + (masteryUpdated ? "，本次作答也已计入掌握度。" : "。"));
-            } catch (Exception e) {
-                log.warn("错题入库失败（不阻塞主流程）：{}", e.getMessage());
-            }
-        }
+        result.put("instruction", "请结合错因提问并引导学生理解，明确这是 AI 参考反馈。"
+                + "本次未写入错题、掌握度或学习记录；如需正式记录，请在练习页面提交。");
         return result;
-    }
-
-    /** 错因分析文案：错因类别 + 解析拼接 */
-    private String buildAnalysis(JSONObject parsed) {
-        StringBuilder sb = new StringBuilder();
-        String errorType = parsed.getString("errorType");
-        String explanation = parsed.getString("explanation");
-        if (errorType != null && !errorType.isBlank() && !"null".equalsIgnoreCase(errorType)) {
-            sb.append("错因：").append(errorType);
-        }
-        if (explanation != null && !explanation.isBlank() && !"null".equalsIgnoreCase(explanation)) {
-            if (sb.length() > 0) {
-                sb.append("\n");
-            }
-            sb.append(explanation);
-        }
-        return sb.length() > 0 ? sb.toString() : null;
-    }
-
-    /** 宽松取整型参数（难度等）；空/非法返回 null */
-    private Integer toIntOrNull(Object v) {
-        if (v == null) return null;
-        if (v instanceof Number n) return n.intValue();
-        try {
-            String s = String.valueOf(v).trim();
-            return s.isEmpty() ? null : Integer.parseInt(s);
-        } catch (NumberFormatException e) {
-            return null;
-        }
     }
 
     private String buildPrompt(String stem, String studentAnswer, String correctAnswer,
@@ -249,7 +154,7 @@ public class EvaluateAnswerTool implements AgentCapabilityTool {
         p.append("【题目】\n").append(stem).append("\n\n");
         p.append("【学生作答】\n").append(studentAnswer).append("\n\n");
         if (correctAnswer != null && !correctAnswer.isBlank()) {
-            p.append("【标准答案】\n").append(correctAnswer).append("\n\n");
+            p.append("【对话提供的参考答案（未验证，需独立核对）】\n").append(correctAnswer).append("\n\n");
         }
 
         p.append("【批改要求】\n")

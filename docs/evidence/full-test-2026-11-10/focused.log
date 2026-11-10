@@ -1,0 +1,64 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ---------------------------< demo16:backend >---------------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 25 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 223 source files with javac [debug parameters release 17] to target\classes
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/main/java/demo16/backend/function/VocabularyTool.java: ĳЩ�����ļ�ʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/main/java/demo16/backend/function/VocabularyTool.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ backend ---
+[INFO] skip non existing resourceDirectory E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 41 source files with javac [debug parameters release 17] to target\test-classes
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: E:\CodeLearning\��ѧ����\StudyAgent\backend\src\test\java\demo16\backend\P2CostAcceptanceTest.javaʹ����δ�����򲻰�ȫ�Ĳ�����
+[INFO] /E:/CodeLearning/��ѧ����/StudyAgent/backend/src/test/java/demo16/backend/P2CostAcceptanceTest.java: �й���ϸ��Ϣ, ��ʹ�� -Xlint:unchecked ���±��롣
+[INFO] 
+[INFO] --- surefire:3.2.5:test (default-test) @ backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running demo16.backend.agent.AgentWriteAuthorizationTest
+Java HotSpot(TM) 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+17:37:56.510 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:37:57.069 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:37:57.071 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:37:57.073 [main] INFO demo16.backend.agent.ToolRegistry -- Agent ����ע����ɣ��� 1 ����[save_plan]
+17:37:57.079 [main] INFO demo16.backend.agent.AgentOrchestrator -- ���� save_plan ִ�гɹ�����ʱ 1ms
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.10 s -- in demo16.backend.agent.AgentWriteAuthorizationTest
+[INFO] Running demo16.backend.agent.EvaluateAnswerSafetyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.207 s -- in demo16.backend.agent.EvaluateAnswerSafetyTest
+[INFO] Running demo16.backend.service.ChatReflectionEvidenceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.090 s -- in demo16.backend.service.ChatReflectionEvidenceTest
+[INFO] Running demo16.backend.service.DiagnosisFailureSafetyTest
+17:37:57.527 [main] ERROR demo16.backend.service.AI.AIService -- JSON ����ʧ�ܣ�offset 1, character n, line 1, column 2, fastjson-version 2.0.43 not JSON
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.116 s -- in demo16.backend.service.DiagnosisFailureSafetyTest
+[INFO] Running demo16.backend.service.PlanReflectionSafetyTest
+17:37:57.879 [main] WARN demo16.backend.service.impl.PlanReflectionServiceImpl -- ѧ�鷴˼���� Agent δͨ���������ɻ���null
+17:37:57.882 [main] WARN demo16.backend.service.impl.PlanReflectionServiceImpl -- ѧ�鷴˼���δͨ���ṹ/�仯����У�飬�ܾ����ǵ�ǰ����
+17:37:57.898 [main] INFO demo16.backend.service.impl.PlanReflectionServiceImpl -- ѧ���ع���ɣ��Ի���ϰ��studentId=s1��ѧ���Ѹ��¡��ܽ᣺null
+17:37:57.903 [main] INFO demo16.backend.service.impl.PlanReflectionServiceImpl -- û��������ѧϰ֤�ݣ�������ǰ���� studentId=s1
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.354 s -- in demo16.backend.service.PlanReflectionSafetyTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  35.874 s
+[INFO] Finished at: 2026-11-10T17:37:57+08:00
+[INFO] ------------------------------------------------------------------------

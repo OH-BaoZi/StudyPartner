@@ -147,6 +147,7 @@
               <p>AI 正在分析您的学情画像,生成个性化计划...</p>
             </div>
 
+            <RecommendationEvidence v-if="planStore.currentPlan" :evidence="planStore.recommendationEvidence" label="已保存的下一轮安排与依据" />
             <div class="timeline-slots" ref="timelineRef">
               <div
                 v-for="slot in timeSlots"
@@ -161,7 +162,7 @@
                 <div class="slot-content">
                   <div
                     v-for="(item, idx) in slot.items"
-                    :key="item.id"
+                    :key="item.moduleId"
                     class="scheduled-item"
                     draggable="true"
                     @dragstart="onReorderStart($event, slot.id, idx)"
@@ -202,21 +203,25 @@
 </template>
 
 <script setup>
+// @ts-check
+/** @typedef {import('@/types/learning').StudentProfile} StudentProfile */
 import { ref, computed, onMounted } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { useAuth } from '@/composables/useAuth'
 import { diagnosisAPI } from '@/api/modules/diagnosis'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
 
 const userStore = useStudentStore()
 const planStore = usePlanStore()
 const { openLogin } = useAuth()
 const generating = ref(false)
+const confirmingPlan = ref(false)
 const timelineRef = ref(null)
 
 // ==================== 学情档案 ====================
-const profile = ref(null)
+const profile = ref(/** @type {StudentProfile | null} */ (null))
 const profileLoaded = ref(false)
 
 const EXAM_TYPE_LABELS = {
@@ -251,7 +256,7 @@ const formatDiagnosedAt = computed(() => {
 })
 
 // 上一份诊断快照（时间序倒数第二份），用于计算六维"较上次"变化
-const prevSnapshot = ref(null)
+const prevSnapshot = ref(/** @type {StudentProfile | null} */ (null))
 
 const deltaOf = (current, before) => {
   if (current == null || before == null) return null
@@ -260,8 +265,8 @@ const deltaOf = (current, before) => {
 }
 
 const dimensions = computed(() => {
-  const p = profile.value || {}
-  const prev = prevSnapshot.value || {}
+  const p = /** @type {Partial<StudentProfile>} */ (profile.value || {})
+  const prev = /** @type {Partial<StudentProfile>} */ (prevSnapshot.value || {})
   return [
     {
       key: 'vocab',
@@ -422,9 +427,9 @@ const currentModules = computed(() => {
   return cat ? cat.modules : []
 })
 
-const dragItem = ref(null)
+const dragItem = ref(/** @type {import('@/types/learning').PlanTask | null} */ (null))
 const dragOverSlot = ref(null)
-const reorderData = ref(null)
+const reorderData = ref(/** @type {{ fromSlotId: string, fromIdx: number } | null} */ (null))
 
 const getModuleIcon = (category, moduleId) => {
   const cat = categories.find((c) => c.key === category)
@@ -500,12 +505,17 @@ onMounted(async () => {
 
 // AI智能生成学习计划
 const handleAIGenerate = async () => {
+  if (aiGenerating.value || confirmingPlan.value) return
+  confirmingPlan.value = true
+  try {
+    await ElMessageBox.confirm('将根据最新学情生成并保存新计划，替换当前生效计划。是否继续？', '确认生成学习计划', { confirmButtonText: '生成并保存', cancelButtonText: '取消' })
+  } catch { return } finally { confirmingPlan.value = false }
   try {
     await planStore.generateByAI(userStore.getUserId, profile.value?.examType)
-    ElMessage.success('AI 已根据您的学情生成学习计划!')
+    ElMessage.success('新计划已保存并生效，可查看任务依据与调整记录')
   } catch (error) {
     console.error(error)
-    ElMessage.error(error?.response?.data?.message || '生成失败,请先进行学情诊断')
+    ElMessage.error(error instanceof Error ? error.message : '生成失败,请先进行学情诊断')
   }
 }
 
@@ -515,6 +525,11 @@ const handleGenerate = async () => {
     ElMessage.warning('请先拖拽添加学习任务')
     return
   }
+  if (generating.value || confirmingPlan.value) return
+  confirmingPlan.value = true
+  try {
+    await ElMessageBox.confirm('保存当前编排并替换生效计划？', '确认保存', { confirmButtonText: '保存', cancelButtonText: '取消' })
+  } catch { return } finally { confirmingPlan.value = false }
   generating.value = true
   try {
     await planStore.savePlan(userStore.getUserId, profile.value?.examType)

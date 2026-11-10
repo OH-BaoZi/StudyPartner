@@ -1,0 +1,128 @@
+{
+  "finalRun": true,
+  "startedAt": "2026-11-09T15:58:55.517Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-home-final.png",
+      "note": "空账号：先诊断，无虚构成绩",
+      "url": "/"
+    },
+    {
+      "screenshot": "final-profile.png",
+      "note": "三次真实批改后反思：六维画像与知识点分别记录",
+      "url": "/plan/overview"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "final-plan.png",
+      "note": "用户显式请求保存的新计划：最新3次练习证据",
+      "url": "/learning/tasks"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/practice/24eb5221-2903-47d7-b6f0-52f8c40997f4",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "mobile-practice-final.png",
+      "note": "390×844：滚动到完成按钮并核对可点击区域",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "mobileDoneButton": {
+        "x": 52,
+        "y": 670.90625,
+        "width": 72,
+        "height": 43,
+        "top": 670.90625,
+        "right": 124,
+        "bottom": 713.90625,
+        "left": 52,
+        "viewport": 844,
+        "page": 390
+      },
+      "clickedAndClosed": true
+    },
+    {
+      "realRagCitation": {
+        "index": "[1]",
+        "source": "来源：伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02",
+        "snippet": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。",
+        "trace": [
+          "检索「虚拟语气 条件句 if 与真实条件句 区别」 · 向量+关键词混合检索 · 命中 5 条"
+        ],
+        "body": "我查到了两条正好对应的资料，也确认了你的学情：虚拟语气掌握度 36%，是目前唯一被追踪的知识点，状态为“严重薄弱”。这两句话的区别恰恰是虚拟语气最容易混的地方，我们一起看清楚。\n\n两句话的本质区别\n\nIf I were you, I would check the evidence.\n\n这是与现在事实相反的假设：我不可能是你，所以这是不真实的想象。\n结构：if 从句用一般过去式，be 动词在正式表达中统一用 were；主句用 would/could/might + 动词原形 2。\n资料特别提醒：这里的过去式不是表示过去发生的事，而是表示“当前不真实的假设”；同时要“先判断时间和事实，再选动词形式” 2。\n\nIf it rains tomorrow, we will stay indoors.\n\n这是真实条件句：明天下雨是有可能发生的，条件被视为真实可能。\n结构：if 从句用一般现在时表达将来，主句用 will + 动词原形；从句通常不写 will rain 1。\n资料强调：它与虚拟语气的分界在于“条件被看作真实可能，而不是与事实相反” 1。\n一句话记住判断标准\n\n先问自己：这个条件在现实中可能成真吗？\n\n可能成真 → 真实条件句（if + 一般现在时，主句 will do）1\n与事实相反、只是想象 → 虚拟语气（if + 过去式 / were，主句 would do）2\n现在请你判断\n\n我给你一个句子，你按上面的标准走一遍：\n\nIf I had more time, I would learn Japanese.\n\n请回答我两个问题：\n\n说话人“有更多时间”这件事，在现实中是成立还是不成立？\n根据第 1 问的答案，这个句子属于真实条件句还是虚拟语气？if 从句为什么用 had 而不是 have？\n\n你先自己推一遍，再告诉我答案；如果卡住了，我再给你更细的提示。",
+        "badges": [
+          "2",
+          "2",
+          "1",
+          "1",
+          "1",
+          "2"
+        ],
+        "wire": "event:phase\ndata:\"\\u6b63\\u5728\\u5206\\u6790\\u4f60\\u7684\\u95ee\\u9898\\u2026\"\n\nevent:phase\ndata:\"\\u6b63\\u5728\\u68c0\\u7d22\\u5b66\\u4e60\\u8d44\\u6599\\u2026\"\n\nevent:phase\ndata:\"\\u6b63\\u5728\\u5206\\u6790\\u4f60\\u7684\\u77e5\\u8bc6\\u70b9\\u638c\\u63e1\\u5ea6\\u2026\"\n\nevent:phase\ndata:\"\\u6b63\\u5728\\u751f\\u6210\\u5e76\\u68c0\\u67e5\\u56de\\u7b54\\u2026\"\n\nevent:token\ndata:\"\\u6211\\u67e5\\u5230\\u4e86\\u4e24\\u6761\\u6b63\\u597d\\u5bf9\\u5e94\\u7684\\u8d44\\u6599\\uff0c\\u4e5f\\u786e\\u8ba4\\u4e86\\u4f60\\u7684\\u5b66\\u60c5\\uff1a**\\u865a\\u62df\\u8bed\\u6c14\\u638c\\u63e1\\u5ea6 36%\\uff0c\\u662f\\u76ee\\u524d\\u552f\\u4e00\\u88ab\\u8ffd\\u8e2a\\u7684\\u77e5\\u8bc6\\u70b9\\uff0c\\u72b6\\u6001\\u4e3a\\u201c\\u4e25\\u91cd\\u8584\\u5f31\\u201d**\\u3002\\u8fd9\\u4e24\\u53e5\\u8bdd\\u7684\\u533a\\u522b\\u6070\\u6070\\u662f\\u865a\\u62df\\u8bed\\u6c14\\u6700\\u5bb9\\u6613\\u6df7\\u7684\\u5730\\u65b9\\uff0c\\u6211\\u4eec\\u4e00\\u8d77\\u770b\\u6e05\\u695a\\u3002\\n\\n## \\u4e24\\u53e5\\u8bdd\\u7684\\u672c\\u8d28\\u533a\\u522b\\n\\n**If I were you, I wo\"\n\nevent:token\ndata:\"uld check the evidence.**\\n- \\u8fd9\\u662f**\\u4e0e\\u73b0\\u5728\\u4e8b\\u5b9e\\u76f8\\u53cd**\\u7684\\u5047\\u8bbe\\uff1a\\u6211\\u4e0d\\u53ef\\u80fd\\u662f\\u4f60\\uff0c\\u6240\\u4ee5\\u8fd9\\u662f\\u4e0d\\u771f\\u5b9e\\u7684\\u60f3\\u8c61\\u3002\\n- \\u7ed3\\u6784\\uff1aif \\u4ece\\u53e5\\u7528**\\u4e00\\u822c\\u8fc7\\u53bb\\u5f0f**\\uff0cbe \\u52a8\\u8bcd\\u5728\\u6b63\\u5f0f\\u8868\\u8fbe\\u4e2d\\u7edf\\u4e00\\u7528 **were**\\uff1b\\u4e3b\\u53e5\\u7528 would/could/mig\"\n\nevent:token\ndata:\"ht + \\u52a8\\u8bcd\\u539f\\u5f62 [2]\\u3002\\n- \\u8d44\\u6599\\u7279\\u522b\\u63d0\\u9192\\uff1a\\u8fd9\\u91cc\\u7684\\u8fc7\\u53bb\\u5f0f**\\u4e0d\\u662f\\u8868\\u793a\\u8fc7\\u53bb\\u53d1\\u751f\\u7684\\u4e8b**\\uff0c\\u800c\\u662f\\u8868\\u793a\\u201c\\u5f53\\u524d\\u4e0d\\u771f\\u5b9e\\u7684\\u5047\\u8bbe\\u201d\\uff1b\\u540c\\u65f6\\u8981\\u201c\\u5148\\u5224\\u65ad\\u65f6\\u95f4\\u548c\\u4e8b\\u5b9e\\uff0c\\u518d\\u9009\\u52a8\\u8bcd\\u5f62\\u5f0f\\u201d [2]\\u3002\\n\\n**If it rains tomorrow, we will stay indo\"\n\nevent:token\ndata:\"ors.**\\n- \\u8fd9\\u662f**\\u771f\\u5b9e\\u6761\\u4ef6\\u53e5**\\uff1a\\u660e\\u5929\\u4e0b\\u96e8\\u662f\\u6709\\u53ef\\u80fd\\u53d1\\u751f\\u7684\\uff0c\\u6761\\u4ef6\\u88ab\\u89c6\\u4e3a\\u771f\\u5b9e\\u53ef\\u80fd\\u3002\\n- \\u7ed3\\u6784\\uff1aif \\u4ece\\u53e5\\u7528**\\u4e00\\u822c\\u73b0\\u5728\\u65f6**\\u8868\\u8fbe\\u5c06\\u6765\\uff0c\\u4e3b\\u53e5\\u7528 **will + \\u52a8\\u8bcd\\u539f\\u5f62**\\uff1b\\u4ece\\u53e5\\u901a\\u5e38\\u4e0d\\u5199 will rain [1]\\u3002\\n- \\u8d44\\u6599\\u5f3a\\u8c03\\uff1a\\u5b83\\u4e0e\\u865a\\u62df\\u8bed\\u6c14\\u7684\\u5206\\u754c\\u5728\"\n\nevent:token\ndata:\"\\u4e8e\\u201c\\u6761\\u4ef6\\u88ab\\u770b\\u4f5c\\u771f\\u5b9e\\u53ef\\u80fd\\uff0c\\u800c\\u4e0d\\u662f\\u4e0e\\u4e8b\\u5b9e\\u76f8\\u53cd\\u201d [1]\\u3002\\n\\n## \\u4e00\\u53e5\\u8bdd\\u8bb0\\u4f4f\\u5224\\u65ad\\u6807\\u51c6\\n\\n\\u5148\\u95ee\\u81ea\\u5df1\\uff1a**\\u8fd9\\u4e2a\\u6761\\u4ef6\\u5728\\u73b0\\u5b9e\\u4e2d\\u53ef\\u80fd\\u6210\\u771f\\u5417\\uff1f**\\n- \\u53ef\\u80fd\\u6210\\u771f \\u2192 \\u771f\\u5b9e\\u6761\\u4ef6\\u53e5\\uff08if + \\u4e00\\u822c\\u73b0\\u5728\\u65f6\\uff0c\\u4e3b\\u53e5 will do\\uff09[1]\\n- \\u4e0e\\u4e8b\\u5b9e\\u76f8\\u53cd\\u3001\\u53ea\\u662f\\u60f3\\u8c61 \\u2192 \\u865a\\u62df\\u8bed\\u6c14\\uff08i\"\n\nevent:token\ndata:\"f + \\u8fc7\\u53bb\\u5f0f / were\\uff0c\\u4e3b\\u53e5 would do\\uff09[2]\\n\\n## \\u73b0\\u5728\\u8bf7\\u4f60\\u5224\\u65ad\\n\\n\\u6211\\u7ed9\\u4f60\\u4e00\\u4e2a\\u53e5\\u5b50\\uff0c\\u4f60\\u6309\\u4e0a\\u9762\\u7684\\u6807\\u51c6\\u8d70\\u4e00\\u904d\\uff1a\\n\\n> **If I had more time, I would learn Japanese.**\\n\\n\\u8bf7\\u56de\\u7b54\\u6211\\u4e24\\u4e2a\\u95ee\\u9898\\uff1a\\n1. \"\n\nevent:token\ndata:\"\\u8bf4\\u8bdd\\u4eba\\u201c\\u6709\\u66f4\\u591a\\u65f6\\u95f4\\u201d\\u8fd9\\u4ef6\\u4e8b\\uff0c\\u5728\\u73b0\\u5b9e\\u4e2d\\u662f**\\u6210\\u7acb**\\u8fd8\\u662f**\\u4e0d\\u6210\\u7acb**\\uff1f\\n2. \\u6839\\u636e\\u7b2c 1 \\u95ee\\u7684\\u7b54\\u6848\\uff0c\\u8fd9\\u4e2a\\u53e5\\u5b50\\u5c5e\\u4e8e**\\u771f\\u5b9e\\u6761\\u4ef6\\u53e5**\\u8fd8\\u662f**\\u865a\\u62df\\u8bed\\u6c14**\\uff1fif \\u4ece\\u53e5\\u4e3a\\u4ec0\\u4e48\\u7528 **had** \\u800c\\u4e0d\\u662f **have**\\uff1f\\n\\n\\u4f60\\u5148\\u81ea\\u5df1\\u63a8\\u4e00\\u904d\\uff0c\\u518d\\u544a\\u8bc9\\u6211\\u7b54\\u6848\\uff1b\\u5982\\u679c\\u5361\\u4f4f\"\n\nevent:token\ndata:\"\\u4e86\\uff0c\\u6211\\u518d\\u7ed9\\u4f60\\u66f4\\u7ec6\\u7684\\u63d0\\u793a\\u3002\"\n\nevent:done\ndata:{\"content\":\"我查到了两条正好对应的资料，也确认了你的学情：**虚拟语气掌握度 36%，是目前唯一被追踪的知识点，状态为“严重薄弱”**。这两句话的区别恰恰是虚拟语气最容易混的地方，我们一起看清楚。\\n\\n## 两句话的本质区别\\n\\n**If I were you, I would check the evidence.**\\n- 这是**与现在事实相反**的假设：我不可能是你，所以这是不真实的想象。\\n- 结构：if 从句用**一般过去式**，be 动词在正式表达中统一用 **were**；主句用 would/could/might + 动词原形 [2]。\\n- 资料特别提醒：这里的过去式**不是表示过去发生的事**，而是表示“当前不真实的假设”；同时要“先判断时间和事实，再选动词形式” [2]。\\n\\n**If it rains tomorrow, we will stay indoors.**\\n- 这是**真实条件句**：明天下雨是有可能发生的，条件被视为真实可能。\\n- 结构：if 从句用**一般现在时**表达将来，主句用 **will + 动词原形**；从句通常不写 will rain [1]。\\n- 资料强调：它与虚拟语气的分界在于“条件被看作真实可能，而不是与事实相反” [1]。\\n\\n## 一句话记住判断标准\\n\\n先问自己：**这个条件在现实中可能成真吗？**\\n- 可能成真 → 真实条件句（if + 一般现在时，主句 will do）[1]\\n- 与事实相反、只是想象 → 虚拟语气（if + 过去式 / were，主句 would do）[2]\\n\\n## 现在请你判断\\n\\n我给你一个句子，你按上面的标准走一遍：\\n\\n> **If I had more time, I would learn Japanese.**\\n\\n请回答我两个问题：\\n1. 说话人“有更多时间”这件事，在现实中是**成立**还是**不成立**？\\n2. 根据第 1 问的答案，这个句子属于**真实条件句**还是**虚拟语气**？if 从句为什么用 **had** 而不是 **have**？\\n\\n你先自己推一遍，再告诉我答案；如果卡住了，我再给你更细的提示。\",\"sessionId\":\"session-1794239942707\",\"profileUpdate\":null,\"diagnosisFlow\":null,\"agentTrace\":[{\"tool\":\"search_materials\",\"costMs\":52,\"success\":true,\"label\":\"检索学习资料\",\"detail\":{\"query\":\"虚拟语气 条件句 if 与真实条件句 区别\",\"mode\":\"HYBRID\",\"found\":5,\"degradationReason\":null,\"citations\":[{\"index\":1,\"id\":2,\"title\":\"[P0合成资料] 真实条件句：将来可能发生\",\"type\":\"GRAMMAR\",\"topic\":\"真实条件句\",\"difficulty\":2,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02\",\"sourceUrl\":null,\"audioUrl\":null,\"content\":\"真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。\",\"snippet\":\"真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。\"},{\"index\":2,\"id\":1,\"title\":\"[P0合成资料] 虚拟语气：与现在事实相反\",\"type\":\"GRAMMAR\",\"topic\":\"虚拟语气\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01\",\"sourceUrl\":null,\"audioUrl\":null,\"content\":\"与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。\",\"snippet\":\"与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。\"},{\"index\":3,\"id\":4,\"title\":\"[P0合成资料] 宾语从句：陈述语序与连接词\",\"type\":\"GRAMMAR\",\"topic\":\"宾语从句\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04\",\"sourceUrl\":null,\"audioUrl\":null,\"content\":\"宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。\",\"snippet\":\"宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。\"},{\"index\":4,\"id\":8,\"title\":\"[P0合成资料] 同义替换：意义与范围都要一致\",\"type\":\"READING\",\"topic\":\"同义替换\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M08\",\"sourceUrl\":null,\"audioUrl\":null,\"content\":\"四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。\",\"snippet\":\"四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。\"},{\"index\":5,\"id\":11,\"title\":\"[P0合成资料] 议论文段落：观点证据解释\",\"type\":\"READING\",\"topic\":\"写作论证\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M11\",\"sourceUrl\":null,\"audioUrl\":null,\"content\":\"议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。\",\"snippet\":\"议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。\"}]}},{\"tool\":\"get_knowledge_mastery\",\"costMs\":5,\"success\":true,\"label\":\"查询知识点掌握度\",\"detail\":null}],\"citations\":[{\"index\":1,\"id\":2,\"title\":\"[P0合成资料] 真实条件句：将来可能发生\",\"materialType\":\"GRAMMAR\",\"topic\":\"真实条件句\",\"difficulty\":2,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02\",\"sourceUrl\":null,\"snippet\":\"真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。\"},{\"index\":2,\"id\":1,\"title\":\"[P0合成资料] 虚拟语气：与现在事实相反\",\"materialType\":\"GRAMMAR\",\"topic\":\"虚拟语气\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01\",\"sourceUrl\":null,\"snippet\":\"与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。\"},{\"index\":3,\"id\":4,\"title\":\"[P0合成资料] 宾语从句：陈述语序与连接词\",\"materialType\":\"GRAMMAR\",\"topic\":\"宾语从句\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04\",\"sourceUrl\":null,\"snippet\":\"宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。\"},{\"index\":4,\"id\":8,\"title\":\"[P0合成资料] 同义替换：意义与范围都要一致\",\"materialType\":\"READING\",\"topic\":\"同义替换\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M08\",\"sourceUrl\":null,\"snippet\":\"四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。\"},{\"index\":5,\"id\":11,\"title\":\"[P0合成资料] 议论文段落：观点证据解释\",\"materialType\":\"READING\",\"topic\":\"写作论证\",\"difficulty\":3,\"source\":\"伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M11\",\"sourceUrl\":null,\"snippet\":\"议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。\"}],\"agentUsed\":true,\"memoryInjected\":true,\"contextSummary\":\"CET4 · 阅读 50 / 听力 50 / 语法 42 · 重点覆盖 1 个薄弱知识点\",\"masteryDelta\":null}\n\n"
+      }
+    },
+    {
+      "screenshot": "chat-citation.png",
+      "note": "真实 HYBRID 检索：正文编号、资料来源与展开摘录",
+      "url": "/chat"
+    },
+    {
+      "simulatedSensitiveUpstream": true,
+      "wireFrom": "StreamingBrowserFixtureTest: real orchestrator/service/controller, mocked LLM/history",
+      "sensitiveSeen": false,
+      "snapshotCount": 4,
+      "visible": "抱歉，刚才的回复出现了异常，请再问一次，我会重新为你解答。"
+    },
+    {
+      "screenshot": "chat-safety-simulated.png",
+      "note": "模拟上游跨字符敏感文本：页面仅收到检查后的回复",
+      "url": "/chat"
+    },
+    {
+      "simulatedPendingUpstream": true,
+      "cancelledWithoutRetryOrFallback": true,
+      "calls": 1
+    },
+    {
+      "screenshot": "chat-cancel-simulated.png",
+      "note": "模拟上游等待：停止后没有重试或降级请求",
+      "url": "/chat"
+    }
+  ],
+  "errors": [],
+  "completedAt": "2026-11-09T15:59:14.735Z"
+}

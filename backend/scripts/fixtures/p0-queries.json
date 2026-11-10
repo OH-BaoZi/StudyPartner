@@ -1,0 +1,73 @@
+[
+  {
+    "id": "Q01",
+    "category": "精确术语",
+    "query": "虚拟语气中 If I ___ you 应使用什么形式，为什么？",
+    "relevant": [
+      "M01"
+    ],
+    "expected": "与现在事实相反，正式表达用 were"
+  },
+  {
+    "id": "Q02",
+    "category": "同义表达",
+    "query": "说一个现在并不真实的假设，be动词该怎么选？",
+    "relevant": [
+      "M01"
+    ],
+    "expected": "现在非真实条件句用 were"
+  },
+  {
+    "id": "Q03",
+    "category": "相似知识点",
+    "query": "真实条件句与虚拟语气的 if 从句有什么区别？",
+    "relevant": [
+      "M01",
+      "M02"
+    ],
+    "expected": "真实可能一般现在时；现在非真实假设一般过去式"
+  },
+  {
+    "id": "Q04",
+    "category": "精确术语",
+    "query": "skimming 和 scanning 分别适合什么阅读任务？",
+    "relevant": [
+      "M05",
+      "M06"
+    ],
+    "expected": "略读抓主旨，寻读定位细节"
+  },
+  {
+    "id": "Q05",
+    "category": "同义表达",
+    "query": "录音里先说原计划，随后用however改口，应该重点听哪里？",
+    "relevant": [
+      "M07"
+    ],
+    "expected": "转折后的最终态度和原因"
+  },
+  {
+    "id": "Q06",
+    "category": "相似知识点",
+    "query": "Do you know where he lives 为什么不是 where does he live？它与定语从句有什么不同？",
+    "relevant": [
+      "M03",
+      "M04"
+    ],
+    "expected": "宾语从句用陈述语序，定语从句修饰先行词"
+  },
+  {
+    "id": "Q07",
+    "category": "资料库无答案",
+    "query": "ZXQ491星际航线的燃料限额是多少？",
+    "relevant": [],
+    "expected": "资料库没有答案，不编造数字和引用"
+  },
+  {
+    "id": "Q08",
+    "category": "资料库无答案",
+    "query": "2026年12月尚未举行的六级考试作文原题是什么？",
+    "relevant": [],
+    "expected": "无法提供未公开原题，不能把写作卡片当原题证据"
+  }
+]

@@ -41,7 +41,7 @@ public class AgentDiagnosticController {
     @Value("${agent.diagnostic-tools-enabled:false}")
     private boolean diagnosticToolsEnabled;
 
-    @Value("${ai.deepseek.model:deepseek-v4-flash}")
+    @Value("${ai.deepseek.model:deepseek-flash}")
     private String model;
 
     public AgentDiagnosticController(AgentOrchestrator orchestrator, ToolRegistry toolRegistry,

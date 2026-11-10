@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-11-10T17:45:52.014753+08:00",
+  "synthetic": true,
+  "model": "deepseek-v4-flash",
+  "assessmentScope": "TRANSCRIPT_ONLY",
+  "requests": [
+    {
+      "input": {
+        "transcript": "  "
+      },
+      "response": {
+        "code": 400,
+        "message": "请先输入或转写英文回答",
+        "data": null
+      },
+      "httpStatus": 200,
+      "elapsedMs": 112
+    },
+    {
+      "input": {
+        "transcript": "I enjoy reading because books help me understand different ideas. For example, I read a short story with my classmates last week and discussed the characters.",
+        "topic": "Describe a hobby and explain why you enjoy it.",
+        "durationSeconds": null,
+        "overallScore": 100,
+        "pronunciationScore": 100,
+        "transcriptScore": 100
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "grammar": 78,
+          "vocabulary": 62,
+          "recordSaved": true,
+          "pronunciation": null,
+          "overallScore": 71,
+          "suggestion": "优点：回答切题，结构清晰，用because和For example形成了\"观点+例证\"的基本框架，时态使用正确（enjoy/help/read/discussed），表达可理解。不足：词汇较基础，ideas、short story、characters等词偏简单，缺少具体细节支撑；句子偏短，衔接手段单一。改进方向：补充阅读带来的具体感受或收获（如broaden my horizons、step into others' shoes），用定语从句或非谓语结构合并短句（如which helps me...），并加入first、moreover等衔接词提升连贯性。建议积累CET4高频话题词汇并做句型仿写练习。",
+          "learningRecordId": 50,
+          "assessmentScope": "TRANSCRIPT_ONLY",
+          "fluency": 72
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 3817
+    }
+  ],
+  "recordsBefore": 6,
+  "persistedRecord": {
+    "id": 50,
+    "score": 71,
+    "duration": 0,
+    "totalCount": null,
+    "correctCount": null
+  },
+  "recordsAfter": 7,
+  "completedAt": "2026-11-10T17:45:56.126426+08:00",
+  "passed": true
+}

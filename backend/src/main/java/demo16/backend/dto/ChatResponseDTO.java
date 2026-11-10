@@ -43,6 +43,10 @@ public class ChatResponseDTO {
      * 前端渲染「掌握度变化」卡片，是"越用越懂你"在对话里的直接证据。
      */
     private List<MasteryDeltaDTO> masteryDelta;
+    /** 请求重放保留原始响应与引用；耗时只描述原始生成。 */
+    private String requestId;
+    private Boolean replayed;
+    private Map<String, Object> timings;
 
     /** 单次工具调用记录（对外展示用） */
     @Data

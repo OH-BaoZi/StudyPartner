@@ -45,7 +45,7 @@ export function pickLabelIndexes(count: number, maxTicks = 6): number[] {
     return Array.from({ length: count }, (_, i) => i)
   }
   const step = Math.max(1, Math.ceil(count / maxTicks))
-  const indexes = []
+  const indexes: number[] = []
   for (let i = 0; i < count; i += step) {
     indexes.push(i)
   }

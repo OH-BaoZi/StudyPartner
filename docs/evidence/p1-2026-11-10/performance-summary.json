@@ -1,0 +1,36 @@
+{
+  "before": {
+    "n": 4,
+    "modelCalls": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "firstVisibleTokenMs": {
+      "p50": 3219.5,
+      "p95": 3475
+    },
+    "totalMs": {
+      "p50": 3219.5,
+      "p95": 3475
+    }
+  },
+  "after": {
+    "n": 4,
+    "modelCalls": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "firstVisibleTokenMs": {
+      "p50": 1605.0,
+      "p95": 2098
+    },
+    "totalMs": {
+      "p50": 1605.0,
+      "p95": 2098
+    }
+  }
+}

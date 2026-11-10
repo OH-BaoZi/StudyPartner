@@ -52,6 +52,8 @@ public class ToolRegistry {
         return name != null && tools.containsKey(name);
     }
 
+    public boolean isWriteToolsEnabled() { return allowWriteTools; }
+
     public int size() {
         return tools.size();
     }

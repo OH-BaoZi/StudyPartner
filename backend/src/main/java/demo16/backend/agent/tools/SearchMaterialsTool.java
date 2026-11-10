@@ -27,7 +27,7 @@ import java.util.Map;
 public class SearchMaterialsTool implements AgentCapabilityTool {
 
     /** 单次返回内容的最大字符数，避免把超长原文灌进上下文导致 token 爆炸 */
-    private static final int MAX_CONTENT_CHARS = 500;
+    private static final int MAX_CONTENT_CHARS = 1200;
 
     private final RAGService ragService;
 
@@ -85,6 +85,7 @@ public class SearchMaterialsTool implements AgentCapabilityTool {
             return result;
         }
 
+        result.put("degradationReason", retrieval.getDegradationReason());
         List<LearningMaterial> materials = retrieval.getMaterials();
         if (materials == null || materials.isEmpty()) {
             result.put("found", 0);
@@ -111,10 +112,10 @@ public class SearchMaterialsTool implements AgentCapabilityTool {
             item.put("topic", m.getTopic());
             item.put("difficulty", m.getDifficulty());
             item.put("source", m.getSource());
-            item.put("sourceUrl", m.getSourceUrl());
+            item.put("sourceUrl", demo16.backend.util.SourceLinks.safeHttp(m.getSourceUrl()));
             item.put("audioUrl", m.getAudioUrl());
             item.put("content", truncate(m.getContent()));
-            item.put("snippet", truncateSnippet(m.getContent()));
+            item.put("snippet", truncate(m.getContent()));
             items.add(item);
         }
 

@@ -26,4 +26,11 @@ public class ChatHistoryServiceImpl implements ChatHistoryService {
         history.setCreatedAt(LocalDateTime.now());
         mapper.insert(history);
     }
+    @Override public void saveResponse(String studentId, String sessionId, demo16.backend.dto.ChatResponseDTO response) {
+        ChatHistory history = new ChatHistory();
+        history.setStudentId(studentId); history.setSessionId(sessionId);
+        history.setRole("assistant"); history.setContent(response.getContent()); history.setIntent("agent");
+        history.setMetadata(com.alibaba.fastjson2.JSON.toJSONString(response));
+        history.setCreatedAt(LocalDateTime.now()); mapper.insert(history);
+    }
 }

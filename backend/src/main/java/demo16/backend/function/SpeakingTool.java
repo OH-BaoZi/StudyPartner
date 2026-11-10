@@ -39,12 +39,12 @@ public class SpeakingTool implements LearningTool {
             // 朗读模式：生成一段英文短文供朗读
             String passage = generateReadingPassage(task, profile);
             result.setMaterial(passage);
-            result.setInstruction("请朗读以下英文短文，完成录音后系统将自动评测你的发音、流利度和准确性");
+            result.setInstruction("请朗读以下英文短文，完成录音后AI 仅根据转写文本反馈语法、词汇和表达组织");
         } else {
             // 话题讨论模式：生成口语话题
             Map<String, Object> topicData = generateTopicWithProfile(taskTitle, profile);
             result.setMaterial(topicData.get("topic"));
-            result.setInstruction("请根据以下话题进行口语练习，完成录音后系统将自动评测你的发音、流利度和语法");
+            result.setInstruction("请根据以下话题进行口语练习，完成录音后AI 仅根据转写文本反馈语法、词汇和表达组织");
         }
 
         return result;
@@ -66,19 +66,17 @@ public class SpeakingTool implements LearningTool {
             }
         }
 
-        // 使用 AI 评估口语
+        // 计划任务和自由练习共用文本评价；服务不可用时保留任务供重试。
         Map<String, Object> evaluation = evaluateByAI(task, transcript);
-        if (evaluation != null) {
-            return evaluation;
+        if (Boolean.TRUE.equals(evaluation.get("degraded"))) {
+            throw new IllegalStateException("文本评价服务暂时不可用，请保留回答并稍后重试");
         }
-
-        // 备用评估
-        Map<String, Object> result = new HashMap<>();
-        result.put("score", 70);
-        result.put("correctCount", 0);
-        result.put("totalCount", 0);
+        Map<String, Object> result = new HashMap<>(evaluation);
+        result.put("score", evaluation.get("overallScore"));
+        result.put("correctCount", null);
+        result.put("totalCount", null);
         result.put("weakPoints", "[]");
-        result.put("aiFeedback", "口语评分功能暂时不可用");
+        result.put("aiFeedback", evaluation.get("suggestion"));
         return result;
     }
 
@@ -195,33 +193,35 @@ public class SpeakingTool implements LearningTool {
      * 对外暴露的方法：评估口语转写文本（供自由模式使用）
      */
     public Map<String, Object> evaluateTranscript(String transcript, String topic, Integer durationSeconds) {
+        if (transcript == null || transcript.isBlank()) throw new IllegalArgumentException("请先输入或转写英文回答");
         StringBuilder prompt = new StringBuilder();
-        prompt.append("你是一名专业的英语口语考官。请根据以下学生口语转写文本进行评分。\n\n");
+        prompt.append("你是英语表达老师。仅有转写文本，无法评价发音、语调、停顿或声学流利度。请只评价文本表达。\n\n");
         prompt.append("【话题】").append(topic != null ? topic : "未指定").append("\n");
         prompt.append("【录音时长】").append(durationSeconds != null ? durationSeconds + "秒" : "未知").append("\n");
         prompt.append("【学生口语转写文本】\n").append(transcript != null && !transcript.trim().isEmpty() ? transcript : "(无语音内容)").append("\n\n");
 
         prompt.append("【评分维度与输出格式（严格JSON）】\n");
         prompt.append("{\n");
-        prompt.append("  \"pronunciation\": 0-100整数（发音准确度，考虑语音语调）,\n");
-        prompt.append("  \"fluency\": 0-100整数（流利度，考虑语速、停顿、重复）,\n");
+        prompt.append("  \"pronunciation\": null,\n");
+        prompt.append("  \"fluency\": 0-100整数（文本连贯性，只考察衔接和组织，不能评价声音）,\n");
         prompt.append("  \"grammar\": 0-100整数（语法正确性，考虑时态、句式、用词）,\n");
         prompt.append("  \"vocabulary\": 0-100整数（词汇丰富度，考虑用词多样性）,\n");
-        prompt.append("  \"overallScore\": 0-100整数（综合评分）,\n");
+        prompt.append("  \"overallScore\": 0-100整数（文本表达评分，不含发音）,\n");
         prompt.append("  \"suggestion\": \"详细中文建议（80-200字），指出优缺点并给出改进方向\"\n");
         prompt.append("}\n");
 
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
-        if (Boolean.TRUE.equals(aiResult.get("success"))) {
-            String content = (String) aiResult.get("content");
-            Map<String, Object> parsed = parseSpeakingEvaluation(content);
-            if (parsed != null) {
-                return parsed;
+        try {
+            Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
+            if (aiResult != null && Boolean.TRUE.equals(aiResult.get("success"))) {
+                Map<String, Object> parsed = parseSpeakingEvaluation((String) aiResult.get("content"));
+                if (parsed != null) return parsed;
             }
+        } catch (demo16.backend.common.StreamCancelledException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("文本评价不可用: {}", e.getClass().getSimpleName());
         }
-
-        // 备用评估
-        return getFallbackSpeakingEvaluation(transcript, durationSeconds);
+        return getFallbackSpeakingEvaluation();
     }
 
     // ==================== 私有方法 ====================
@@ -265,12 +265,17 @@ public class SpeakingTool implements LearningTool {
             content = content.replace("```json", "").replace("```", "").trim();
             JSONObject obj = JSON.parseObject(content);
             Map<String, Object> result = new HashMap<>();
-            result.put("pronunciation", obj.getIntValue("pronunciation"));
-            result.put("fluency", obj.getIntValue("fluency"));
-            result.put("grammar", obj.getIntValue("grammar"));
-            result.put("vocabulary", obj.getIntValue("vocabulary"));
-            result.put("overallScore", obj.getIntValue("overallScore"));
-            result.put("suggestion", obj.getString("suggestion"));
+            result.put("pronunciation", null);
+            result.put("assessmentScope", "TRANSCRIPT_ONLY");
+            for (String field : List.of("fluency", "grammar", "vocabulary", "overallScore")) {
+                Object value = obj.get(field);
+                if (!(value instanceof Number number) || number.doubleValue() < 0 || number.doubleValue() > 100
+                        || number.doubleValue() != number.intValue()) return null;
+                result.put(field, number.intValue());
+            }
+            String suggestion = obj.getString("suggestion");
+            if (suggestion == null || suggestion.isBlank()) return null;
+            result.put("suggestion", suggestion);
             return result;
         } catch (Exception e) {
             log.error("解析AI口语评估失败: {}", e.getMessage());
@@ -278,38 +283,12 @@ public class SpeakingTool implements LearningTool {
         }
     }
 
-    private Map<String, Object> getFallbackSpeakingEvaluation(String transcript, Integer durationSeconds) {
-        int words = transcript != null ? transcript.trim().split("\\s+").length : 0;
-        int duration = durationSeconds != null ? durationSeconds : 0;
-        double wpm = duration > 0 ? (double) words / duration * 60 : 0;
-
-        int pron = 60, flu = 60, gram = 60, voc = 60, overall = 60;
-        String suggestion = "请继续练习，多说多练是提高口语的关键。";
-
-        if (words == 0) {
-            pron = 0; flu = 0; gram = 0; voc = 0; overall = 0;
-            suggestion = "未检测到语音内容，请确保麦克风正常工作并再次尝试。";
-        } else if (words < 5) {
-            pron = 40; flu = 45; gram = 50; voc = 40; overall = 45;
-            suggestion = "说话内容过短，建议尝试说更长的句子来练习口语。";
-        } else if (wpm < 60) {
-            pron = 70; flu = 55; gram = 65; voc = 60; overall = 62;
-            suggestion = "语速偏慢，建议加强流利度练习，多朗读英文材料。";
-        } else if (wpm <= 130) {
-            pron = 80; flu = 82; gram = 75; voc = 72; overall = 78;
-            suggestion = "语速适中，表达流畅。建议继续扩大词汇量，尝试更复杂的话题。";
-        } else {
-            pron = 75; flu = 68; gram = 70; voc = 65; overall = 70;
-            suggestion = "语速偏快，注意保持发音清晰度，适当放慢语速有助于提高准确性。";
-        }
-
+    private Map<String, Object> getFallbackSpeakingEvaluation() {
         Map<String, Object> result = new HashMap<>();
-        result.put("pronunciation", pron);
-        result.put("fluency", flu);
-        result.put("grammar", gram);
-        result.put("vocabulary", voc);
-        result.put("overallScore", overall);
-        result.put("suggestion", suggestion);
+        result.put("assessmentScope", "TRANSCRIPT_ONLY");
+        result.put("degraded", true);
+        for (String field : List.of("pronunciation", "fluency", "grammar", "vocabulary", "overallScore")) result.put(field, null);
+        result.put("suggestion", "文本评价服务暂时不可用，已保留你的回答，可稍后重试；没有生成评分。");
         return result;
     }
 }

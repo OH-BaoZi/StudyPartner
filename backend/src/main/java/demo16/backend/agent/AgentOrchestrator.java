@@ -36,6 +36,8 @@ public class AgentOrchestrator {
     private final AgentLlmClient llmClient;
     private final ToolRegistry toolRegistry;
     private final ContentSafetyService safetyService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private demo16.backend.service.chat.OperationRequestService operationRequests;
 
     /** 最大工具调用轮次 */
     @Value("${agent.max-rounds:5}")
@@ -89,7 +91,7 @@ public class AgentOrchestrator {
         int rounds = Math.max(1, maxRounds);
 
         for (int round = 1; round <= rounds; round++) {
-            AgentLlmClient.LlmResult result = callLlmWithRetry(messages, toolSchemas, "auto", round);
+            AgentLlmClient.LlmResult result = callLlmWithRetry(messages, toolSchemas, "auto", round, context);
 
             if (result == null) {
                 log.error("Agent 第 {} 轮 LLM 调用返回 null", round);
@@ -128,7 +130,7 @@ public class AgentOrchestrator {
 
         // 护栏4：轮次用尽仍未收敛 → 强制模型给出最终答复，避免空响应
         log.info("Agent 达到轮次上限 {}，强制收口生成最终答复", rounds);
-        AgentLlmClient.LlmResult forced = callLlmWithRetry(messages, null, "none", rounds);
+        AgentLlmClient.LlmResult forced = callLlmWithRetry(messages, null, "none", rounds, context);
 
         if (forced != null && forced.isSuccess() && forced.getContent() != null) {
             return finish(forced.getContent(), context, rounds, true);
@@ -161,17 +163,13 @@ public class AgentOrchestrator {
         int rounds = Math.max(1, maxRounds);
 
         for (int round = 1; round <= rounds; round++) {
-            AgentLlmClient.LlmResult result = callLlmWithRetry(messages, toolSchemas, "auto", round);
+            AgentLlmClient.LlmResult result = callLlmWithRetry(messages, toolSchemas, "auto", round, context);
             if (result == null || !result.isSuccess()) {
                 return AgentResult.failure(result == null ? "AI 服务无响应，请稍后重试" : result.getError(), context);
             }
             if (!result.isWantsToolCalls()) {
-                if (listener != null) listener.onPhase("正在生成回答…");
-                AgentLlmClient.LlmResult streamed = llmClient.chatStreaming(messages,
-                        token -> { if (listener != null) listener.onToken(token); });
-                return streamed != null && streamed.isSuccess()
-                        ? finish(streamed.getContent(), context, round, false)
-                        : finish(result.getContent(), context, round, false);
+                if (listener != null) listener.onPhase("正在生成并检查回答…");
+                return emitChecked(finish(result.getContent(), context, round, false), context, listener);
             }
             messages.add(result.getAssistantMessage());
             for (AgentLlmClient.LlmResult.ToolCall call : result.getToolCalls()) {
@@ -182,15 +180,14 @@ public class AgentOrchestrator {
                     continue;
                 }
                 calledFingerprints.add(fingerprint);
-                if (listener != null) listener.onPhase(toolLabel(call.getName()));
+                if (listener != null) { listener.checkActive(); listener.onPhase(toolLabel(call.getName())); }
                 messages.add(AgentLlmClient.toolResultMessage(call.getId(), executeTool(call, context)));
             }
         }
         if (listener != null) listener.onPhase("正在整理最终答案…");
-        AgentLlmClient.LlmResult streamed = llmClient.chatStreaming(messages,
-                token -> { if (listener != null) listener.onToken(token); });
+        AgentLlmClient.LlmResult streamed = callLlmWithRetry(messages, null, "none", rounds, context);
         if (streamed != null && streamed.isSuccess()) {
-            return finish(streamed.getContent(), context, rounds, true);
+            return emitChecked(finish(streamed.getContent(), context, rounds, true), context, listener);
         }
         return AgentResult.failure("AI 暂时无法生成答复，请稍后重试", context);
     }
@@ -214,6 +211,24 @@ public class AgentOrchestrator {
     public interface StreamListener {
         void onPhase(String phase);
         void onToken(String token);
+        default void checkActive() { }
+    }
+
+    /** 完整回答通过检查后才发送，跨 token 的密钥、堆栈及引用使用同一检查结果。 */
+    private AgentResult emitChecked(AgentResult result, AgentContext context, StreamListener listener) {
+        if (listener != null && result.getContent() != null) {
+            listener.checkActive();
+            String text = result.getContent();
+            for (int start = 0; start < text.length();) {
+                int end = Math.min(start + 128, text.length());
+                if (end < text.length() && Character.isHighSurrogate(text.charAt(end - 1))) end--;
+                listener.checkActive();
+                if (context != null) context.markFirstToken();
+                listener.onToken(text.substring(start, end));
+                start = end;
+            }
+        }
+        return result;
     }
     /**
      * 调用 LLM 并按配置重试。
@@ -224,8 +239,8 @@ public class AgentOrchestrator {
     private AgentLlmClient.LlmResult callLlmWithRetry(List<Map<String, Object>> messages,
                                                      List<Map<String, Object>> tools,
                                                      String toolChoice,
-                                                     int round) {
-        AgentLlmClient.LlmResult result = llmClient.chat(messages, tools, toolChoice);
+                                                     int round, AgentContext context) {
+        AgentLlmClient.LlmResult result = measuredCall(messages, tools, toolChoice, context);
         if (result != null && result.isSuccess()) {
             return result;
         }
@@ -233,7 +248,7 @@ public class AgentOrchestrator {
         int retries = Math.max(0, llmRetry);
         for (int i = 1; i <= retries; i++) {
             log.warn("Agent 第 {} 轮调用失败，进行第 {} 次重试", round, i);
-            result = llmClient.chat(messages, tools, toolChoice);
+            result = measuredCall(messages, tools, toolChoice, context);
             if (result != null && result.isSuccess()) {
                 log.info("Agent 第 {} 轮第 {} 次重试成功", round, i);
                 return result;
@@ -242,19 +257,60 @@ public class AgentOrchestrator {
         return result;
     }
 
+    private AgentLlmClient.LlmResult measuredCall(List<Map<String, Object>> messages,
+            List<Map<String, Object>> tools, String choice, AgentContext context) {
+        demo16.backend.ai.client.AiCancellation.check();
+        long start = System.nanoTime();
+        try { return llmClient.chat(messages, tools, choice); }
+        finally {
+            if (context != null) {
+                long elapsed = (System.nanoTime() - start) / 1_000_000;
+                context.recordDecisionCall(elapsed);
+                if (!demo16.backend.ai.client.AiCancellation.hasObserver()) context.recordModelCall(elapsed);
+            }
+        }
+    }
+
     /** 统一收口：对模型输出做安全净化后再返回 */
     private AgentResult finish(String content, AgentContext context, int rounds, boolean hitLimit) {
         ContentSafetyService.CheckResult outputCheck = safetyService.sanitizeOutput(content);
         String safeContent = outputCheck.isAllowed()
-                ? content
+                ? validateCitations(content, context)
                 : outputCheck.getReply();
 
         AgentResult r = AgentResult.success(safeContent, context, rounds);
         r.setHitRoundLimit(hitLimit);
         if (!outputCheck.isAllowed()) {
             r.setSanitized(true);
+            r.setSafetyCategory(outputCheck.getCategory());
         }
         return r;
+    }
+
+    /** 只允许引用本次实际检索所分配的编号；不存在的来源编号在发送和持久化前移除。 */
+    private String validateCitations(String content, AgentContext context) {
+        if (content == null) return null;
+        Set<String> known = new HashSet<>();
+        if (context != null) {
+            for (AgentContext.ToolInvocation invocation : context.getInvocations()) {
+                if (!"search_materials".equals(invocation.getTool()) || invocation.getDetail() == null) continue;
+                Object items = invocation.getDetail().get("citations");
+                if (items instanceof List<?> list) {
+                    for (Object item : list) {
+                        if (item instanceof Map<?, ?> map && map.get("index") != null) {
+                            known.add(String.valueOf(map.get("index")));
+                        }
+                    }
+                }
+            }
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\[(\\d{1,3})\\](?!\\()").matcher(content);
+        StringBuffer safe = new StringBuffer();
+        while (matcher.find()) {
+            matcher.appendReplacement(safe, known.contains(matcher.group(1)) ? matcher.group() : "");
+        }
+        matcher.appendTail(safe);
+        return safe.toString();
     }
 
     /** 系统提示词：包含身份、能力边界与安全约束 */
@@ -307,8 +363,15 @@ public class AgentOrchestrator {
                     "可用工具：" + toolRegistry.registeredNames());
         }
 
-        // 护栏2：参数必须是合法 JSON 对象
-        Map<String, Object> args = parseArguments(call);
+        // 参数必须是 JSON 对象，非法参数不能以空参数继续执行写操作。
+        Map<String, Object> args;
+        try {
+            Object parsed = JSON.parse(call.getArguments() == null ? "{}" : call.getArguments());
+            if (!(parsed instanceof Map)) return errorJson("工具参数必须是 JSON 对象", "INVALID_ARGUMENTS");
+            args = parseArguments(call);
+        } catch (Exception e) {
+            return errorJson("工具参数不是合法 JSON", "INVALID_ARGUMENTS");
+        }
 
         // 护栏3：身份隔离 —— 覆盖模型可能伪造的 studentId
         sanitizeIdentity(args, context);
@@ -316,15 +379,29 @@ public class AgentOrchestrator {
         long start = System.currentTimeMillis();
         try {
             AgentTool tool = toolRegistry.find(call.getName());
-            if (tool.isWriteOperation() && (context == null || !context.canWrite())) {
+            if (tool.isWriteOperation() && (!toolRegistry.isWriteToolsEnabled()
+                    || context == null || !context.canWrite())) {
                 return errorJson("Write confirmation required", "WRITE_CONFIRMATION_REQUIRED");
             }
-            Map<String, Object> result = tool.execute(args, context);
+            demo16.backend.ai.client.AiCancellation.check();
+            Map<String, Object> result;
+            if (tool.isWriteOperation() && context.getRequestId() != null) {
+                String scope = "TOOL:" + demo16.backend.service.chat.OperationRequestService.hash(context.getRequestId()).substring(0, 32);
+                // 每次发送的同名写操作最多执行一次；重试后参数变化也拒绝，避免重新生成导致重复保存。
+                var claim = operationRequests.claim(context.getStudentId(), scope, call.getName(), JSON.toJSONString(new java.util.TreeMap<>(args)), false);
+                if (claim.replayed()) result = JSON.parseObject(claim.request().getResultJson());
+                else {
+                    result = tool.execute(args, context);
+                    operationRequests.complete(claim.request(), JSON.toJSONString(result == null ? Map.of("ok", true) : result));
+                }
+            } else result = tool.execute(args, context);
             long cost = System.currentTimeMillis() - start;
             context.record(call.getName(), cost, true, "ok");
             attachRetrievalDetail(call.getName(), args, result, context);
             log.info("工具 {} 执行成功，耗时 {}ms", call.getName(), cost);
             return JSON.toJSONString(result == null ? Map.of("ok", true) : result);
+        } catch (demo16.backend.common.StreamCancelledException | demo16.backend.common.RequestConflictException e) {
+            throw e;
         } catch (Exception e) {
             long cost = System.currentTimeMillis() - start;
             context.record(call.getName(), cost, false, e.getMessage());
@@ -350,6 +427,7 @@ public class AgentOrchestrator {
             detail.put("mode", result.get("mode") == null ? "KEYWORD" : String.valueOf(result.get("mode")));
             Object found = result.get("found");
             detail.put("found", found instanceof Number ? ((Number) found).intValue() : 0);
+            detail.put("degradationReason", result.get("degradationReason"));
             Object items = result.get("items");
             if (items instanceof List) {
                 detail.put("citations", items);

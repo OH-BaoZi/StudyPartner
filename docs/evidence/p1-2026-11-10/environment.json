@@ -1,0 +1,27 @@
+{
+  "collectedAt": "2026-11-10T16:25:47.768457+08:00",
+  "browser": {
+    "status": "BLOCKED_ENVIRONMENT",
+    "raw": "browser-flow.json",
+    "checksCompleted": 0,
+    "diagnostics": [
+      "GPU process exited unexpectedly: exit_code=-1073741790",
+      "GPU process exited unexpectedly: exit_code=-1073741790",
+      "GPU process exited unexpectedly: exit_code=-1073741790",
+      "GPU process isn't usable. Goodbye."
+    ],
+    "attemptedFlags": [
+      "--headless=new",
+      "--disable-gpu",
+      "--disable-software-rasterizer"
+    ],
+    "note": "Separate test profile; no browser sandbox disabled. No screenshots or desktop/mobile passes claimed."
+  },
+  "embedding": {
+    "status": "UNAVAILABLE_IN_CURRENT_P1_RUN",
+    "diagnostics": [
+      "Error: listen tcp 127.0.0.1:11434: bind: An attempt was made to access a socket in a way forbidden by its access permissions."
+    ],
+    "note": "Current P1 HTTP retrieval honestly returned KEYWORD; P0 vector evidence is separate."
+  }
+}

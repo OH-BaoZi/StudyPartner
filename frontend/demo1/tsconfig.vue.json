@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": false,
+    "checkJs": false
+  },
+  "include": [
+    "src/types/**/*.ts",
+    "src/components/chat/**/*.vue",
+    "src/components/dashboard/**/*.vue",
+    "src/components/learning/**/*.vue",
+    "src/views/chat/Index.vue",
+    "src/views/dashboard/Index.vue",
+    "src/views/plan/Overview.vue",
+    "src/views/learning/Tasks.vue",
+    "src/views/learning/WrongQuestions.vue",
+    "src/stores/modules/chat.js",
+    "src/stores/modules/plan.js",
+    "src/composables/useChatStream.ts",
+    "src/composables/useSpeech.ts"
+  ],
+  "vueCompilerOptions": { "strictTemplates": true }
+}

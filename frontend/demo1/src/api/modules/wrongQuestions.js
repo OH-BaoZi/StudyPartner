@@ -1,6 +1,7 @@
 import request from '../request'
 
 export const wrongQuestionsAPI = {
+  guide: (id) => request.post(`/api/wrong-questions/${id}/guide`),
   // 错题列表（status: UNRESOLVED/RESOLVED，可空；knowledgeId 可空）
   list: (params) => request.get('/api/wrong-questions', { params }),
 
@@ -30,6 +31,8 @@ export const wrongQuestionsAPI = {
 
   // 生成同类题（以错题为种子）
   similar: (id) => request.post(`/api/wrong-questions/${id}/similar`),
+
+  practiceState: (id, practiceId) => request.get(`/api/wrong-questions/${id}/practice/${practiceId}`),
 
   // 重练提交（服务端判分 + 掌握度回写）
   repractice: (id, data) => request.post(`/api/wrong-questions/${id}/repractice`, data)

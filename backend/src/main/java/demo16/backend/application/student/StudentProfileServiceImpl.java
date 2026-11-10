@@ -24,6 +24,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void save(StudentProfile profile) {
         if (profile == null || profile.getStudentId() == null || profile.getStudentId().isBlank()) {
             throw new IllegalArgumentException("学生画像缺少 studentId");
@@ -31,11 +32,21 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         StudentProfile existing = profileMapper.selectStudentProfileById(profile.getStudentId());
         if (existing != null) {
             profile.setId(existing.getId());
-            profileMapper.updateStudentProfile(profile);
+            if (profileMapper.updateStudentProfile(profile) != 1) throw new IllegalStateException("画像更新失败");
         } else {
-            profileMapper.insertStudentProfile(profile);
+            if (profileMapper.insertStudentProfile(profile) != 1) throw new IllegalStateException("画像保存失败");
         }
-        profileCacheService.updateCache(profile.getStudentId(), profile);
+        // 数据库提交后再失效缓存，回滚时继续保留原有有效画像。
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() {
+                            profileCacheService.evicProfileCache(profile.getStudentId());
+                        }
+                    });
+        } else {
+            profileCacheService.evicProfileCache(profile.getStudentId());
+        }
         log.info("保存学生画像，studentId={}", profile.getStudentId());
     }
 }

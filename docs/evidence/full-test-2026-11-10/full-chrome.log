@@ -1,0 +1,17 @@
+[20448:31920:1110/174224.359:ERROR:components\os_crypt\async\browser\os_crypt_win.cc:63] Failed to encrypt: 系统找不到指定的文件。 (0x2)
+[20448:31920:1110/174224.360:ERROR:net\base\network_change_notifier_win.cc:224] WSALookupServiceBegin failed with: 10108
+[20448:32288:1110/174224.393:ERROR:chrome\installer\util\google_update_settings_win.cc:270] Failed opening key Software\Google\Update\ClientStateMedium\{8A69D345-D564-463c-AFF1-A69D9E530F96} to set usagestats; result: 5
+[20448:37440:1110/174224.458:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+[20448:23384:1110/174224.458:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+
+DevTools listening on ws://127.0.0.1:9234/devtools/browser/ab13cb9b-95c8-4caf-a6e3-b8bf9bdca109
+[20448:31920:1110/174224.548:ERROR:content\browser\gpu\gpu_process_host.cc:1042] GPU process exited unexpectedly: exit_code=-1073741790
+[20448:31920:1110/174224.548:WARNING:content\browser\gpu\gpu_process_host.cc:1501] The GPU process has crashed 1 time(s)
+[20448:19304:1110/174224.550:ERROR:components\viz\host\persistent_cache_sandboxed_file_factory.cc:153] Failed to open persistent cache files in directory "E:\CodeLearning\伴学助手\StudyAgent\backend\target\full-headless-profile\GPUPersistentCache\DawnGraphiteCache\OMXJKWSVDDS6L3YMYJJRNHVYDBSO7SEM", error: 0: 另一个程序正在使用此文件，进程无法访问。 (0x20)
+[20448:31920:1110/174224.552:WARNING:chrome\browser\extensions\external_registry_loader_win.cc:247] Error observing HKCU: 拒绝访问。 (0x5)
+[20448:31920:1110/174224.580:ERROR:content\browser\gpu\gpu_process_host.cc:1042] GPU process exited unexpectedly: exit_code=-1073741790
+[20448:31920:1110/174224.580:WARNING:content\browser\gpu\gpu_process_host.cc:1501] The GPU process has crashed 2 time(s)
+[20448:31920:1110/174224.588:WARNING:extensions\browser\load_error_reporter.cc:73] Extension error: 无法解压缩扩展程序
+[20448:31920:1110/174224.601:ERROR:content\browser\gpu\gpu_process_host.cc:1042] GPU process exited unexpectedly: exit_code=-1073741790
+[20448:31920:1110/174224.601:WARNING:content\browser\gpu\gpu_process_host.cc:1501] The GPU process has crashed 3 time(s)
+[20448:31920:1110/174224.601:FATAL:content\browser\gpu\gpu_data_manager_impl_private.cc:385] GPU process isn't usable. Goodbye.

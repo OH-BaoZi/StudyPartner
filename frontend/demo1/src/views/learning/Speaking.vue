@@ -73,47 +73,45 @@
             </div>
             <div class="stat">
               <span class="stat-label">时长</span>
-              <span class="stat-value">{{ formatTime(elapsedSeconds) }}</span>
+              <span class="stat-value">{{ textMode ? '未录音' : formatTime(elapsedSeconds) }}</span>
             </div>
             <div class="stat">
               <span class="stat-label">语速</span>
-              <span class="stat-value">{{ wpm }} WPM</span>
+              <span class="stat-value">{{ textMode ? '不适用' : wpm + ' WPM' }}</span>
             </div>
           </div>
           <!-- 加载中状态 -->
           <div v-if="evaluating" class="evaluating-hint">
-            <span>AI 正在评估你的口语...</span>
+            <span>AI 正在根据转写文本评估表达…</span>
           </div>
         </section>
 
         <!-- AI 评估反馈 -->
         <section v-if="aiFeedback" class="feedback-section">
           <span class="meeko-eyebrow">AI EVALUATION</span>
+          <p>仅评价转写文本的语法、词汇与表达组织，不包含发音或声学评测。</p>
           <div class="feedback-grid">
             <div class="feedback-item">
-              <span class="item-label">发音</span>
-              <span class="item-score">{{ aiFeedback.pronunciation }}</span>
-            </div>
-            <div class="feedback-item">
-              <span class="item-label">流利度</span>
-              <span class="item-score">{{ aiFeedback.fluency }}</span>
+              <span class="item-label">文本连贯性</span>
+              <span class="item-score">{{ aiFeedback.fluency ?? '暂无' }}</span>
             </div>
             <div class="feedback-item">
               <span class="item-label">语法</span>
-              <span class="item-score">{{ aiFeedback.grammar }}</span>
+              <span class="item-score">{{ aiFeedback.grammar ?? '暂无' }}</span>
             </div>
             <div class="feedback-item">
               <span class="item-label">词汇</span>
-              <span class="item-score">{{ aiFeedback.vocabulary }}</span>
+              <span class="item-score">{{ aiFeedback.vocabulary ?? '暂无' }}</span>
             </div>
           </div>
           <div class="overall-score">
-            <span class="overall-label">综合评分</span>
-            <span class="overall-value">{{ aiFeedback.overallScore }}</span>
+            <span class="overall-label">文本表达评分</span>
+            <span class="overall-value">{{ aiFeedback.overallScore ?? '暂无' }}</span>
           </div>
           <div class="feedback-suggestion">
             <span class="meeko-eyebrow">SUGGESTION</span>
             <p>{{ aiFeedback.suggestion }}</p>
+            <p v-if="aiFeedback.saveMessage" role="status">{{ aiFeedback.saveMessage }}</p>
           </div>
         </section>
 
@@ -126,7 +124,10 @@
         </section>
 
         <section v-if="aiFeedback" class="action-section">
-          <button class="meeko-btn" @click="finishTask">完成任务 →</button>
+          <button v-if="aiFeedback.recordSaved" class="meeko-btn" @click="finishTask">完成任务 →</button>
+          <button v-else class="meeko-btn" :disabled="submitting" @click="submitEvaluation">
+            {{ submitting ? '评测中...' : '保留回答，重新评测' }}
+          </button>
           <a class="meeko-link retry-link" @click="resetRecording">再来一次</a>
         </section>
       </div>
@@ -161,6 +162,7 @@ const loading = ref(false)
 const isRecording = ref(false)
 const recordingComplete = ref(false)
 const submitting = ref(false)
+const textMode = ref(false)
 const evaluating = ref(false)
 const aiFeedback = ref(null)
 const topic = ref('Describe your favorite hobby and explain why you enjoy it.')
@@ -204,7 +206,8 @@ const formatTime = (seconds) => {
 const useTextFallback = () => {
   if (!finalText.value.trim()) return
   recordingComplete.value = true
-  elapsedSeconds.value = Math.max(1, Math.round(wordCount.value / 2))
+  textMode.value = true
+  elapsedSeconds.value = 0
 }
 
 // 初始化识别器
@@ -309,6 +312,7 @@ const toggleRecording = () => {
 
 // 重置录音
 const resetRecording = () => {
+  textMode.value = false
   finalText.value = ''
   interimText.value = ''
   elapsedSeconds.value = 0
@@ -359,19 +363,23 @@ const submitEvaluation = async () => {
       taskId: route.query.taskId ? Number(route.query.taskId) : null,
       transcript: finalText.value.trim(),
       wordCount: wordCount.value,
-      durationSeconds: elapsedSeconds.value,
+      durationSeconds: textMode.value ? null : elapsedSeconds.value,
       topic: topic.value
     })
     if (res) {
       aiFeedback.value = {
-        pronunciation: res.pronunciation || 0,
-        fluency: res.fluency || 0,
-        grammar: res.grammar || 0,
-        vocabulary: res.vocabulary || 0,
-        overallScore: res.overallScore || 0,
-        suggestion: res.suggestion || '暂无建议'
+        pronunciation: res.pronunciation ?? null,
+        fluency: res.fluency ?? null,
+        grammar: res.grammar ?? null,
+        vocabulary: res.vocabulary ?? null,
+        overallScore: res.overallScore ?? null,
+        suggestion: res.suggestion || '暂无建议',
+        recordSaved: res.recordSaved === true,
+        saveMessage: res.saveMessage || ''
       }
-      ElMessage.success('AI 评测完成')
+      if (res.degraded) ElMessage.warning('评价服务暂不可用，回答已保留')
+      else if (!res.recordSaved) ElMessage.warning(res.saveMessage || '学习记录未保存，请重试')
+      else ElMessage.success('文本表达评价完成，学习记录已保存')
     }
   } catch (e) {
     console.error('AI评测失败:', e)
@@ -384,6 +392,7 @@ const submitEvaluation = async () => {
 
 // 完成任务
 const finishTask = () => {
+  if (!aiFeedback.value?.recordSaved) return
   const slot = route.query.slot
   const moduleId = route.query.moduleId
   if (slot && moduleId) {
@@ -631,7 +640,7 @@ onUnmounted(() => {
 }
 .feedback-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }

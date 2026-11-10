@@ -2,8 +2,9 @@ import request from '../request'
 import { getToken } from '@/utils/auth'
 
 export const chatAPI = {
+  cancel: (requestId) => request.post(`/api/chat/requests/${encodeURIComponent(requestId)}/cancel`, {}, { skipErrorMessage: true, timeout: 5000 }),
   // 发送消息
-  sendMessage: (data) => request.post('/api/chat/send', data),
+  sendMessage: (data, config) => request.post('/api/chat/send', data, config),
 
   // Agent SSE 流式对话：phase 展示 Agent 当前动作，token 增量渲染回答。
   // 失败不再静默降级——抛出带 code 的 StreamError，由 useChatStream 统一编排重试/降级链
@@ -32,7 +33,15 @@ export const chatAPI = {
     }
 
     if (response.status === 401) throw fail('AUTH', '登录已过期，请重新登录')
+    if (response.status === 409) throw fail('CONFLICT', '请求仍在处理或写入待核对，请检查已保存结果')
+    if (response.status === 403) throw fail('FORBIDDEN', '无权进行此操作')
+    if (response.status === 400) throw fail('INVALID', '请求参数无效，请检查后重试')
     if (!response.ok || !response.body) throw fail('HTTP', `服务异常 (HTTP ${response.status})`)
+    if (response.headers?.get('content-type')?.includes('application/json')) {
+      const result = await response.json()
+      const code = result.code === 401 ? 'AUTH' : result.code === 409 ? 'CONFLICT' : result.code === 403 ? 'FORBIDDEN' : 'INVALID'
+      throw fail(code, result.message || '请求未能开始', result)
+    }
 
     const reader = response.body.getReader()
     const decoder = new TextDecoder('utf-8')
@@ -93,8 +102,10 @@ export const chatAPI = {
     // 收到过 error 事件且没有完整 done 载荷 → 一律按失败走恢复链，
     // 即使之前流出过 token（否则消息会永远卡在 streaming 态）
     if (serverError && !receivedDone) {
-      throw fail('SERVER', serverError?.message || '服务暂时不可用', serverError)
+      const code = ['CONFLICT', 'INVALID', 'FORBIDDEN', 'AUTH'].includes(serverError?.code) ? serverError.code : 'SERVER'
+      throw fail(code, serverError?.message || '服务暂时不可用', serverError)
     }
+    if (!receivedDone) throw fail('NETWORK', '连接在确认完成前中断，请恢复同一请求')
     const doneContent =
       donePayload && typeof donePayload === 'object' ? String(donePayload.content || '').trim() : ''
     if ((!receivedDone && !receivedToken) || (receivedDone && !doneContent && !receivedToken)) {

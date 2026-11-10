@@ -1,0 +1,9 @@
+{
+  "finalRun": true,
+  "startedAt": "2026-11-10T09:42:23.688Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [],
+  "errors": [],
+  "failure": "CDP timed out: Page.enable"
+}

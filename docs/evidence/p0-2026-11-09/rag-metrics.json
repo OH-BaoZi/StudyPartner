@@ -1,0 +1,29 @@
+[
+  {
+    "variant": "NONE",
+    "successfulAnswers": 8,
+    "recallAt5": null,
+    "hitAt5": null,
+    "relevantCandidates": 0,
+    "allCandidates": 0,
+    "medianAnswerMs": 1366.5
+  },
+  {
+    "variant": "KEYWORD",
+    "successfulAnswers": 8,
+    "recallAt5": 1.0,
+    "hitAt5": 1.0,
+    "relevantCandidates": 9,
+    "allCandidates": 22,
+    "medianAnswerMs": 1261.0
+  },
+  {
+    "variant": "HYBRID",
+    "successfulAnswers": 8,
+    "recallAt5": 1.0,
+    "hitAt5": 1.0,
+    "relevantCandidates": 9,
+    "allCandidates": 30,
+    "medianAnswerMs": 1360.5
+  }
+]

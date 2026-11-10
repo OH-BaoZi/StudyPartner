@@ -1,0 +1,81 @@
+{
+  "finalRun": true,
+  "startedAt": "2026-11-09T16:06:47.047Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "blank-home-final.png",
+      "note": "空账号：先诊断，无虚构成绩",
+      "url": "/"
+    },
+    {
+      "screenshot": "final-profile.png",
+      "note": "三次真实批改后反思：六维画像与知识点分别记录",
+      "url": "/plan/overview"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/due-summary",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "final-plan.png",
+      "note": "用户显式请求保存的新计划：最新3次练习证据",
+      "url": "/learning/tasks"
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions?limit=100",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/unresolved-count",
+      "httpStatus": 200
+    },
+    {
+      "networkUrl": "http://localhost:5173/api/wrong-questions/15/practice/24eb5221-2903-47d7-b6f0-52f8c40997f4",
+      "httpStatus": 200
+    },
+    {
+      "screenshot": "mobile-practice-final.png",
+      "note": "390×844：滚动到完成按钮并核对可点击区域",
+      "url": "/learning/wrong-questions"
+    },
+    {
+      "mobileDoneButton": {
+        "x": 52,
+        "y": 670.90625,
+        "width": 72,
+        "height": 43,
+        "top": 670.90625,
+        "right": 124,
+        "bottom": 713.90625,
+        "left": 52,
+        "viewport": 844,
+        "page": 390
+      },
+      "clickedAndClosed": true
+    }
+  ],
+  "errors": [],
+  "completedAt": "2026-11-09T16:06:53.567Z"
+}

@@ -1,0 +1,91 @@
+
+> demo1@0.0.0 build
+> vite build
+
+vite v8.2.1 building client environment for production...
+[2K
+transforming...✓ 1805 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.84 kB │ gzip:   0.40 kB
+dist/assets/Love-is-free-2-BWWDO4R3.ttf            234.40 kB
+dist/assets/SmileySans-Oblique-Bx74xnsN.ttf      2,629.76 kB
+dist/assets/AuthLayout-BX7UyPgZ.css                  0.05 kB │ gzip:   0.07 kB
+dist/assets/NotFound-OVuiliRP.css                    0.09 kB │ gzip:   0.10 kB
+dist/assets/Result-BPgYOj12.css                      0.12 kB │ gzip:   0.11 kB
+dist/assets/Adjust-D3J8ldwi.css                      0.14 kB │ gzip:   0.13 kB
+dist/assets/Detail-Bi_OxbHd.css                      0.19 kB │ gzip:   0.15 kB
+dist/assets/RecommendationEvidence-CxRUCkOu.css      0.27 kB │ gzip:   0.19 kB
+dist/assets/Register-xHbBvKd7.css                    0.82 kB │ gzip:   0.37 kB
+dist/assets/Login-hftfMsJu.css                       1.25 kB │ gzip:   0.49 kB
+dist/assets/Index-4oKdsAJz.css                       2.13 kB │ gzip:   0.64 kB
+dist/assets/Grammar-CediUIcc.css                     3.18 kB │ gzip:   0.79 kB
+dist/assets/Vocabulary-BxHKPMeu.css                  3.26 kB │ gzip:   0.84 kB
+dist/assets/Writing-DY-Zpd4z.css                     3.47 kB │ gzip:   0.84 kB
+dist/assets/Reading-B-tYceDf.css                     3.70 kB │ gzip:   0.87 kB
+dist/assets/Translation-D2pRjLS5.css                 4.34 kB │ gzip:   1.03 kB
+dist/assets/DefaultLayout-C65nyWmU.css               4.46 kB │ gzip:   1.12 kB
+dist/assets/Speaking-jlzyX8cj.css                    5.02 kB │ gzip:   1.12 kB
+dist/assets/Points-w6ODUhYt.css                      5.15 kB │ gzip:   1.19 kB
+dist/assets/Listening-_vNANC9H.css                   5.74 kB │ gzip:   1.38 kB
+dist/assets/KnowledgeGraph-O3l4_Mbl.css              5.76 kB │ gzip:   1.44 kB
+dist/assets/Report-DtqNDGx_.css                      5.77 kB │ gzip:   1.34 kB
+dist/assets/Group-T6WdfjhF.css                       5.95 kB │ gzip:   1.32 kB
+dist/assets/WrongQuestions-B5FSalTH.css              6.13 kB │ gzip:   1.44 kB
+dist/assets/Tasks-CggS78CE.css                       6.44 kB │ gzip:   1.40 kB
+dist/assets/Overview-BkiQgXDg.css                    9.01 kB │ gzip:   1.93 kB
+dist/assets/Index-Dg-fcY-f.css                       9.85 kB │ gzip:   2.05 kB
+dist/assets/index-Ds12KJAa.css                      11.29 kB │ gzip:   2.74 kB
+dist/assets/Index-DrnDBjL5.css                      14.25 kB │ gzip:   2.56 kB
+dist/assets/Index-CdZ0Fofd.css                      15.32 kB │ gzip:   3.16 kB
+dist/assets/vendor-element-DTee_3f6.css            143.51 kB │ gzip:  18.36 kB
+dist/assets/AuthLayout-C422ICw0.js                   0.29 kB │ gzip:   0.24 kB
+dist/assets/NotFound-8ad0oOJy.js                     0.57 kB │ gzip:   0.44 kB
+dist/assets/diagnosis-Zt_y0pId.js                    0.66 kB │ gzip:   0.28 kB
+dist/assets/plan-4zl1wF7y.js                         0.66 kB │ gzip:   0.30 kB
+dist/assets/knowledgeGraph-DL74xQpY.js               0.74 kB │ gzip:   0.30 kB
+dist/assets/wrongQuestions-CjOsC9qN.js               0.76 kB │ gzip:   0.32 kB
+dist/assets/Result-DZ4GZMT5.js                       0.80 kB │ gzip:   0.56 kB
+dist/assets/student-Czybu8Y1.js                      1.43 kB │ gzip:   0.69 kB
+dist/assets/learningTaskMode-B4VD5MCN.js             1.60 kB │ gzip:   0.80 kB
+dist/assets/RecommendationEvidence-z7qVXtaN.js       1.73 kB │ gzip:   0.88 kB
+dist/assets/learning-N3o8On6z.js                     1.96 kB │ gzip:   0.57 kB
+dist/assets/incentive-DF0XdjHh.js                    1.99 kB │ gzip:   0.80 kB
+dist/assets/Detail-DfUNNeVh.js                       2.22 kB │ gzip:   1.18 kB
+dist/assets/Login-C8cYqEmz.js                        2.41 kB │ gzip:   1.38 kB
+dist/assets/Adjust-B0SQ4cVF.js                       3.06 kB │ gzip:   1.38 kB
+dist/assets/DefaultLayout-D5LX4zXs.js                3.52 kB │ gzip:   1.48 kB
+dist/assets/Register-Cx-1O967.js                     3.75 kB │ gzip:   1.50 kB
+dist/assets/Index-Bgtw8NCv2.js                       3.86 kB │ gzip:   1.51 kB
+dist/assets/Points-BnK4FoDs.js                       3.89 kB │ gzip:   1.85 kB
+dist/assets/plan-D3IAZ4sa.js                         4.12 kB │ gzip:   1.64 kB
+dist/assets/Grammar-CfDU7onK.js                      4.96 kB │ gzip:   2.19 kB
+dist/assets/Reading-Dvk4WenE.js                      5.44 kB │ gzip:   2.32 kB
+dist/assets/Vocabulary-CKYfsX2p.js                   5.48 kB │ gzip:   2.60 kB
+dist/assets/Translation-DVaVX1AS.js                  5.60 kB │ gzip:   2.72 kB
+dist/assets/Group-DuYbkQZj.js                        6.30 kB │ gzip:   2.48 kB
+dist/assets/index-B-RRZrqQ.js                        6.46 kB │ gzip:   2.67 kB
+dist/assets/Writing-rVQ1aWlE.js                      7.17 kB │ gzip:   3.48 kB
+dist/assets/Speaking-BT0JP168.js                     9.08 kB │ gzip:   3.89 kB
+dist/assets/Tasks-O2enZEGP.js                        9.09 kB │ gzip:   3.63 kB
+dist/assets/Listening-DnipiZ5y.js                    9.12 kB │ gzip:   3.59 kB
+dist/assets/Report-DuFGRKLT.js                      10.99 kB │ gzip:   4.68 kB
+dist/assets/Overview-BI7bsgnN.js                    12.32 kB │ gzip:   4.97 kB
+dist/assets/KnowledgeGraph-BKh-jq7V.js              12.51 kB │ gzip:   5.08 kB
+dist/assets/Index-B3KiWzsS.js                       14.74 kB │ gzip:   5.52 kB
+dist/assets/WrongQuestions-Buk47kCq.js              16.04 kB │ gzip:   5.85 kB
+dist/assets/Index-DiOI-WIr.js                       22.09 kB │ gzip:   7.00 kB
+dist/assets/Index-C94XAA7Z.js                       23.78 kB │ gzip:  10.16 kB
+dist/assets/vendor-vue-DcfyC96-.js                  28.87 kB │ gzip:  11.60 kB
+dist/assets/request-DTtSpdnZ.js                     55.67 kB │ gzip:  21.05 kB
+dist/assets/vendor-ai-Dy4cgOUp.js                   73.29 kB │ gzip:  24.36 kB
+dist/assets/vendor-element-DoSaGOD-.js             334.46 kB │ gzip: 115.03 kB
+
+✓ built in 6.68s
+[PLUGIN_TIMINGS] Your build spent 58% of 6.7s inside plugin hooks (3.9s).
+Not measurable — 3 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - unplugin-vue-components transform (1805 calls)
+  - vite:css transform (69 calls)
+  - vite:vue transform (68 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+

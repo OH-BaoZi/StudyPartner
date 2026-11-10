@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "database": "studyhelper_p0_20261109",
+  "checkedFields": [
+    "grammarScore",
+    "readingScore",
+    "writingScore",
+    "speakingScore",
+    "listeningScore",
+    "vocabularyScore"
+  ],
+  "matchesPreEvaluationProfile": true,
+  "note": "Read-only verification of six dimensions after transactional cost sampling; no account ID exported."
+}

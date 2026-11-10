@@ -1,0 +1,8 @@
+file:///E:/CodeLearning/%E4%BC%B4%E5%AD%A6%E5%8A%A9%E6%89%8B/StudyAgent/backend/scripts/p1_browser_acceptance.mjs:172
+if (report.failure) throw new Error(report.failure)
+                          ^
+
+Error: CDP timed out: Page.enable
+    at file:///E:/CodeLearning/%E4%BC%B4%E5%AD%A6%E5%8A%A9%E6%89%8B/StudyAgent/backend/scripts/p1_browser_acceptance.mjs:172:27
+
+Node.js v22.23.2

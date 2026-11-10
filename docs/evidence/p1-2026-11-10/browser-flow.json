@@ -1,0 +1,9 @@
+{
+  "finalRun": true,
+  "startedAt": "2026-11-10T07:48:54.556Z",
+  "method": "headless Chrome CDP, separate test profile",
+  "synthetic": true,
+  "checks": [],
+  "errors": [],
+  "failure": "Received network error or non-101 status code."
+}

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "currency": "USD",
+  "unitTokens": 1000000,
+  "sourceFile": "public-sources.json",
+  "billingEvidence": "Public token tariffs only; no invoice, account deduction, exchange rate, tax or discount evidence.",
+  "deepseek": {
+    "verified": true,
+    "requestedModels": [
+      "deepseek-v4-flash",
+      "deepseek-flash"
+    ],
+    "cacheHit": [
+      "0.003",
+      "0.006"
+    ],
+    "cacheMiss": [
+      "0.15",
+      "0.3"
+    ],
+    "output": [
+      "0.6",
+      "1.2"
+    ],
+    "interpretation": "Range over off-peak and peak rates. Legacy request alias is served and billed as Flash per the captured official page; response model is recorded separately."
+  },
+  "zhipu": {
+    "verified": true,
+    "requestedModels": [
+      "glm-4.6v-flash"
+    ],
+    "tokenTariff": "0",
+    "interpretation": "Publicly free model; missing token usage and failed requests still remain missing in measured cost. Availability and local hosting are not free guarantees."
+  }
+}

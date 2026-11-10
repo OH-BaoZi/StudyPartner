@@ -3,30 +3,23 @@ package demo16.backend.service.RAG;
 import demo16.backend.dto.RagCitationDTO;
 import demo16.backend.entity.LearningMaterial;
 import demo16.backend.mapper.LearningMaterialMapper;
-import demo16.backend.util.RedisUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class RAGServiceImpl implements RAGService {
 
-    private static final String CACHE_PREFIX = "rag:material:";
-    private static final long CACHE_EXPIRE_MINUTES = 60;
     private static final int DEFAULT_TOP_K = 5;
     private static final int CANDIDATE_LIMIT = 20;
 
     @Autowired
     private LearningMaterialMapper learningMaterialMapper;
-
-    @Autowired
-    private RedisUtil redisUtil;
 
     //中英文常用停用词
     private static final Set<String> STOP_WORDS = new HashSet<String>(Arrays.asList(
@@ -77,24 +70,15 @@ public class RAGServiceImpl implements RAGService {
         if (content == null || content.trim().isEmpty()) {
             return result;
         }
-        int k = (topK == null || topK <= 0) ? DEFAULT_TOP_K : topK;
+        int k = (topK == null || topK <= 0) ? DEFAULT_TOP_K : Math.min(topK, 10);
 
-        String cacheKey = buildCacheKey(content, k);
-
-        //1、 先查 Redis 缓存。旧版本缓存的是 List<LearningMaterial>，instanceof 不匹配时按未命中处理
-        try{
-            Object cached = redisUtil.get(cacheKey);
-            if (cached instanceof RetrievalResult && !((RetrievalResult) cached).isEmpty()) {
-                log.info("RAG缓存已命中：cacheKey={}", cacheKey);
-                return (RetrievalResult) cached;
-            }
-        }catch (Exception e){
-            log.warn("RAG读取缓存失败，继续检索：{}", e.getMessage());
-        }
-
+        // 每次请求实际检索，避免旧 HYBRID 缓存掩盖 Embedding 故障或资料更新。
         //2、关键词提取（混合检索与纯关键词路径共用）
         List<String> keywords = extraKeywords(content);
         log.debug("RAG 检索关键词：{}", keywords);
+        result.setKeywords(keywords);
+        if (!vectorRetrievalEnabled) result.setDegradationReason("VECTOR_DISABLED");
+        else if (vectorStore == null) result.setDegradationReason("VECTOR_STORE_UNAVAILABLE");
 
         //3、向量+关键词混合检索（HYBRID）：语义路保意图相关，关键词路保字面精确，互补去盲区；
         //   任一路失败自动退化为另一路，不会因融合引入新的故障面
@@ -102,9 +86,10 @@ public class RAGServiceImpl implements RAGService {
             List<LearningMaterial> vectorHits = Collections.emptyList();
             try {
                 int recallDepth = Math.min(CANDIDATE_LIMIT, k * 2);
-                vectorHits = retrieveByVector(content, recallDepth);
+                vectorHits = retrieveByVector(content, recallDepth, result);
             } catch (Exception e) {
-                log.warn("向量检索异常，退化为关键词检索：{}", e.getMessage());
+                result.setDegradationReason("VECTOR_SEARCH_FAILED");
+                log.warn("向量检索异常，退化为关键词检索");
             }
             if (!vectorHits.isEmpty()) {
                 //3.1、关键词路召回（失败/未命中时为空 → 退化为纯向量结果）
@@ -116,7 +101,6 @@ public class RAGServiceImpl implements RAGService {
                     result.setKeywords(keywords);
                     result.setMaterials(new ArrayList<>(top));
                     result.setCitations(toCitations(top, null));
-                    cacheResult(cacheKey, result);
                     return result;
                 }
                 //3.2、RRF 融合：只按名次合分，规避余弦相似度与关键词打分两套量纲不可比的问题
@@ -125,7 +109,6 @@ public class RAGServiceImpl implements RAGService {
                 result.setKeywords(keywords);
                 result.setMaterials(new ArrayList<>(fused.materials));
                 result.setCitations(toCitations(fused.materials, fused.scores));
-                cacheResult(cacheKey, result);
                 log.info("RAG 混合检索完成：向量 {} 条 + 关键词 {} 条 → 融合返回 {} 条",
                         vectorHits.size(), keywordRanked.size(), fused.materials.size());
                 return result;
@@ -142,7 +125,6 @@ public class RAGServiceImpl implements RAGService {
                 result.setKeywords(keywords);
                 result.setMaterials(new ArrayList<>(top));
                 result.setCitations(toCitations(top, scoreByRelevance(top, keywords)));
-                cacheResult(cacheKey, result);
                 log.info("RAG 关键词检索完成，返回 {} 条学习资料", top.size());
                 return result;
             }
@@ -162,7 +144,6 @@ public class RAGServiceImpl implements RAGService {
                 result.setRecommendations(top);
                 result.setMaterials(new ArrayList<>());
                 result.setCitations(new ArrayList<>());
-                cacheResult(cacheKey, result);
                 log.info("RAG 关键词未命中，提供 {} 条不可引用的热门推荐", top.size());
             }
         } catch (Exception e) {
@@ -188,7 +169,7 @@ public class RAGServiceImpl implements RAGService {
             c.setTopic(m.getTopic());
             c.setDifficulty(m.getDifficulty());
             c.setSource(m.getSource());
-            c.setSourceUrl(m.getSourceUrl());
+            c.setSourceUrl(demo16.backend.util.SourceLinks.safeHttp(m.getSourceUrl()));
             c.setSnippet(truncateSnippet(m.getContent()));
             if (scores != null && m.getId() != null) {
                 c.setScore(scores.get(m.getId()));
@@ -198,32 +179,13 @@ public class RAGServiceImpl implements RAGService {
         return citations;
     }
 
-    /** 引用摘录截断，与 formatMaterial 的 250 字口径一致 */
+    /** 引用摘录与 SearchMaterialsTool 提供给模型的正文上限一致。 */
     private String truncateSnippet(String content) {
         if (content == null) {
             return null;
         }
         String trimmed = content.trim();
-        return trimmed.length() <= 250 ? trimmed : trimmed.substring(0, 250) + "...";
-    }
-
-    /** 统一的缓存写入，失败不影响主流程（Redis 不可用时降级为不缓存） */
-    private void cacheResult(String cacheKey, RetrievalResult result) {
-        if (cacheKey == null || result == null || result.isEmpty()) {
-            return;
-        }
-        try {
-            redisUtil.set(cacheKey, result, CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
-        } catch (Exception e) {
-            log.warn("RAG 写入缓存失败：{}", e.getMessage());
-        }
-    }
-
-    //构建缓存key
-    private String buildCacheKey(String content, int topK){
-        String trimmed = content.trim();
-        if (trimmed.length() > 200) trimmed = trimmed.substring(0,200);
-        return CACHE_PREFIX + topK + ":" + Integer.toHexString(trimmed.hashCode());
+        return trimmed.length() <= 1200 ? trimmed : trimmed.substring(0, 1200) + "...";
     }
 
     //提取关键词 中文+英文 + 停用词过滤
@@ -231,23 +193,18 @@ public class RAGServiceImpl implements RAGService {
         Set<String> keywords = new LinkedHashSet<>();
         String lower = content.toLowerCase();
 
-        // 1) 英文/数字单词
-        String[] tokens = lower.split("[\\s\\p{Punct}]+");
-        for (String token : tokens) {
-            String t = token.trim();
-            if (t.length() >= 2 && !STOP_WORDS.contains(t)) {
-                keywords.add(t);
-            }
+        // 英文只按完整词提取；bigram 仅用于连续汉字，避免英文碎片召回无关资料。
+        java.util.regex.Matcher words = java.util.regex.Pattern.compile("[a-z0-9]+").matcher(lower);
+        while (words.find()) {
+            String word = words.group();
+            if (word.length() >= 2 && !STOP_WORDS.contains(word)) keywords.add(word);
         }
-
-        // 2) 中文 bigram（两个字一组）
-        String stripped = content.replaceAll("[\\p{P}\\p{Z}]", "");
-        for (int i = 0; i < stripped.length() - 1; i++) {
-            String bigram = stripped.substring(i, i + 2).toLowerCase();
-            if (bigram.length() == 2
-                    && !STOP_WORDS.contains(bigram)
-                    && bigram.matches("[\\p{L}]+")) {
-                keywords.add(bigram);
+        java.util.regex.Matcher chinese = java.util.regex.Pattern.compile("[\\p{IsHan}]+").matcher(content);
+        while (chinese.find()) {
+            String run = chinese.group();
+            for (int i = 0; i < run.length() - 1; i++) {
+                String bigram = run.substring(i, i + 2);
+                if (!STOP_WORDS.contains(bigram)) keywords.add(bigram);
             }
         }
 
@@ -429,10 +386,14 @@ public class RAGServiceImpl implements RAGService {
     }
 
     //向量检索方法
-    public List<LearningMaterial> retrieveByVector(String queryText , int topK){
+    public List<LearningMaterial> retrieveByVector(String queryText, int topK) {
+        return retrieveByVector(queryText, topK, new RetrievalResult());
+    }
+
+    private List<LearningMaterial> retrieveByVector(String queryText, int topK, RetrievalResult trace) {
         // 检查向量存储是否可用；由外层统一负责回退到关键词检索，避免递归调用。
         if (vectorStore == null) {
-            log.warn("向量存储未启用，使用关键词检索替代");
+            trace.setDegradationReason("VECTOR_STORE_UNAVAILABLE");
             return Collections.emptyList();
         }
 
@@ -441,7 +402,8 @@ public class RAGServiceImpl implements RAGService {
         try {
             queryVector = embeddingService.embedStrict(queryText);
         } catch (Exception e) {
-            log.warn("Embedding 不可用，向量检索回退到关键词检索：{}", e.getMessage());
+            trace.setDegradationReason("EMBEDDING_UNAVAILABLE");
+            log.warn("Embedding 不可用，向量检索回退到关键词检索");
             return Collections.emptyList();
         }
 
@@ -450,17 +412,19 @@ public class RAGServiceImpl implements RAGService {
         try {
             materialIds = vectorStore.search(queryVector, topK);
         } catch (Exception e) {
-            log.warn("向量检索失败，回退到关键词检索：{}", e.getMessage());
+            trace.setDegradationReason("VECTOR_SEARCH_FAILED");
+            log.warn("向量检索失败，回退到关键词检索");
             return Collections.emptyList();
         }
 
         //3、根据ID查询材料，并按向量库返回的名次重排（selectBatchIds 不保序，名次供引用排序与 RRF 融合使用）
         if (materialIds == null || materialIds.isEmpty()) {
+            trace.setDegradationReason(vectorStore.size() == 0 ? "INDEX_EMPTY" : "VECTOR_NO_MATCH");
             // 向量库无命中时仍给关键词检索一次机会，避免直接返回空
             return Collections.emptyList();
         }
         Map<Long, LearningMaterial> byId = learningMaterialMapper.selectBatchIds(materialIds).stream()
-                .filter(m -> m != null && m.getId() != null)
+                .filter(m -> m != null && m.getId() != null && Boolean.TRUE.equals(m.getIsPublished()))
                 .collect(Collectors.toMap(LearningMaterial::getId, m -> m, (a, b) -> a));
         return materialIds.stream()
                 .map(byId::get)

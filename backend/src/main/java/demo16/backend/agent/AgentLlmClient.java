@@ -32,7 +32,7 @@ public class AgentLlmClient {
 
     private final AiModelClient aiModelClient;
 
-    @Value("${ai.deepseek.model:deepseek-v4-flash}")
+    @Value("${ai.deepseek.model:deepseek-flash}")
     private String model;
 
     /** 单次调用超时（秒）。工具循环会有多轮，单轮不宜过长。包级可见，便于单元测试注入。 */

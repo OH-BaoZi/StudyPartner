@@ -1,0 +1,2141 @@
+{
+  "startedAt": "2026-11-09T23:25:02.470371+08:00",
+  "database": "studyhelper_p0_20261109",
+  "synthetic": true,
+  "baselineNote": "演示账号初始画像、原错题和5分钟任务为明确标记的合成数据；后续请求及模型输出为本轮实际执行。",
+  "requests": [
+    {
+      "path": "/api/diagonsis/profile/cfcc46d21fc4428484df04f1d65a87eb",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": null
+      },
+      "httpStatus": 200,
+      "elapsedMs": 444
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": []
+      },
+      "httpStatus": 200,
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/plan/generate",
+      "method": "POST",
+      "input": {
+        "schedule": [
+          {
+            "time": "19:00",
+            "category": "grammar",
+            "moduleId": "p0-subjunctive",
+            "name": "完成语法训练（虚拟语气，合成演示5分钟）",
+            "duration": 5
+          }
+        ],
+        "targetExam": "CET4"
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"schedule\":[{\"time\":\"19:00\",\"category\":\"grammar\",\"moduleId\":\"p0-subjunctive\",\"name\":\"完成语法训练（虚拟语气，合成演示5分钟）\",\"duration\":5}],\"planName\":\"我的学习计划\",\"workflow\":{\"mode\":\"PLAN_AND_EXECUTE\",\"stages\":[\"ASSESSMENT\",\"PLAN\",\"TASK_EXECUTION\",\"REFLECTION\"],\"currentStage\":\"TASK_EXECUTION\",\"nextAction\":\"完成当前学习任务并记录学习结果\",\"updatedAt\":\"2026-11-09T23:25:03.854668100\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": null,
+          "updatedAt": null
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 51
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 45,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 34
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": []
+      },
+      "httpStatus": 200,
+      "elapsedMs": 37
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "合成初始错题：与现在事实相反，使用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": null,
+            "dueAt": "2026-11-09T23:25:03",
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:25:03"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/profile/cfcc46d21fc4428484df04f1d65a87eb",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": null
+      },
+      "httpStatus": 200,
+      "elapsedMs": 30
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/cfcc46d21fc4428484df04f1d65a87eb",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": []
+      },
+      "httpStatus": 200,
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/plan/today/cfcc46d21fc4428484df04f1d65a87eb",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": null
+      },
+      "httpStatus": 200,
+      "elapsedMs": 32
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": []
+      },
+      "httpStatus": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 44,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:34:55"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 463
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 0,
+            "attemptCount": 1,
+            "correctCount": 0,
+            "lastPracticedAt": "2026-11-09T23:34:53"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 33
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "合成初始错题：与现在事实相反，使用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": null,
+            "dueAt": "2026-11-09T23:25:03",
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:25:03"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 42
+    },
+    {
+      "path": "/api/chat/history/p0-tutor-56e566870e",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 3,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sessionId": "p0-tutor-56e566870e",
+            "role": "user",
+            "content": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+            "intent": "agent",
+            "metadata": null,
+            "createdAt": "2026-11-09T23:54:55"
+          },
+          {
+            "id": 4,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sessionId": "p0-tutor-56e566870e",
+            "role": "assistant",
+            "content": "## 你的真实学情（刚查到的）\n\n- 考试：CET4，目标 425，每天 30 分钟、每周 5 天，视觉型学习者\n- 六维：词汇 50、语法 44、阅读 50、听力 50、写作 50、口语 50 → **语法是最弱的一维（44）**\n- 薄弱项：虚拟语气；这是目前唯一被追踪的知识点，掌握度 **0/100**，做过 1 次、错 1 次，状态“严重薄弱”\n- 另外提醒：你今天有 **1 道错题重练** 到期，建议先完成它，再学下面的内容\n\n## If I were you 是什么\n\n这是一个**与现在事实相反的假设**。结构是：if 从句用一般过去式，主句用 would/could/might + 动词原形；正式表达中 be 动词统一用 **were** [1]。\n\n- If I were you, I would check the evidence.\n- 这里说的不是“过去我是你”，而是“现在我不可能是你”，所以用 were 而不是 was [1]。\n\n注意不要把它和真实条件句混淆：真实条件句里 if 从句用一般现在时、主句用 will + 动词原形，比如 If it rains tomorrow, we will stay indoors，从句不写 will rain [2]。\n\n## 引导问题（请先自己判断，不要急着看答案）\n\n下面两句，哪一句是**真实条件**，哪一句是**非真实假设**？你先说说判断依据，并说明每句的 if 从句该用什么动词形式：\n\n- A. If I **have** enough time tomorrow, I **will review** the error I got wrong today.\n- B. If I **had** enough time now, I **would review** more grammar.\n\n提示你从两个角度想：这件事**现在或将来有没有可能真的发生**？if 从句的时态和主句的情态动词是**怎么搭配**的 [1][2]？\n\n答完告诉我你的判断和理由，我帮你看是哪一步卡住了。你是视觉型学习者，如果想更直观，我可以把两类句子的结构整理成一张对照表。",
+            "intent": "agent",
+            "metadata": null,
+            "createdAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 26
+    },
+    {
+      "path": "/api/wrong-questions/15/practice",
+      "method": "POST",
+      "input": {},
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "practiceId": "f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+          "wrongQuestionId": 15,
+          "kind": "ORIGINAL",
+          "expiresAt": "2026-11-10T23:55:04.3239911",
+          "question": {
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": [
+              "A. am",
+              "B. were",
+              "C. will be",
+              "D. be"
+            ],
+            "knowledgePoint": "虚拟语气",
+            "difficulty": 3
+          }
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/wrong-questions/15/repractice",
+      "method": "POST",
+      "input": {
+        "practiceId": "f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+        "userAnswer": "A",
+        "correctAnswer": "A",
+        "difficulty": 1,
+        "stem": "伪造题干"
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "practiceId": "f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+          "wrongQuestionId": 15,
+          "kind": "ORIGINAL",
+          "correct": false,
+          "correctAnswer": "B",
+          "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+          "originalResolved": false,
+          "resultWrongQuestionId": 15,
+          "masteryDelta": [
+            {
+              "knowledgeId": "p0_grammar",
+              "knowledgeName": "虚拟语气",
+              "before": 0,
+              "after": 0,
+              "correct": false
+            }
+          ],
+          "replayed": false
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 64
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 44,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:34:55"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 0,
+            "attemptCount": 2,
+            "correctCount": 0,
+            "lastPracticedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 19
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 19
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-09T23:55:04",
+            "dueAt": "2026-11-10T23:55:04",
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 27
+    },
+    {
+      "path": "/api/wrong-questions/15/repractice",
+      "method": "POST",
+      "input": {
+        "practiceId": "f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+        "userAnswer": "B",
+        "correctAnswer": "B"
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "kind": "ORIGINAL",
+          "correct": false,
+          "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+          "replayed": true,
+          "practiceId": "f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+          "masteryDelta": [
+            {
+              "after": 0,
+              "before": 0,
+              "correct": false,
+              "knowledgeId": "p0_grammar",
+              "knowledgeName": "虚拟语气"
+            }
+          ],
+          "correctAnswer": "B",
+          "wrongQuestionId": 15,
+          "originalResolved": false,
+          "resultWrongQuestionId": 15
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 33
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 44,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:34:55"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 0,
+            "attemptCount": 2,
+            "correctCount": 0,
+            "lastPracticedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 18
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 23
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-09T23:55:04",
+            "dueAt": "2026-11-10T23:55:04",
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 24
+    },
+    {
+      "path": "/api/wrong-questions/15/practice/f5df9eda-1e67-42a5-88a3-c9feae4ec0ab",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 404,
+        "message": "练习不存在",
+        "data": null
+      },
+      "httpStatus": 404,
+      "elapsedMs": 19
+    },
+    {
+      "path": "/api/wrong-questions/15/repractice",
+      "method": "POST",
+      "input": {
+        "practiceId": "invalid",
+        "userAnswer": "B"
+      },
+      "response": {
+        "code": 404,
+        "message": "练习不存在",
+        "data": null
+      },
+      "httpStatus": 404,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/wrong-questions/15/practice",
+      "method": "POST",
+      "input": {},
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "practiceId": "04fcd1e1-1d54-4dd2-a708-186c0407861d",
+          "wrongQuestionId": 15,
+          "kind": "ORIGINAL",
+          "expiresAt": "2026-11-10T23:55:04.7698593",
+          "question": {
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": [
+              "A. am",
+              "B. were",
+              "C. will be",
+              "D. be"
+            ],
+            "knowledgePoint": "虚拟语气",
+            "difficulty": 3
+          }
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 25
+    },
+    {
+      "path": "/api/wrong-questions/15/repractice",
+      "method": "POST",
+      "input": {
+        "practiceId": "04fcd1e1-1d54-4dd2-a708-186c0407861d",
+        "userAnswer": "B"
+      },
+      "response": {
+        "code": 400,
+        "message": "练习已过期，请重新生成",
+        "data": null
+      },
+      "httpStatus": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/wrong-questions/15/practice",
+      "method": "POST",
+      "input": {},
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "practiceId": "24eb5221-2903-47d7-b6f0-52f8c40997f4",
+          "wrongQuestionId": 15,
+          "kind": "ORIGINAL",
+          "expiresAt": "2026-11-10T23:55:04.8476692",
+          "question": {
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": [
+              "A. am",
+              "B. were",
+              "C. will be",
+              "D. be"
+            ],
+            "knowledgePoint": "虚拟语气",
+            "difficulty": 3
+          }
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/wrong-questions/15/repractice",
+      "method": "POST",
+      "input": {
+        "practiceId": "24eb5221-2903-47d7-b6f0-52f8c40997f4",
+        "userAnswer": "B",
+        "correctAnswer": "A"
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "practiceId": "24eb5221-2903-47d7-b6f0-52f8c40997f4",
+          "wrongQuestionId": 15,
+          "kind": "ORIGINAL",
+          "correct": true,
+          "correctAnswer": "B",
+          "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+          "originalResolved": true,
+          "resultWrongQuestionId": 15,
+          "masteryDelta": [
+            {
+              "knowledgeId": "p0_grammar",
+              "knowledgeName": "虚拟语气",
+              "before": 0,
+              "after": 36,
+              "correct": true
+            }
+          ],
+          "replayed": false
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 45
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 44,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:34:55"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 31
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 36,
+            "attemptCount": 3,
+            "correctCount": 1,
+            "lastPracticedAt": "2026-11-09T23:55:05"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 21
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-09T23:55:05",
+            "dueAt": null,
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 26
+    },
+    {
+      "path": "/api/plan/reflect",
+      "method": "POST",
+      "input": {},
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "updated": true,
+          "message": "学情审核通过，画像已更新；新计划仍需确认后保存。"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 2092
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 42,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:55:07"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 35
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 36,
+            "attemptCount": 3,
+            "correctCount": 1,
+            "lastPracticedAt": "2026-11-09T23:55:05"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-09T23:55:05",
+            "dueAt": null,
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 18
+    },
+    {
+      "path": "/api/chat/history/p0-followup-d1cf3d0fdf",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 5,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sessionId": "p0-followup-d1cf3d0fdf",
+            "role": "user",
+            "content": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+            "intent": "agent",
+            "metadata": null,
+            "createdAt": "2026-11-09T23:55:07"
+          },
+          {
+            "id": 6,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sessionId": "p0-followup-d1cf3d0fdf",
+            "role": "assistant",
+            "content": "## 先说结论：最近一次重练**答对**了\n\n根据最新练习记录（虚拟语气），本次作答正确。但需要提醒：**这只是一道题的一次表现**，不足以说明掌握度或考试成绩有变化。\n\n## 一、数据分层看，别混在一起\n\n| 层面 | 当前真实数据 | 含义 |\n|---|---|---|\n| **知识点掌握度** | 虚拟语气 = **36%**，3 次作答、1 次正确，状态“严重薄弱” | 这是最需要盯的指标，单题答对没有改变它 |\n| **六维画像** | 语法 = **42/100**（最低维度），其余各项 50 | 这是能力维度的长期画像，同样不因一道题变动 |\n| **考试成绩** | 目标 CET4 425 分，暂无新考试数据 | **不能**声称成绩提升 |\n\n另外，历史错题里有一道典型题：`If he ___ more careful, he would not have made such a serious mistake.`（你当时选了 A，正确答案 B）。这类“与过去事实相反”的题，正是 36% 掌握度背后的主要失分点。\n\n## 二、5 分钟学习建议（针对你的视觉型学习偏好）\n\n**第 1 分钟｜自查错因**\n回看那道错题，问自己：句子讲的是**过去**还是**现在**？主句用了 `would not have made`，这个形式告诉你从句该用哪种时态？\n\n**第 2–3 分钟｜画一张“时间轴对照表”**\n你偏视觉学习，用表格比背规则有效。写三行，每行只填两格（从句形式 / 主句形式）：\n- 与**现在**相反\n- 与**过去**相反\n- 与**将来**相反\n\n先自己填，填完再对照资料核对。\n\n**第 4 分钟｜做 2 道“与过去相反”的题**\n只挑这一类，因为这是你错题暴露的薄弱点。做完后不看答案，先口述判断依据。\n\n**第 5 分钟｜反向验证**\n把刚做对的题**改一个词**（比如把过去时间改成现在时间），看形式是否跟着变。能改对，才算真的掌握，而不是记住了答案。\n\n## 三、仍需验证什么\n\n1. 那道错题你现在能否**说出理由**，而不只是选对？\n2. 换一道**新题**（不是重练原题）是否还能对？\n3. “与现在相反”“与将来相反”两类是否同样稳定？\n\n如果这三点都过了，虚拟语气的掌握度才有可能真正上移，语法维度也可能随之改善——但那要看后续多次作答的累计数据，现在还不能下结论。\n\n需要我帮你调一份虚拟语气的专项练习资料，按“与过去相反”优先排序吗？",
+            "intent": "agent",
+            "metadata": null,
+            "createdAt": "2026-11-09T23:55:18"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 22
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 1,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "我的学习计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2027-02-09",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:25:03",
+          "updatedAt": "2026-11-09T23:25:03"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 19
+    },
+    {
+      "path": "/api/plan/generate",
+      "method": "POST",
+      "input": {
+        "targetExam": "CET4",
+        "targetScore": 425,
+        "deadline": "2026-11-16",
+        "description": "合成验收：按服务端最新画像和最新练习记录，安排1周且只含1个5分钟虚拟语气任务，在detail说明最新练习事实和继续练习依据；不要据一道题声称整体能力提高。"
+      },
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 2,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "英语四级（CET4）虚拟语气薄弱点周计划",
+          "longTermGoal": null,
+          "milestones": "[{\"week\":1,\"focus\":\"虚拟语气诊断巩固\",\"target\":\"完成1次5分钟虚拟语气练习并记录作答结果，作为后续个性化安排依据；不据此推断六维能力或考试成绩提升\"}]",
+          "planJson": "{\"weeklyPlans\":[{\"week\":1,\"tasks\":[{\"day\":\"周一\",\"type\":\"GRAMMAR\",\"detail\":\"完成语法训练（虚拟语气：基于2026-11-09最新3次虚拟语气练习记录为2错1对，均为单题表现，不能说明整体能力或考试成绩提高；本次仅用5分钟继续练习虚拟语气基础辨析，以最新实时作答校正薄弱点）\",\"duration\":5}]}],\"endDate\":\"2026-11-16\",\"planName\":\"英语四级（CET4）虚拟语气薄弱点周计划\",\"milestones\":[{\"week\":1,\"focus\":\"虚拟语气诊断巩固\",\"target\":\"完成1次5分钟虚拟语气练习并记录作答结果，作为后续个性化安排依据；不据此推断六维能力或考试成绩提升\"}],\"longTermGoal\":\"在2026-11-16前以CET4目标分数425分为方向，本周仅安排1次5分钟虚拟语气诊断巩固练习；依据最新练习记录继续校正薄弱点，不以单题作答声称整体能力或考试成绩提升。\",\"workflow\":{\"mode\":\"PLAN_AND_EXECUTE\",\"stages\":[\"ASSESSMENT\",\"PLAN\",\"TASK_EXECUTION\",\"REFLECTION\"],\"currentStage\":\"TASK_EXECUTION\",\"nextAction\":\"完成当前学习任务并记录学习结果\",\"updatedAt\":\"2026-11-09T23:55:26.809201200\"}}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2026-11-16",
+          "progress": 0,
+          "createdAt": null,
+          "updatedAt": null
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 8307
+    },
+    {
+      "path": "/api/diagonsis/profile/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "examType": "CET4",
+          "targetScore": 425,
+          "deadline": null,
+          "vocabularyScore": 50,
+          "grammarScore": 42,
+          "readingScore": 50,
+          "listeningScore": 50,
+          "writingScore": 50,
+          "speakingScore": 50,
+          "vocabularyCount": 0,
+          "dailyMinutes": 30,
+          "weeklyDays": 5,
+          "weaknesses": "[\"虚拟语气\"]",
+          "strengths": "[]",
+          "learningStyle": "visual",
+          "active": true,
+          "diagnosedAt": "2026-11-09T23:55:07"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 22
+    },
+    {
+      "path": "/api/knowledge-graph/mastery/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "knowledgeId": "p0_grammar",
+            "masteryLevel": 36,
+            "attemptCount": 3,
+            "correctCount": 1,
+            "lastPracticedAt": "2026-11-09T23:55:05"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/plan/today/f48ba3e8828341efa438862dc15410f3",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": {
+          "id": 2,
+          "studentId": "f48ba3e8828341efa438862dc15410f3",
+          "planName": "英语四级（CET4）虚拟语气薄弱点周计划",
+          "longTermGoal": null,
+          "milestones": null,
+          "planJson": "{\"endDate\": \"2026-11-16\", \"planName\": \"英语四级（CET4）虚拟语气薄弱点周计划\", \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:55:26.809201200\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}, \"milestones\": [{\"week\": 1, \"focus\": \"虚拟语气诊断巩固\", \"target\": \"完成1次5分钟虚拟语气练习并记录作答结果，作为后续个性化安排依据；不据此推断六维能力或考试成绩提升\"}], \"weeklyPlans\": [{\"week\": 1, \"tasks\": [{\"day\": \"周一\", \"type\": \"GRAMMAR\", \"detail\": \"完成语法训练（虚拟语气：基于2026-11-09最新3次虚拟语气练习记录为2错1对，均为单题表现，不能说明整体能力或考试成绩提高；本次仅用5分钟继续练习虚拟语气基础辨析，以最新实时作答校正薄弱点）\", \"duration\": 5}]}], \"longTermGoal\": \"在2026-11-16前以CET4目标分数425分为方向，本周仅安排1次5分钟虚拟语气诊断巩固练习；依据最新练习记录继续校正薄弱点，不以单题作答声称整体能力或考试成绩提升。\"}",
+          "isActive": true,
+          "startDate": "2026-11-09",
+          "endDate": "2026-11-16",
+          "progress": 0,
+          "createdAt": "2026-11-09T23:55:26",
+          "updatedAt": "2026-11-09T23:55:26"
+        }
+      },
+      "httpStatus": 200,
+      "elapsedMs": 24
+    },
+    {
+      "path": "/api/wrong-questions",
+      "method": "GET",
+      "input": null,
+      "response": {
+        "code": 200,
+        "message": "success",
+        "data": [
+          {
+            "id": 16,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "RE_PRACTICE",
+            "sourceQuestionId": null,
+            "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+            "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+            "userAnswer": "A",
+            "correctAnswer": "B",
+            "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "UNRESOLVED",
+            "wrongCount": 1,
+            "lastPracticedAt": "2026-11-09T23:34:53",
+            "dueAt": "2026-11-10T23:34:53",
+            "createdAt": "2026-11-09T23:34:52",
+            "updatedAt": "2026-11-09T23:34:52"
+          },
+          {
+            "id": 15,
+            "studentId": "f48ba3e8828341efa438862dc15410f3",
+            "sourceType": "TASK_SUBMIT",
+            "sourceQuestionId": 12,
+            "stem": "If I ___ you, I would review the evidence.",
+            "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+            "userAnswer": "B",
+            "correctAnswer": "B",
+            "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+            "knowledgeId": "p0_grammar",
+            "knowledgeName": "虚拟语气",
+            "difficulty": 3,
+            "status": "RESOLVED",
+            "wrongCount": 2,
+            "lastPracticedAt": "2026-11-09T23:55:05",
+            "dueAt": null,
+            "createdAt": "2026-11-09T23:25:03",
+            "updatedAt": "2026-11-09T23:55:04"
+          }
+        ]
+      },
+      "httpStatus": 200,
+      "elapsedMs": 8
+    }
+  ],
+  "streams": [
+    {
+      "input": "请先查询我的真实学情，再查学习资料库，解释 If I were you 的虚拟语气，用一个问题引导我辨别真实条件与非真实假设。",
+      "sessionId": "p0-tutor-56e566870e",
+      "events": [
+        {
+          "type": "phase",
+          "data": "正在分析你的问题…"
+        },
+        {
+          "type": "phase",
+          "data": "正在查询你的学情画像…"
+        },
+        {
+          "type": "phase",
+          "data": "正在分析你的知识点掌握度…"
+        },
+        {
+          "type": "phase",
+          "data": "正在检索学习资料…"
+        },
+        {
+          "type": "phase",
+          "data": "正在生成并检查回答…"
+        },
+        {
+          "type": "token",
+          "data": "## 你的真实学情（刚查到的）\n\n- 考试：CET4，目标 425，每天 30 分钟、每周 5 天，视觉型学习者\n- 六维：词汇 50、语法 44、阅读 50、听力 50、写作 50、口语 50 → **语法是最弱的一维（44）**\n- 薄弱项：虚拟语气；"
+        },
+        {
+          "type": "token",
+          "data": "这是目前唯一被追踪的知识点，掌握度 **0/100**，做过 1 次、错 1 次，状态“严重薄弱”\n- 另外提醒：你今天有 **1 道错题重练** 到期，建议先完成它，再学下面的内容\n\n## If I were you 是什么\n\n这是一个**与现在事实相反"
+        },
+        {
+          "type": "token",
+          "data": "的假设**。结构是：if 从句用一般过去式，主句用 would/could/might + 动词原形；正式表达中 be 动词统一用 **were** [1]。\n\n- If I were you, I would check the evidence.\n- "
+        },
+        {
+          "type": "token",
+          "data": "这里说的不是“过去我是你”，而是“现在我不可能是你”，所以用 were 而不是 was [1]。\n\n注意不要把它和真实条件句混淆：真实条件句里 if 从句用一般现在时、主句用 will + 动词原形，比如 If it rains tomorrow, we "
+        },
+        {
+          "type": "token",
+          "data": "will stay indoors，从句不写 will rain [2]。\n\n## 引导问题（请先自己判断，不要急着看答案）\n\n下面两句，哪一句是**真实条件**，哪一句是**非真实假设**？你先说说判断依据，并说明每句的 if 从句该用什么动词形式：\n\n"
+        },
+        {
+          "type": "token",
+          "data": "- A. If I **have** enough time tomorrow, I **will review** the error I got wrong today.\n- B. If I **had** enough time now, I **w"
+        },
+        {
+          "type": "token",
+          "data": "ould review** more grammar.\n\n提示你从两个角度想：这件事**现在或将来有没有可能真的发生**？if 从句的时态和主句的情态动词是**怎么搭配**的 [1][2]？\n\n答完告诉我你的判断和理由，我帮你看是哪一步卡住了。你是视觉型学"
+        },
+        {
+          "type": "token",
+          "data": "习者，如果想更直观，我可以把两类句子的结构整理成一张对照表。"
+        },
+        {
+          "type": "done",
+          "data": {
+            "content": "## 你的真实学情（刚查到的）\n\n- 考试：CET4，目标 425，每天 30 分钟、每周 5 天，视觉型学习者\n- 六维：词汇 50、语法 44、阅读 50、听力 50、写作 50、口语 50 → **语法是最弱的一维（44）**\n- 薄弱项：虚拟语气；这是目前唯一被追踪的知识点，掌握度 **0/100**，做过 1 次、错 1 次，状态“严重薄弱”\n- 另外提醒：你今天有 **1 道错题重练** 到期，建议先完成它，再学下面的内容\n\n## If I were you 是什么\n\n这是一个**与现在事实相反的假设**。结构是：if 从句用一般过去式，主句用 would/could/might + 动词原形；正式表达中 be 动词统一用 **were** [1]。\n\n- If I were you, I would check the evidence.\n- 这里说的不是“过去我是你”，而是“现在我不可能是你”，所以用 were 而不是 was [1]。\n\n注意不要把它和真实条件句混淆：真实条件句里 if 从句用一般现在时、主句用 will + 动词原形，比如 If it rains tomorrow, we will stay indoors，从句不写 will rain [2]。\n\n## 引导问题（请先自己判断，不要急着看答案）\n\n下面两句，哪一句是**真实条件**，哪一句是**非真实假设**？你先说说判断依据，并说明每句的 if 从句该用什么动词形式：\n\n- A. If I **have** enough time tomorrow, I **will review** the error I got wrong today.\n- B. If I **had** enough time now, I **would review** more grammar.\n\n提示你从两个角度想：这件事**现在或将来有没有可能真的发生**？if 从句的时态和主句的情态动词是**怎么搭配**的 [1][2]？\n\n答完告诉我你的判断和理由，我帮你看是哪一步卡住了。你是视觉型学习者，如果想更直观，我可以把两类句子的结构整理成一张对照表。",
+            "sessionId": "p0-tutor-56e566870e",
+            "profileUpdate": null,
+            "diagnosisFlow": null,
+            "agentTrace": [
+              {
+                "tool": "get_student_profile",
+                "costMs": 1,
+                "success": true,
+                "label": "查询你的学情画像",
+                "detail": null
+              },
+              {
+                "tool": "get_knowledge_mastery",
+                "costMs": 3,
+                "success": true,
+                "label": "查询知识点掌握度",
+                "detail": null
+              },
+              {
+                "tool": "search_materials",
+                "costMs": 49,
+                "success": true,
+                "label": "检索学习资料",
+                "detail": {
+                  "query": "虚拟语气 If I were you 与现在事实相反 条件句",
+                  "mode": "HYBRID",
+                  "found": 5,
+                  "degradationReason": null,
+                  "citations": [
+                    {
+                      "index": 1,
+                      "id": 1,
+                      "title": "[P0合成资料] 虚拟语气：与现在事实相反",
+                      "type": "GRAMMAR",
+                      "topic": "虚拟语气",
+                      "difficulty": 3,
+                      "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01",
+                      "sourceUrl": null,
+                      "audioUrl": null,
+                      "content": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。",
+                      "snippet": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。"
+                    },
+                    {
+                      "index": 2,
+                      "id": 2,
+                      "title": "[P0合成资料] 真实条件句：将来可能发生",
+                      "type": "GRAMMAR",
+                      "topic": "真实条件句",
+                      "difficulty": 2,
+                      "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02",
+                      "sourceUrl": null,
+                      "audioUrl": null,
+                      "content": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。",
+                      "snippet": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。"
+                    },
+                    {
+                      "index": 3,
+                      "id": 4,
+                      "title": "[P0合成资料] 宾语从句：陈述语序与连接词",
+                      "type": "GRAMMAR",
+                      "topic": "宾语从句",
+                      "difficulty": 3,
+                      "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04",
+                      "sourceUrl": null,
+                      "audioUrl": null,
+                      "content": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。",
+                      "snippet": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。"
+                    },
+                    {
+                      "index": 4,
+                      "id": 8,
+                      "title": "[P0合成资料] 同义替换：意义与范围都要一致",
+                      "type": "READING",
+                      "topic": "同义替换",
+                      "difficulty": 3,
+                      "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M08",
+                      "sourceUrl": null,
+                      "audioUrl": null,
+                      "content": "四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。",
+                      "snippet": "四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。"
+                    },
+                    {
+                      "index": 5,
+                      "id": 11,
+                      "title": "[P0合成资料] 议论文段落：观点证据解释",
+                      "type": "READING",
+                      "topic": "写作论证",
+                      "difficulty": 3,
+                      "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M11",
+                      "sourceUrl": null,
+                      "audioUrl": null,
+                      "content": "议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。",
+                      "snippet": "议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。"
+                    }
+                  ]
+                }
+              }
+            ],
+            "citations": [
+              {
+                "index": 1,
+                "id": 1,
+                "title": "[P0合成资料] 虚拟语气：与现在事实相反",
+                "materialType": "GRAMMAR",
+                "topic": "虚拟语气",
+                "difficulty": 3,
+                "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M01",
+                "sourceUrl": null,
+                "snippet": "与现在事实相反的假设，if 从句用一般过去式，主句用 would/could/might + 动词原形。be 动词在正式表达中统一用 were。例：If I were you, I would check the evidence. 这里不是过去发生的事，而是当前不真实的假设。先判断时间和事实，再选动词形式。不要与真实条件句 if + 一般现在时混淆。"
+              },
+              {
+                "index": 2,
+                "id": 2,
+                "title": "[P0合成资料] 真实条件句：将来可能发生",
+                "materialType": "GRAMMAR",
+                "topic": "真实条件句",
+                "difficulty": 2,
+                "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M02",
+                "sourceUrl": null,
+                "snippet": "真实条件句讨论可能发生的条件。通常 if 从句用一般现在时表达将来条件，主句用 will + 动词原形。例：If it rains tomorrow, we will stay indoors. 从句通常不写 will rain。与虚拟语气的区别在于条件被看作真实可能，而不是与事实相反。"
+              },
+              {
+                "index": 3,
+                "id": 4,
+                "title": "[P0合成资料] 宾语从句：陈述语序与连接词",
+                "materialType": "GRAMMAR",
+                "topic": "宾语从句",
+                "difficulty": 3,
+                "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M04",
+                "sourceUrl": null,
+                "snippet": "宾语从句在句中充当宾语。Do you know where he lives? 中 where 后用 he lives，不能写 does he live。that 引导陈述内容，whether/if 引导是否，wh- 词保留其含义。区分宾语从句与修饰名词的定语从句，判断它在主句中承担的成分。"
+              },
+              {
+                "index": 4,
+                "id": 8,
+                "title": "[P0合成资料] 同义替换：意义与范围都要一致",
+                "materialType": "READING",
+                "topic": "同义替换",
+                "difficulty": 3,
+                "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M08",
+                "sourceUrl": null,
+                "snippet": "四六级阅读和听力常将 improve 改写为 make progress，将 postpone 改写为 put off。识别替换需核对词义、否定、时态、数量和语气。some 不等于 all，may 不等于 must。选项词面相近不代表含义相同，应回到上下文证据。"
+              },
+              {
+                "index": 5,
+                "id": 11,
+                "title": "[P0合成资料] 议论文段落：观点证据解释",
+                "materialType": "READING",
+                "topic": "写作论证",
+                "difficulty": 3,
+                "source": "伴学助手自编教学卡片（合成验收，CC0） · p0-materials.json#M11",
+                "sourceUrl": null,
+                "snippet": "议论文主体段可按观点、例证、解释组织。Topic sentence 提出一个清楚观点，example 支撑它，解释说明例子如何关联观点。不要把未经验证的数字当作证据；比较方案时说明条件和边界。此卡片提供写作结构，不包含任何未公开考试原题。"
+              }
+            ],
+            "agentUsed": true,
+            "memoryInjected": true,
+            "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 44 · 重点覆盖 1 个薄弱知识点",
+            "masteryDelta": null
+          }
+        }
+      ],
+      "firstVisibleTokenMs": 9382,
+      "elapsedMs": 9429,
+      "tokenEqualsFinal": true
+    },
+    {
+      "input": "根据我最新一次重练的真实结果，给出下一轮5分钟学习建议：说明最近答对还是答错、仍需验证什么；区分知识点掌握度与六维画像，不要直接声称考试成绩提升。",
+      "sessionId": "p0-followup-d1cf3d0fdf",
+      "events": [
+        {
+          "type": "phase",
+          "data": "正在分析你的问题…"
+        },
+        {
+          "type": "phase",
+          "data": "正在翻看你的错题本…"
+        },
+        {
+          "type": "phase",
+          "data": "正在分析你的知识点掌握度…"
+        },
+        {
+          "type": "phase",
+          "data": "正在查询你的学情画像…"
+        },
+        {
+          "type": "phase",
+          "data": "正在生成并检查回答…"
+        },
+        {
+          "type": "token",
+          "data": "## 先说结论：最近一次重练**答对**了\n\n根据最新练习记录（虚拟语气），本次作答正确。但需要提醒：**这只是一道题的一次表现**，不足以说明掌握度或考试成绩有变化。\n\n## 一、数据分层看，别混在一起\n\n| 层面 | 当前真实数据 | 含义 |\n|--"
+        },
+        {
+          "type": "token",
+          "data": "-|---|---|\n| **知识点掌握度** | 虚拟语气 = **36%**，3 次作答、1 次正确，状态“严重薄弱” | 这是最需要盯的指标，单题答对没有改变它 |\n| **六维画像** | 语法 = **42/100**（最低维度），其余各项 50"
+        },
+        {
+          "type": "token",
+          "data": " | 这是能力维度的长期画像，同样不因一道题变动 |\n| **考试成绩** | 目标 CET4 425 分，暂无新考试数据 | **不能**声称成绩提升 |\n\n另外，历史错题里有一道典型题：`If he ___ more careful, he would"
+        },
+        {
+          "type": "token",
+          "data": " not have made such a serious mistake.`（你当时选了 A，正确答案 B）。这类“与过去事实相反”的题，正是 36% 掌握度背后的主要失分点。\n\n## 二、5 分钟学习建议（针对你的视觉型学习偏好）\n\n**第 1 分钟｜"
+        },
+        {
+          "type": "token",
+          "data": "自查错因**\n回看那道错题，问自己：句子讲的是**过去**还是**现在**？主句用了 `would not have made`，这个形式告诉你从句该用哪种时态？\n\n**第 2–3 分钟｜画一张“时间轴对照表”**\n你偏视觉学习，用表格比背规则有效。写三行"
+        },
+        {
+          "type": "token",
+          "data": "，每行只填两格（从句形式 / 主句形式）：\n- 与**现在**相反\n- 与**过去**相反\n- 与**将来**相反\n\n先自己填，填完再对照资料核对。\n\n**第 4 分钟｜做 2 道“与过去相反”的题**\n只挑这一类，因为这是你错题暴露的薄弱点。做完后不看答"
+        },
+        {
+          "type": "token",
+          "data": "案，先口述判断依据。\n\n**第 5 分钟｜反向验证**\n把刚做对的题**改一个词**（比如把过去时间改成现在时间），看形式是否跟着变。能改对，才算真的掌握，而不是记住了答案。\n\n## 三、仍需验证什么\n\n1. 那道错题你现在能否**说出理由**，而不只是选"
+        },
+        {
+          "type": "token",
+          "data": "对？\n2. 换一道**新题**（不是重练原题）是否还能对？\n3. “与现在相反”“与将来相反”两类是否同样稳定？\n\n如果这三点都过了，虚拟语气的掌握度才有可能真正上移，语法维度也可能随之改善——但那要看后续多次作答的累计数据，现在还不能下结论。\n\n需要我帮"
+        },
+        {
+          "type": "token",
+          "data": "你调一份虚拟语气的专项练习资料，按“与过去相反”优先排序吗？"
+        },
+        {
+          "type": "done",
+          "data": {
+            "content": "## 先说结论：最近一次重练**答对**了\n\n根据最新练习记录（虚拟语气），本次作答正确。但需要提醒：**这只是一道题的一次表现**，不足以说明掌握度或考试成绩有变化。\n\n## 一、数据分层看，别混在一起\n\n| 层面 | 当前真实数据 | 含义 |\n|---|---|---|\n| **知识点掌握度** | 虚拟语气 = **36%**，3 次作答、1 次正确，状态“严重薄弱” | 这是最需要盯的指标，单题答对没有改变它 |\n| **六维画像** | 语法 = **42/100**（最低维度），其余各项 50 | 这是能力维度的长期画像，同样不因一道题变动 |\n| **考试成绩** | 目标 CET4 425 分，暂无新考试数据 | **不能**声称成绩提升 |\n\n另外，历史错题里有一道典型题：`If he ___ more careful, he would not have made such a serious mistake.`（你当时选了 A，正确答案 B）。这类“与过去事实相反”的题，正是 36% 掌握度背后的主要失分点。\n\n## 二、5 分钟学习建议（针对你的视觉型学习偏好）\n\n**第 1 分钟｜自查错因**\n回看那道错题，问自己：句子讲的是**过去**还是**现在**？主句用了 `would not have made`，这个形式告诉你从句该用哪种时态？\n\n**第 2–3 分钟｜画一张“时间轴对照表”**\n你偏视觉学习，用表格比背规则有效。写三行，每行只填两格（从句形式 / 主句形式）：\n- 与**现在**相反\n- 与**过去**相反\n- 与**将来**相反\n\n先自己填，填完再对照资料核对。\n\n**第 4 分钟｜做 2 道“与过去相反”的题**\n只挑这一类，因为这是你错题暴露的薄弱点。做完后不看答案，先口述判断依据。\n\n**第 5 分钟｜反向验证**\n把刚做对的题**改一个词**（比如把过去时间改成现在时间），看形式是否跟着变。能改对，才算真的掌握，而不是记住了答案。\n\n## 三、仍需验证什么\n\n1. 那道错题你现在能否**说出理由**，而不只是选对？\n2. 换一道**新题**（不是重练原题）是否还能对？\n3. “与现在相反”“与将来相反”两类是否同样稳定？\n\n如果这三点都过了，虚拟语气的掌握度才有可能真正上移，语法维度也可能随之改善——但那要看后续多次作答的累计数据，现在还不能下结论。\n\n需要我帮你调一份虚拟语气的专项练习资料，按“与过去相反”优先排序吗？",
+            "sessionId": "p0-followup-d1cf3d0fdf",
+            "profileUpdate": null,
+            "diagnosisFlow": null,
+            "agentTrace": [
+              {
+                "tool": "get_wrong_questions",
+                "costMs": 4,
+                "success": true,
+                "label": "查询你的错题本",
+                "detail": null
+              },
+              {
+                "tool": "get_knowledge_mastery",
+                "costMs": 4,
+                "success": true,
+                "label": "查询知识点掌握度",
+                "detail": null
+              },
+              {
+                "tool": "get_student_profile",
+                "costMs": 2,
+                "success": true,
+                "label": "查询你的学情画像",
+                "detail": null
+              }
+            ],
+            "citations": [],
+            "agentUsed": true,
+            "memoryInjected": true,
+            "contextSummary": "CET4 · 阅读 50 / 听力 50 / 语法 42 · 重点覆盖 1 个薄弱知识点",
+            "masteryDelta": null
+          }
+        }
+      ],
+      "firstVisibleTokenMs": 11214,
+      "elapsedMs": 11239,
+      "tokenEqualsFinal": true
+    }
+  ],
+  "before": {
+    "profile": {
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "examType": "CET4",
+      "targetScore": 425,
+      "deadline": null,
+      "vocabularyScore": 50,
+      "grammarScore": 45,
+      "readingScore": 50,
+      "listeningScore": 50,
+      "writingScore": 50,
+      "speakingScore": 50,
+      "vocabularyCount": 0,
+      "dailyMinutes": 30,
+      "weeklyDays": 5,
+      "weaknesses": "[\"虚拟语气\"]",
+      "strengths": "[]",
+      "learningStyle": "visual",
+      "active": true,
+      "diagnosedAt": "2026-11-09T23:25:03"
+    },
+    "mastery": [],
+    "plan": {
+      "id": 1,
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "planName": "我的学习计划",
+      "longTermGoal": null,
+      "milestones": null,
+      "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+      "isActive": true,
+      "startDate": "2026-11-09",
+      "endDate": "2027-02-09",
+      "progress": 0,
+      "createdAt": "2026-11-09T23:25:03",
+      "updatedAt": "2026-11-09T23:25:03"
+    },
+    "wrongQuestions": [
+      {
+        "id": 15,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "TASK_SUBMIT",
+        "sourceQuestionId": 12,
+        "stem": "If I ___ you, I would review the evidence.",
+        "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "合成初始错题：与现在事实相反，使用were。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": null,
+        "dueAt": "2026-11-09T23:25:03",
+        "createdAt": "2026-11-09T23:25:03",
+        "updatedAt": "2026-11-09T23:25:03"
+      }
+    ],
+    "persisted": {
+      "learningRecords": 0,
+      "practiceMemories": 0,
+      "practiceSubmissions": 0
+    }
+  },
+  "blank": {
+    "profile": null,
+    "mastery": [],
+    "plan": null,
+    "wrongQuestions": [],
+    "persisted": {
+      "learningRecords": 0,
+      "practiceMemories": 0,
+      "practiceSubmissions": 0
+    }
+  },
+  "previousAttempt": "learning-first-pass.json",
+  "beforeHttp": {
+    "profile": {
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "examType": "CET4",
+      "targetScore": 425,
+      "deadline": null,
+      "vocabularyScore": 50,
+      "grammarScore": 44,
+      "readingScore": 50,
+      "listeningScore": 50,
+      "writingScore": 50,
+      "speakingScore": 50,
+      "vocabularyCount": 0,
+      "dailyMinutes": 30,
+      "weeklyDays": 5,
+      "weaknesses": "[\"虚拟语气\"]",
+      "strengths": "[]",
+      "learningStyle": "visual",
+      "active": true,
+      "diagnosedAt": "2026-11-09T23:34:55"
+    },
+    "mastery": [
+      {
+        "knowledgeId": "p0_grammar",
+        "masteryLevel": 0,
+        "attemptCount": 1,
+        "correctCount": 0,
+        "lastPracticedAt": "2026-11-09T23:34:53"
+      }
+    ],
+    "plan": {
+      "id": 1,
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "planName": "我的学习计划",
+      "longTermGoal": null,
+      "milestones": null,
+      "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+      "isActive": true,
+      "startDate": "2026-11-09",
+      "endDate": "2027-02-09",
+      "progress": 0,
+      "createdAt": "2026-11-09T23:25:03",
+      "updatedAt": "2026-11-09T23:25:03"
+    },
+    "wrongQuestions": [
+      {
+        "id": 16,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "RE_PRACTICE",
+        "sourceQuestionId": null,
+        "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+        "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": "2026-11-09T23:34:53",
+        "dueAt": "2026-11-10T23:34:53",
+        "createdAt": "2026-11-09T23:34:52",
+        "updatedAt": "2026-11-09T23:34:52"
+      },
+      {
+        "id": 15,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "TASK_SUBMIT",
+        "sourceQuestionId": 12,
+        "stem": "If I ___ you, I would review the evidence.",
+        "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "合成初始错题：与现在事实相反，使用were。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": null,
+        "dueAt": "2026-11-09T23:25:03",
+        "createdAt": "2026-11-09T23:25:03",
+        "updatedAt": "2026-11-09T23:25:03"
+      }
+    ],
+    "persisted": {
+      "learningRecords": 1,
+      "practiceMemories": 1,
+      "practiceSubmissions": 1
+    }
+  },
+  "afterPractice": {
+    "profile": {
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "examType": "CET4",
+      "targetScore": 425,
+      "deadline": null,
+      "vocabularyScore": 50,
+      "grammarScore": 44,
+      "readingScore": 50,
+      "listeningScore": 50,
+      "writingScore": 50,
+      "speakingScore": 50,
+      "vocabularyCount": 0,
+      "dailyMinutes": 30,
+      "weeklyDays": 5,
+      "weaknesses": "[\"虚拟语气\"]",
+      "strengths": "[]",
+      "learningStyle": "visual",
+      "active": true,
+      "diagnosedAt": "2026-11-09T23:34:55"
+    },
+    "mastery": [
+      {
+        "knowledgeId": "p0_grammar",
+        "masteryLevel": 36,
+        "attemptCount": 3,
+        "correctCount": 1,
+        "lastPracticedAt": "2026-11-09T23:55:05"
+      }
+    ],
+    "plan": {
+      "id": 1,
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "planName": "我的学习计划",
+      "longTermGoal": null,
+      "milestones": null,
+      "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+      "isActive": true,
+      "startDate": "2026-11-09",
+      "endDate": "2027-02-09",
+      "progress": 0,
+      "createdAt": "2026-11-09T23:25:03",
+      "updatedAt": "2026-11-09T23:25:03"
+    },
+    "wrongQuestions": [
+      {
+        "id": 16,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "RE_PRACTICE",
+        "sourceQuestionId": null,
+        "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+        "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": "2026-11-09T23:34:53",
+        "dueAt": "2026-11-10T23:34:53",
+        "createdAt": "2026-11-09T23:34:52",
+        "updatedAt": "2026-11-09T23:34:52"
+      },
+      {
+        "id": 15,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "TASK_SUBMIT",
+        "sourceQuestionId": 12,
+        "stem": "If I ___ you, I would review the evidence.",
+        "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+        "userAnswer": "B",
+        "correctAnswer": "B",
+        "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "RESOLVED",
+        "wrongCount": 2,
+        "lastPracticedAt": "2026-11-09T23:55:05",
+        "dueAt": null,
+        "createdAt": "2026-11-09T23:25:03",
+        "updatedAt": "2026-11-09T23:55:04"
+      }
+    ],
+    "persisted": {
+      "learningRecords": 3,
+      "practiceMemories": 3,
+      "practiceSubmissions": 3
+    }
+  },
+  "reflection": {
+    "updated": true,
+    "message": "学情审核通过，画像已更新；新计划仍需确认后保存。"
+  },
+  "afterReflection": {
+    "profile": {
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "examType": "CET4",
+      "targetScore": 425,
+      "deadline": null,
+      "vocabularyScore": 50,
+      "grammarScore": 42,
+      "readingScore": 50,
+      "listeningScore": 50,
+      "writingScore": 50,
+      "speakingScore": 50,
+      "vocabularyCount": 0,
+      "dailyMinutes": 30,
+      "weeklyDays": 5,
+      "weaknesses": "[\"虚拟语气\"]",
+      "strengths": "[]",
+      "learningStyle": "visual",
+      "active": true,
+      "diagnosedAt": "2026-11-09T23:55:07"
+    },
+    "mastery": [
+      {
+        "knowledgeId": "p0_grammar",
+        "masteryLevel": 36,
+        "attemptCount": 3,
+        "correctCount": 1,
+        "lastPracticedAt": "2026-11-09T23:55:05"
+      }
+    ],
+    "plan": {
+      "id": 1,
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "planName": "我的学习计划",
+      "longTermGoal": null,
+      "milestones": null,
+      "planJson": "{\"planName\": \"我的学习计划\", \"schedule\": [{\"name\": \"完成语法训练（虚拟语气，合成演示5分钟）\", \"time\": \"19:00\", \"category\": \"grammar\", \"duration\": 5, \"moduleId\": \"p0-subjunctive\"}], \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:25:03.854668100\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}}",
+      "isActive": true,
+      "startDate": "2026-11-09",
+      "endDate": "2027-02-09",
+      "progress": 0,
+      "createdAt": "2026-11-09T23:25:03",
+      "updatedAt": "2026-11-09T23:25:03"
+    },
+    "wrongQuestions": [
+      {
+        "id": 16,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "RE_PRACTICE",
+        "sourceQuestionId": null,
+        "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+        "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": "2026-11-09T23:34:53",
+        "dueAt": "2026-11-10T23:34:53",
+        "createdAt": "2026-11-09T23:34:52",
+        "updatedAt": "2026-11-09T23:34:52"
+      },
+      {
+        "id": 15,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "TASK_SUBMIT",
+        "sourceQuestionId": 12,
+        "stem": "If I ___ you, I would review the evidence.",
+        "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+        "userAnswer": "B",
+        "correctAnswer": "B",
+        "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "RESOLVED",
+        "wrongCount": 2,
+        "lastPracticedAt": "2026-11-09T23:55:05",
+        "dueAt": null,
+        "createdAt": "2026-11-09T23:25:03",
+        "updatedAt": "2026-11-09T23:55:04"
+      }
+    ],
+    "persisted": {
+      "learningRecords": 3,
+      "practiceMemories": 3,
+      "practiceSubmissions": 3
+    }
+  },
+  "planSaveAction": "验收脚本显式发起保存新计划请求；聊天请求未携带 Agent 写确认头。",
+  "newPlanSaved": true,
+  "after": {
+    "profile": {
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "examType": "CET4",
+      "targetScore": 425,
+      "deadline": null,
+      "vocabularyScore": 50,
+      "grammarScore": 42,
+      "readingScore": 50,
+      "listeningScore": 50,
+      "writingScore": 50,
+      "speakingScore": 50,
+      "vocabularyCount": 0,
+      "dailyMinutes": 30,
+      "weeklyDays": 5,
+      "weaknesses": "[\"虚拟语气\"]",
+      "strengths": "[]",
+      "learningStyle": "visual",
+      "active": true,
+      "diagnosedAt": "2026-11-09T23:55:07"
+    },
+    "mastery": [
+      {
+        "knowledgeId": "p0_grammar",
+        "masteryLevel": 36,
+        "attemptCount": 3,
+        "correctCount": 1,
+        "lastPracticedAt": "2026-11-09T23:55:05"
+      }
+    ],
+    "plan": {
+      "id": 2,
+      "studentId": "f48ba3e8828341efa438862dc15410f3",
+      "planName": "英语四级（CET4）虚拟语气薄弱点周计划",
+      "longTermGoal": null,
+      "milestones": null,
+      "planJson": "{\"endDate\": \"2026-11-16\", \"planName\": \"英语四级（CET4）虚拟语气薄弱点周计划\", \"workflow\": {\"mode\": \"PLAN_AND_EXECUTE\", \"stages\": [\"ASSESSMENT\", \"PLAN\", \"TASK_EXECUTION\", \"REFLECTION\"], \"updatedAt\": \"2026-11-09T23:55:26.809201200\", \"nextAction\": \"完成当前学习任务并记录学习结果\", \"currentStage\": \"TASK_EXECUTION\"}, \"milestones\": [{\"week\": 1, \"focus\": \"虚拟语气诊断巩固\", \"target\": \"完成1次5分钟虚拟语气练习并记录作答结果，作为后续个性化安排依据；不据此推断六维能力或考试成绩提升\"}], \"weeklyPlans\": [{\"week\": 1, \"tasks\": [{\"day\": \"周一\", \"type\": \"GRAMMAR\", \"detail\": \"完成语法训练（虚拟语气：基于2026-11-09最新3次虚拟语气练习记录为2错1对，均为单题表现，不能说明整体能力或考试成绩提高；本次仅用5分钟继续练习虚拟语气基础辨析，以最新实时作答校正薄弱点）\", \"duration\": 5}]}], \"longTermGoal\": \"在2026-11-16前以CET4目标分数425分为方向，本周仅安排1次5分钟虚拟语气诊断巩固练习；依据最新练习记录继续校正薄弱点，不以单题作答声称整体能力或考试成绩提升。\"}",
+      "isActive": true,
+      "startDate": "2026-11-09",
+      "endDate": "2026-11-16",
+      "progress": 0,
+      "createdAt": "2026-11-09T23:55:26",
+      "updatedAt": "2026-11-09T23:55:26"
+    },
+    "wrongQuestions": [
+      {
+        "id": 16,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "RE_PRACTICE",
+        "sourceQuestionId": null,
+        "stem": "If he ___ more careful, he would not have made such a serious mistake in the exam.",
+        "options": "[\"A. was\",\"B. had been\",\"C. has been\",\"D. would be\"]",
+        "userAnswer": "A",
+        "correctAnswer": "B",
+        "analysis": "本题考查虚拟语气中与过去事实相反的用法。从句表示与过去事实相反，结构为 if + 主语 + had done，主句用 would/could/might + have done。学生易误选 A（was），混淆了与现在事实相反的 were 用法；此处强调过去未发生的事实，故用 had been。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "UNRESOLVED",
+        "wrongCount": 1,
+        "lastPracticedAt": "2026-11-09T23:34:53",
+        "dueAt": "2026-11-10T23:34:53",
+        "createdAt": "2026-11-09T23:34:52",
+        "updatedAt": "2026-11-09T23:34:52"
+      },
+      {
+        "id": 15,
+        "studentId": "f48ba3e8828341efa438862dc15410f3",
+        "sourceType": "TASK_SUBMIT",
+        "sourceQuestionId": 12,
+        "stem": "If I ___ you, I would review the evidence.",
+        "options": "[\"A. am\",\"B. were\",\"C. will be\",\"D. be\"]",
+        "userAnswer": "B",
+        "correctAnswer": "B",
+        "analysis": "与现在事实相反的虚拟条件句，be动词用were。",
+        "knowledgeId": "p0_grammar",
+        "knowledgeName": "虚拟语气",
+        "difficulty": 3,
+        "status": "RESOLVED",
+        "wrongCount": 2,
+        "lastPracticedAt": "2026-11-09T23:55:05",
+        "dueAt": null,
+        "createdAt": "2026-11-09T23:25:03",
+        "updatedAt": "2026-11-09T23:55:04"
+      }
+    ],
+    "persisted": {
+      "learningRecords": 3,
+      "practiceMemories": 3,
+      "practiceSubmissions": 3
+    }
+  },
+  "completedAt": "2026-11-09T23:55:26.943642+08:00"
+}

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="demo16.backend.mapper.WrongQuestionPracticeMapper">
+    <!-- 同一学生不同练习也串行，避免掌握度读改写丢失更新。 -->
+    <select id="lockStudent" resultType="string">
+        select id from student where id = #{studentId} for update
+    </select>
+    <insert id="insert">
+        insert into wrong_question_practice (
+            id, student_id, wrong_question_id, kind, source_question_id,
+            stem, options, correct_answer, analysis, knowledge_id, knowledge_name,
+            difficulty, expires_at
+        ) values (
+            #{id}, #{studentId}, #{wrongQuestionId}, #{kind}, #{sourceQuestionId},
+            #{stem}, #{options}, #{correctAnswer}, #{analysis}, #{knowledgeId}, #{knowledgeName},
+            #{difficulty}, #{expiresAt}
+        )
+    </insert>
+    <select id="selectOwned" resultType="demo16.backend.entity.WrongQuestionPractice">
+        select * from wrong_question_practice
+        where id = #{id} and student_id = #{studentId} and wrong_question_id = #{wrongQuestionId}
+    </select>
+    <select id="selectOwnedForUpdate" resultType="demo16.backend.entity.WrongQuestionPractice">
+        select * from wrong_question_practice
+        where id = #{id} and student_id = #{studentId} and wrong_question_id = #{wrongQuestionId}
+        for update
+    </select>
+    <update id="complete">
+        update wrong_question_practice
+        set submitted_at = #{submittedAt}, user_answer = #{userAnswer}, result_json = #{resultJson}
+        where id = #{id} and student_id = #{studentId}
+          and wrong_question_id = #{wrongQuestionId} and submitted_at is null
+    </update>
+</mapper>

@@ -15,8 +15,9 @@ public class ChatRequestDTO {
     private String content;      // 消息内容
     private String intent;       // 意图（可选）
     /**
-     * 前端自动重试/降级标记：为 true 时本次请求不重复落库用户消息
-     * （流式失败前的尝试已保存过同一条用户消息，避免刷新后出现重复气泡）。
+     * 兼容旧客户端的重试标记；普通聊天以 requestId 账本进行消息与写工具去重。
      */
     private Boolean retry;
+    /** 一次用户发送及其重试共用；不同内容不得复用。 */
+    private String requestId;
 }

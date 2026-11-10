@@ -401,14 +401,19 @@ public class LearningController {
     @PostMapping("/speaking/evaluate")
     public Result evaluateSpeaking(@RequestBody Map<String, Object> body) {
         log.info("AI评估口语");
+        String studentId = currentUser.requiredStudentId();
         String transcript = (String) body.getOrDefault("transcript", "");
         String topic = (String) body.getOrDefault("topic", "英语口语练习");
         Integer durationSeconds = body.get("durationSeconds") != null
                 ? ((Number) body.get("durationSeconds")).intValue() : null;
         Map<String, Object> evaluation = speakingTool.evaluateTranscript(transcript, topic, durationSeconds);
+        if (Boolean.TRUE.equals(evaluation.get("degraded"))) {
+            evaluation.put("recordSaved", false);
+            return Result.success(evaluation);
+        }
         // 同时保存学习记录
         SpeechSubmissionDTO speechDto = new SpeechSubmissionDTO();
-        speechDto.setStudentId(currentUser.requiredStudentId());
+        speechDto.setStudentId(studentId);
         Object taskIdObj = body.get("taskId");
         if (taskIdObj != null) {
             speechDto.setTaskId(taskIdObj instanceof Number ? ((Number) taskIdObj).longValue() : null);
@@ -419,13 +424,17 @@ public class LearningController {
             speechDto.setWordCount(((Number) body.get("wordCount")).intValue());
         }
         if (evaluation.get("overallScore") != null) {
-            speechDto.setPronunciationScore(((Number) evaluation.get("overallScore")).doubleValue());
+            speechDto.setTranscriptScore(((Number) evaluation.get("overallScore")).intValue());
         }
         speechDto.setSuggestion((String) evaluation.get("suggestion"));
         try {
-            learningService.submitSpeech(speechDto);
+            LearningRecord record = learningService.submitSpeech(speechDto);
+            evaluation.put("recordSaved", true);
+            evaluation.put("learningRecordId", record.getId());
         } catch (Exception e) {
             log.warn("保存口语记录失败: {}", e.getMessage());
+            evaluation.put("recordSaved", false);
+            evaluation.put("saveMessage", "文本评价已完成，但学习记录未保存，请稍后重试");
         }
         return Result.success(evaluation);
     }

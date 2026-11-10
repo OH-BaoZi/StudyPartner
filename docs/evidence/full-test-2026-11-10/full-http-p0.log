@@ -1,0 +1,1 @@
+Completed real HTTP/SSE flow, grading tamper/ownership/expiry/idempotency checks, reflection and explicit plan save.

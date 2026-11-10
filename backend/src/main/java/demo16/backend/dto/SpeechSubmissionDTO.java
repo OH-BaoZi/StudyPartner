@@ -16,7 +16,9 @@ public class SpeechSubmissionDTO {
     private Integer wordCount;          // 单词数
     private Integer durationSeconds;    // 实际录音时长（秒）
     private Double wpm;                 // 每分钟单词数
-    private Double pronunciationScore;  // 前端粗略发音分
-    private Double fluencyScore;        // 前端粗略流利度分
+    private Double pronunciationScore;  // 兼容旧客户端字段，不作为评分依据
+    private Double fluencyScore;        // 兼容旧客户端字段，不作为评分依据
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Integer transcriptScore;   // 仅服务端文本评价写入，不接受客户端评分
     private String suggestion;          // AI 反馈建议
 }

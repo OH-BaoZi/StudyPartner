@@ -50,7 +50,6 @@ class RAGServiceImplTest {
     void setUp() {
         service = new RAGServiceImpl();
         ReflectionTestUtils.setField(service, "learningMaterialMapper", learningMaterialMapper);
-        ReflectionTestUtils.setField(service, "redisUtil", redisUtil);
         ReflectionTestUtils.setField(service, "vectorStore", vectorStore);
         ReflectionTestUtils.setField(service, "embeddingService", embeddingService);
         ReflectionTestUtils.setField(service, "vectorRetrievalEnabled", true);
@@ -59,6 +58,7 @@ class RAGServiceImplTest {
     private LearningMaterial material(long id, String title) {
         LearningMaterial m = new LearningMaterial();
         m.setId(id);
+        m.setIsPublished(true);
         m.setTitle(title);
         m.setContent("虚拟语气练习材料 " + id);
         return m;
@@ -113,6 +113,7 @@ class RAGServiceImplTest {
         RetrievalResult result = service.retrieveWithTrace("定语从句", 5);
 
         assertEquals(RetrievalResult.MODE_KEYWORD, result.getMode());
+        assertEquals("EMBEDDING_UNAVAILABLE", result.getDegradationReason());
         assertEquals(3L, result.getMaterials().get(0).getId().longValue());
     }
 
@@ -160,5 +161,17 @@ class RAGServiceImplTest {
 
         assertEquals(2L, result.getMaterials().get(0).getId().longValue());
         assertEquals(1L, result.getMaterials().get(1).getId().longValue());
+    }
+
+    @org.junit.jupiter.api.Test
+    void keywordsContainChineseTermsButNoEnglishFragments() {
+        @SuppressWarnings("unchecked")
+        java.util.List<String> keywords = (java.util.List<String>) org.springframework.test.util.ReflectionTestUtils
+                .invokeMethod(new RAGServiceImpl(), "extraKeywords", "虚拟语气 scanning however");
+        org.junit.jupiter.api.Assertions.assertTrue(keywords.contains("虚拟"));
+        org.junit.jupiter.api.Assertions.assertTrue(keywords.contains("语气"));
+        org.junit.jupiter.api.Assertions.assertTrue(keywords.contains("scanning"));
+        org.junit.jupiter.api.Assertions.assertFalse(keywords.contains("nn"));
+        org.junit.jupiter.api.Assertions.assertFalse(keywords.contains("ca"));
     }
 }
