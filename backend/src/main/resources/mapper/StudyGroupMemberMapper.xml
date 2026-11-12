@@ -12,7 +12,11 @@
     </delete>
 
     <select id="selectByGroupId" resultType="demo16.backend.entity.StudyGroupMember">
-        SELECT * FROM study_group_member WHERE group_id = #{groupId} ORDER BY contribution_points DESC
+        SELECT m.*, COALESCE(NULLIF(TRIM(s.nickname), ''), NULLIF(TRIM(s.username), '')) AS nickname
+        FROM study_group_member m
+        LEFT JOIN student s ON s.id = m.student_id
+        WHERE m.group_id = #{groupId}
+        ORDER BY m.contribution_points DESC
     </select>
 
     <select id="selectByStudentId" resultType="demo16.backend.entity.StudyGroupMember">

@@ -56,6 +56,10 @@ YAML 默认 Embedding 维度 384；本机 P0 真实向量样本采用 Ollama `ql
 
 ## 启动
 
+Docker 完整启动入口位于仓库根目录。先启动 Docker Desktop（Linux 容器），然后执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\start-docker.ps1`；Linux/macOS 执行 `sh start-docker.sh`。脚本生成本机随机密钥并构建、启动应用 + MySQL + Redis，默认访问 `http://localhost:8088`。这是新空库，AI 密钥和内容数据需另行配置；现有本机数据库不会自动迁移。详见 [Docker 部署说明](docs/docker.md)。
+
+下面为直接使用本机 Java/Node 的开发启动方式。
+
 在仓库根目录开始，先启动 MySQL、Redis 并注入本机配置：
 
 ```powershell

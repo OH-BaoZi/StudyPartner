@@ -21,4 +21,14 @@
         limit #{limit}
     </select>
 
+    <select id="selectForReport" resultType="demo16.backend.entity.StudentDiagnosisHistory">
+        SELECT * FROM student_diagnosis_history
+        WHERE student_id = #{studentId}
+          AND diagnosed_at &lt;= #{end}
+        <if test="start != null">
+          AND diagnosed_at &gt;= #{start}
+        </if>
+        ORDER BY diagnosed_at ASC, id ASC
+    </select>
+
 </mapper>

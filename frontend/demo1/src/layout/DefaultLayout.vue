@@ -38,7 +38,11 @@
           <template v-if="userStore.isLoggedIn">
             <el-dropdown @command="handleCommand">
               <span class="user-info">
-                <span class="user-avatar">{{ userStore.getNickname.charAt(0) }}</span>
+                <UserAvatar
+                  class="user-avatar"
+                  :src="userStore.userInfo?.avatarUrl || ''"
+                  :name="userStore.getNickname"
+                />
                 <span class="username">{{ userStore.getNickname }}</span>
                 <el-icon><ArrowDown /></el-icon>
               </span>
@@ -64,7 +68,15 @@
 
     <!-- 主内容区 -->
     <el-main class="main-content">
-      <router-view />
+      <div class="content-surface main-content-surface">
+        <router-view v-slot="{ Component }">
+          <component
+            :is="Component"
+            :key="userStore.isLoggedIn ? userStore.getUserId : 'guest'"
+            class="app-page-surface"
+          />
+        </router-view>
+      </div>
     </el-main>
 
     <!-- 底部 - 极简白底黑字 -->
@@ -81,6 +93,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useAuth } from '@/composables/useAuth'
@@ -288,9 +301,24 @@ const handleCommand = (command) => {
 }
 
 .main-content {
+  display: flex;
+  flex-direction: column;
   min-height: calc(100vh - 56px - 80px);
-  padding: 0;
-  background: var(--bg-page);
+  padding: var(--content-gutter);
+  background: transparent;
+}
+
+.main-content-surface {
+  --main-content-height: calc(100vh - 56px - 80px - var(--content-gutter) * 2 - 2px);
+  flex: 1;
+  max-width: 1360px;
+  min-height: var(--main-content-height);
+  margin: 0 auto;
+
+  > :deep(.app-page-surface) {
+    min-height: var(--main-content-height);
+    border-radius: inherit;
+  }
 }
 
 /* 底部 - 极简白底黑字 */

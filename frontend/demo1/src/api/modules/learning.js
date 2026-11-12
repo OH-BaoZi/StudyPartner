@@ -108,5 +108,13 @@ export const learningAPI = {
     }),
 
   // -------------------- 学习统计 --------------------
-  getStats: (studentId) => request.get(`/api/learning/stats/${studentId}`)
+  getStats: (studentId) => request.get(`/api/learning/stats/${studentId}`),
+
+  // 身份由服务端从登录态获取，统计与正文使用同一范围。
+  getReport: (period, signal) => request.get('/api/learning/report', {
+    params: { period }, signal, skipErrorMessage: true
+  }),
+  analyzeReport: (period, signal) => request.post('/api/learning/report/analyze', null, {
+    params: { period }, signal, skipErrorMessage: true
+  })
 }

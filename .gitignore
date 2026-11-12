@@ -15,6 +15,7 @@ _preview/
 **/.git/
 
 # Local secrets and runtime files
+**/uploads/
 **/.env
 **/.env.*
 !.env.example
@@ -29,3 +30,6 @@ backend/.git_nested_backup_*/
 
 # Local Git rewrite backup
 .git-before-history-rewrite-*.bundle
+
+# Local Docker image exports
+studyagent-image*.tar

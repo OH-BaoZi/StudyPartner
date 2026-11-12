@@ -144,6 +144,30 @@ class EmbeddingServiceTest {
     }
 
     @Test
+    @DisplayName("512 维模型需要显式配置，维度不符时单条和批量均给出诊断信息")
+    void reportsConfiguredAndActualDimensionsForSingleAndBatchEmbeddings() {
+        String body = "{\"embeddings\":[" + java.util.Collections.nCopies(512, 0.01f) + "]}";
+        EmbeddingService target = connected(body, 384);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                target, "embeddingModel", "qllama/bge-small-zh-v1.5");
+
+        var singleFailure = assertThrows(EmbeddingService.EmbeddingUnavailableException.class,
+                () -> target.embedStrict("grammar"));
+        var batchFailure = assertThrows(EmbeddingService.EmbeddingUnavailableException.class,
+                () -> target.batchEmbedStrict(List.of("grammar")));
+        assertEquals(singleFailure.getMessage(), batchFailure.getMessage());
+        assertAll(
+                () -> assertTrue(singleFailure.getMessage().contains("qllama/bge-small-zh-v1.5")),
+                () -> assertTrue(singleFailure.getMessage().contains("embedding.dimension=384")),
+                () -> assertTrue(singleFailure.getMessage().contains("实际=512")),
+                () -> assertTrue(singleFailure.getMessage().contains("EMBEDDING_DIMENSION")));
+
+        EmbeddingService configured = connected(body, 512);
+        assertEquals(512, configured.embedStrict("grammar").size());
+        assertEquals(512, configured.batchEmbedStrict(List.of("grammar")).get(0).size());
+    }
+
+    @Test
     void rejectsMissingVectorsAndBatchCountMismatch() {
         EmbeddingService target = connected("{\"embeddings\":[[1,2]]}", 2);
         assertThrows(EmbeddingService.EmbeddingUnavailableException.class,

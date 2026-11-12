@@ -1,12 +1,13 @@
 <template>
   <div class="chat-page">
-    <div class="chat-container">
+    <div class="chat-container" :class="{ 'history-collapsed': !showSidebar }">
       <!-- 左侧会话列表 -->
-      <ChatHistory :sessions="sessions" :current-session-id="currentSessionId" :show-sidebar="showSidebar"
-        @new-session="newSession" @select="loadSession" />
+      <ChatHistory ref="historyPanel" :sessions="sessions" :current-session-id="currentSessionId" :show-sidebar="showSidebar"
+        @new-session="newSession" @select="loadSession" @close="closeSidebar" />
+      <div v-if="isMobile && showSidebar" class="history-backdrop" aria-hidden="true" @click="closeSidebar"></div>
 
       <!-- 右侧聊天区域 -->
-      <div class="chat-main">
+      <div class="chat-main" :inert="isMobile && showSidebar">
         <div class="chat-card">
           <!-- 顶部 - 黑色粗体标题 -->
           <div class="chat-header">
@@ -15,10 +16,21 @@
               <h2>AI 学伴对话</h2>
               <p>和 AI 学伴自由对话,问问题、练口语、查知识点</p>
             </div>
-            <button class="toggle-sidebar" @click="showSidebar = !showSidebar">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M1 3h18v2H1V3zm0 6h18v2H1V9zm0 6h18v2H1v-2z" />
+            <button
+              ref="historyToggle"
+              class="toggle-sidebar"
+              type="button"
+              :aria-label="showSidebar ? '收起会话历史' : '展开会话历史'"
+              :title="showSidebar ? '收起会话历史' : '展开会话历史'"
+              :aria-expanded="showSidebar"
+              aria-controls="chat-history"
+              @click="toggleSidebar"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
               </svg>
+              <span>{{ showSidebar ? '收起历史' : '会话历史' }}</span>
             </button>
           </div>
 
@@ -88,7 +100,37 @@ const {
   stopListening
 } = useSpeech()
 
-const showSidebar = ref(true)
+const sidebarMedia = window.matchMedia('(max-width: 767px)')
+const isMobile = ref(sidebarMedia.matches)
+const showSidebar = ref(!isMobile.value)
+const historyPanel = ref(/** @type {InstanceType<typeof ChatHistory> | null} */ (null))
+const historyToggle = ref(/** @type {HTMLButtonElement | null} */ (null))
+
+const closeSidebar = async () => {
+  showSidebar.value = false
+  await nextTick()
+  historyToggle.value?.focus()
+}
+
+const toggleSidebar = async () => {
+  if (showSidebar.value) {
+    await closeSidebar()
+    return
+  }
+  showSidebar.value = true
+  await nextTick()
+  historyPanel.value?.focus()
+}
+
+const onSidebarViewportChange = (event) => {
+  const historyHasFocus = document.activeElement?.closest('#chat-history')
+  isMobile.value = event.matches
+  showSidebar.value = !event.matches
+  if (event.matches && historyHasFocus) {
+    nextTick(() => historyToggle.value?.focus())
+  }
+}
+
 const userInput = ref('')
 const isDragging = ref(false)
 const selectedFiles = ref(/** @type {File[]} */ ([]))
@@ -98,6 +140,7 @@ const messageContainer = ref(/** @type {HTMLDivElement | null} */ (null))
 const { sessions, messages, loading, currentSessionId } = storeToRefs(chatStore)
 
 onMounted(async () => {
+  sidebarMedia.addEventListener('change', onSidebarViewportChange)
   if (!userStore.isLoggedIn) return
   await chatStore.loadSessions(userStore.getUserId)
   if (sessions.value.length) {
@@ -110,6 +153,7 @@ onMounted(async () => {
 
 // 切换会话/新会话前先停止进行中的流式，避免旧流继续写消息与后台空耗
 const loadSession = async (sid) => {
+  if (isMobile.value) closeSidebar()
   if (isStreaming.value) stopStream()
   if (sid === currentSessionId.value) return
   await chatStore.loadHistory(sid)
@@ -117,6 +161,7 @@ const loadSession = async (sid) => {
 }
 
 const newSession = () => {
+  if (isMobile.value) closeSidebar()
   if (isStreaming.value) stopStream()
   chatStore.newSession()
   scrollToBottom()
@@ -124,6 +169,7 @@ const newSession = () => {
 
 // 离开页面时停止流式并释放连接
 onBeforeUnmount(() => {
+  sidebarMedia.removeEventListener('change', onSidebarViewportChange)
   if (isStreaming.value) stopStream()
 })
 

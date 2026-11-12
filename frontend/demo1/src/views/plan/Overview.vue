@@ -96,7 +96,8 @@
                 v-for="cat in categories"
                 :key="cat.key"
                 class="cat-tab"
-                :class="{ active: activeCategory === cat.key }"
+                :class="['category-' + cat.key, { active: activeCategory === cat.key }]"
+                :aria-pressed="activeCategory === cat.key"
                 @click="activeCategory = cat.key"
               >
                 <span class="cat-icon">{{ cat.icon }}</span>
@@ -110,6 +111,7 @@
                 v-for="mod in currentModules"
                 :key="mod.id"
                 class="module-block"
+                :class="'category-' + activeCategory"
                 draggable="true"
                 @dragstart="onDragStart($event, mod)"
                 @dragend="onDragEnd"
@@ -164,6 +166,7 @@
                     v-for="(item, idx) in slot.items"
                     :key="item.moduleId"
                     class="scheduled-item"
+                    :class="'category-' + item.category"
                     draggable="true"
                     @dragstart="onReorderStart($event, slot.id, idx)"
                     @dragend="onDragEnd"
@@ -773,15 +776,52 @@ const handleGenerate = async () => {
   align-items: flex-start;
 }
 
-/* 左侧 */
+/* 分类按钮、模块和今日计划共用配色。 */
+.category-vocab {
+  --category-color: #15803d;
+  --category-soft: #f0fdf4;
+  --category-border: #bbf7d0;
+}
+
+.category-grammar {
+  --category-color: #b91c1c;
+  --category-soft: #fef2f2;
+  --category-border: #fecaca;
+}
+
+.category-read {
+  --category-color: #1d4ed8;
+  --category-soft: #eff6ff;
+  --category-border: #bfdbfe;
+}
+
+.category-listen {
+  --category-color: #c2410c;
+  --category-soft: #fff7ed;
+  --category-border: #fed7aa;
+}
+
+.category-write {
+  --category-color: #7e22ce;
+  --category-soft: #faf5ff;
+  --category-border: #e9d5ff;
+}
+
+.category-speak {
+  --category-color: #be185d;
+  --category-soft: #fdf2f8;
+  --category-border: #fbcfe8;
+}
+
 .builder-left {
+  min-width: 0;
   position: sticky;
   top: 80px;
 }
 
 .category-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 24px;
 }
@@ -792,25 +832,25 @@ const handleGenerate = async () => {
   align-items: center;
   gap: 6px;
   padding: 22px 8px;
-  background: transparent;
-  border: 1px solid var(--border-light);
+  background: var(--category-soft, var(--bg-soft));
+  color: var(--category-color, var(--text-2));
+  border: 1px solid var(--category-border, var(--border-light));
   cursor: pointer;
   font-family: inherit;
   transition: var(--transition);
 
   &:hover {
-    border-color: var(--text-1);
+    border-color: var(--category-color, var(--text-2));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--category-color, var(--text-2));
+    outline-offset: 3px;
   }
 
   &.active {
-    border-color: var(--text-1);
-    background: var(--text-1);
-    color: #fff;
-
-    .cat-count {
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
-    }
+    border-color: var(--category-color, var(--text-2));
+    box-shadow: inset 0 0 0 1px var(--category-border, var(--border-light));
   }
 
   .cat-icon {
@@ -828,8 +868,8 @@ const handleGenerate = async () => {
     font-size: 11px;
     padding: 2px 8px;
     border-radius: 10px;
-    background: var(--bg-soft);
-    color: var(--text-3);
+    background: var(--bg-card);
+    color: var(--category-color, var(--text-2));
   }
 }
 
@@ -844,13 +884,15 @@ const handleGenerate = async () => {
   align-items: center;
   gap: 14px;
   padding: 20px 22px;
-  border: 1px solid var(--border-light);
+  background: var(--category-soft, var(--bg-card));
+  border: 1px solid var(--category-border, var(--border-light));
+  border-left: 4px solid var(--category-color, var(--border-light));
   cursor: grab;
   transition: var(--transition);
   user-select: none;
 
   &:hover {
-    border-color: var(--text-1);
+    border-color: var(--category-color, var(--text-2));
     transform: translateX(4px);
   }
 
@@ -877,7 +919,7 @@ const handleGenerate = async () => {
 
     .mod-desc {
       font-size: 13px;
-      color: var(--text-3);
+      color: var(--text-2);
     }
   }
 
@@ -890,6 +932,7 @@ const handleGenerate = async () => {
 
 /* 右侧时间轴 */
 .builder-right {
+  min-width: 0;
   border-left: 1px solid var(--border-light);
   padding-left: 48px;
 }
@@ -1035,13 +1078,14 @@ const handleGenerate = async () => {
   align-items: center;
   gap: 10px;
   padding: 14px 18px;
-  background: var(--text-1);
-  color: #fff;
+  background: var(--category-soft, var(--bg-card));
+  color: var(--category-color, var(--text-2));
+  border: 1px solid var(--category-border, var(--border-light));
   cursor: pointer;
   transition: var(--transition);
 
   &:hover {
-    opacity: 0.9;
+    border-color: var(--category-color, var(--text-2));
     .sched-remove {
       opacity: 1;
     }
@@ -1061,7 +1105,7 @@ const handleGenerate = async () => {
   }
   .sched-dur {
     font-size: 13px;
-    opacity: 0.7;
+    white-space: nowrap;
   }
   .sched-remove {
     opacity: 0;
@@ -1105,7 +1149,7 @@ const handleGenerate = async () => {
 
 @media (max-width: 900px) {
   .builder-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .builder-left {
     position: static;
@@ -1115,6 +1159,56 @@ const handleGenerate = async () => {
     padding-left: 0;
     border-top: 1px solid var(--border-light);
     padding-top: 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .plan-overview {
+    padding: 48px 16px;
+  }
+
+  .page-wrap {
+    padding: 0;
+  }
+
+  .score-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .timeline-head,
+  .timeline-footer {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .time-slot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+
+    .slot-time {
+      padding-top: 0;
+    }
+
+    .slot-content {
+      padding: 10px;
+    }
+  }
+
+  .scheduled-item {
+    padding: 12px;
+    gap: 8px;
+
+    .sched-name {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .sched-icon,
+    .sched-dur,
+    .sched-remove {
+      flex-shrink: 0;
+    }
   }
 }
 </style>

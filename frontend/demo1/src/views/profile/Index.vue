@@ -8,12 +8,10 @@
       </div>
 
       <el-row :gutter="32">
-        <el-col :span="8">
+        <el-col :xs="24" :sm="24" :md="8">
           <div class="user-card animate-fade-up">
             <div class="user-info">
-              <div class="avatar">
-                {{ userInfo.nickname?.charAt(0) || 'U' }}
-              </div>
+              <ProfileAvatar />
               <h3>{{ userInfo.nickname || '用户' }}</h3>
               <p>{{ userInfo.email }}</p>
               <span class="user-pill">认证学员</span>
@@ -21,7 +19,7 @@
           </div>
         </el-col>
 
-        <el-col :span="16">
+        <el-col :xs="24" :sm="24" :md="16">
           <div class="form-card animate-fade-up" style="animation-delay: 0.15s">
             <div class="card-head">
               <span class="meeko-eyebrow" style="margin-bottom: 0">PERSONAL INFO</span>
@@ -88,7 +86,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onMounted } from 'vue'
+import ProfileAvatar from '@/components/profile/ProfileAvatar.vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { studentAPI } from '@/api/modules/student'
 import { ElMessage } from 'element-plus'
@@ -97,12 +96,11 @@ const userStore = useStudentStore()
 const saving = ref(false)
 const changingPwd = ref(false)
 
-const userInfo = ref({})
+const userInfo = computed(() => userStore.userInfo || {})
 const editForm = reactive({ id: '', username: '', nickname: '', email: '', phone: '' })
 const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
 onMounted(() => {
-  userInfo.value = userStore.userInfo || {}
   Object.assign(editForm, userInfo.value)
 })
 
@@ -115,7 +113,6 @@ const handleSave = async () => {
     })
     ElMessage.success('修改成功')
     await userStore.fetchUserInfo(editForm.id)
-    userInfo.value = userStore.userInfo
   } catch (error) {
     console.error('修改失败:', error)
   } finally {
@@ -156,6 +153,10 @@ const handleChangePwd = async () => {
 .profile-wrap {
   max-width: 1100px;
   margin: 0 auto;
+
+  > .el-row {
+    row-gap: 24px;
+  }
 }
 
 .page-head {
@@ -193,22 +194,6 @@ const handleChangePwd = async () => {
 .user-info {
   text-align: left;
 
-  /* 方形头像 - 无光环 */
-  .avatar {
-    width: 72px;
-    height: 72px;
-    background: var(--text-1);
-    color: #fff;
-    font-size: 32px;
-    font-weight: var(--fw-heavy);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    margin-bottom: 20px;
-    letter-spacing: var(--tracking-tight);
-  }
-
   h3 {
     margin: 0 0 6px;
     color: var(--text-1);
@@ -217,7 +202,7 @@ const handleChangePwd = async () => {
     letter-spacing: var(--tracking-tight);
   }
 
-  p {
+  > p {
     color: var(--text-3);
     font-size: var(--fs-small);
     margin: 0 0 16px;
@@ -266,5 +251,20 @@ const handleChangePwd = async () => {
 
 :deep(.el-input.is-disabled .el-input__wrapper) {
   background: var(--bg-soft) !important;
+}
+
+@media (max-width: 767px) {
+  .profile-page {
+    padding: 32px 16px;
+  }
+
+  .page-head {
+    margin-bottom: 28px;
+  }
+
+  .user-card,
+  .form-card {
+    padding: 24px 16px;
+  }
 }
 </style>

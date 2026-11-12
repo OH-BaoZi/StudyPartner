@@ -17,6 +17,13 @@ export const studentAPI = {
   // 更新学生信息
   update: (id, data) => request.put(`/api/student/${id}`, data),
 
+  // 上传并保存当前登录学生的头像
+  uploadAvatar: (file) => {
+    const data = new FormData()
+    data.append('file', file)
+    return request.post('/api/student/avatar', data)
+  },
+
   // 修改密码
   changePassword: (id, data) => request.put(`/api/student/${id}/password`, data),
 

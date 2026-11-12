@@ -27,6 +27,8 @@ spring:
       max-request-size: 100MB
 
 app:
+  avatar:
+    storage-dir: ${AVATAR_STORAGE_DIR:./uploads/avatars}
   cors:
     # 逗号分隔的可信前端来源。生产环境必须设置为实际 HTTPS 域名。
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:8080}

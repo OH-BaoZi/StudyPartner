@@ -117,7 +117,7 @@
               <h4>小组成员</h4>
               <div v-if="members.length" class="member-list">
                 <div v-for="m in members" :key="m.studentId" class="member-row">
-                  <span class="member-id">{{ m.studentId }}</span>
+                  <span class="member-name">{{ m.nickname?.trim() || '学习伙伴' }}</span>
                   <span class="member-contribution">{{ m.contributionPoints || 0 }} 贡献</span>
                   <span class="member-status" :class="{ studied: m.studiedToday }">
                     {{ m.studiedToday ? '今日已学' : '今日未学' }}
@@ -436,8 +436,10 @@ onMounted(() => {
   padding: 14px 0;
   border-bottom: 1px solid var(--border-light);
 
-  .member-id {
+  .member-name {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 14px;
     color: var(--text-1);
     font-weight: var(--fw-medium);

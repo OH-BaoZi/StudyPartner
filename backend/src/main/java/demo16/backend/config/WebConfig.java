@@ -25,6 +25,7 @@ public class WebConfig implements WebMvcConfigurer {
             "/api/student/login",
             "/api/student/register",
             "/api/student/check/**", // 注册页查重接口（用户名/手机号/邮箱）
+            "/api/student/avatars/*.png", // 仅公开重新编码后的头像图片；上传仍需 JWT
             "/v3/api-docs/**",       // Swagger 文档
             "/swagger-ui/**",        // Swagger UI
             "/swagger-ui.html"

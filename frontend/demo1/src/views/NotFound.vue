@@ -1,6 +1,6 @@
 <template>
   <div class="not-found">
-    <el-result icon="warning" title="404" sub-title="抱歉，您访问的页面不存在">
+    <el-result class="content-surface not-found-surface" icon="warning" title="404" sub-title="抱歉，您访问的页面不存在">
       <template #extra>
         <el-button type="primary" @click="goHome">返回首页</el-button>
       </template>
@@ -20,9 +20,14 @@ const goHome = () => {
 
 <style scoped>
 .not-found {
-  height: 100vh;
+  min-height: 100vh;
+  padding: var(--content-gutter);
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+.not-found-surface {
+  max-width: 560px;
 }
 </style>

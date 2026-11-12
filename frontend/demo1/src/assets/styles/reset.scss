@@ -122,6 +122,23 @@ button, input, select, textarea {
 
 button { cursor: pointer; }
 
+/* 展开说明与正文操作统一使用正文样式。 */
+summary, .text-action {
+  font: inherit;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  color: var(--text-1);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+summary::marker { color: currentColor; }
+
+summary:focus-visible, .text-action:focus-visible {
+  outline: 2px solid var(--text-1);
+  outline-offset: 3px;
+}
+
 /* ===== 滚动条 - 极简 ===== */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }

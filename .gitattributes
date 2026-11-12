@@ -1,0 +1,5 @@
+# Linux 容器与 shell 入口在 Windows checkout 后也保留 LF。
+/Dockerfile text eol=lf
+/compose.yaml text eol=lf
+/start-docker.sh text eol=lf
+/deploy/mysql/*.sql text eol=lf

@@ -157,16 +157,16 @@ const handleRegister = async () => {
   align-items: center;
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 40px 0;
+  padding: 40px 20px;
 }
 
 .register-box {
-  width: 420px;
+  width: min(100%, 420px);
 }
 
 .register-header {
   text-align: center;
-  color: #fff;
+  color: var(--text-1);
   margin-bottom: 30px;
 
   h1 {

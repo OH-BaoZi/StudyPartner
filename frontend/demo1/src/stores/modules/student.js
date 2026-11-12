@@ -40,6 +40,18 @@ export const useStudentStore = defineStore('student', {
       return data
     },
 
+    async updateAvatar(file) {
+      const userId = this.getUserId
+      const data = await studentAPI.uploadAvatar(file)
+      if (!this.token || this.getUserId !== userId) {
+        throw new Error('登录状态已变化，请重新操作')
+      }
+      if (!data?.avatarUrl) throw new Error('未获取到保存后的头像，请重新操作')
+      this.userInfo = { ...this.userInfo, avatarUrl: data.avatarUrl }
+      localStorage.setItem('study_helper_user', JSON.stringify(this.userInfo))
+      return data
+    },
+
     logout() {
       this.token = ''
       this.userInfo = null

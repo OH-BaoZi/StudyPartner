@@ -4,189 +4,248 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">LEARNING REPORT</span>
         <h1>学习报告</h1>
-        <p>追踪你的学习数据，看清进步轨迹</p>
+        <p>从练习记录看清学习情况，找到下一步的重点</p>
       </div>
 
-      <div v-if="loading" class="loading-state">加载中...</div>
+      <div v-if="loading" class="loading-state" role="status">正在汇总本期学习记录…</div>
+      <div v-else-if="loadError" class="empty-state" role="alert">
+        <p>{{ loadError }}</p>
+        <button type="button" class="meeko-btn" @click="loadReport">重新加载</button>
+      </div>
 
       <!-- 能力成长对比：历次诊断快照的六维变化（学习前后效果对比） -->
-      <section v-if="!loading && !historyLoading" class="growth-section animate-fade-up">
+      <section v-if="!loading && report" class="growth-section animate-fade-up">
         <div class="growth-head">
           <span class="meeko-eyebrow">GROWTH</span>
           <h2>能力成长对比</h2>
-          <p>学习前后的六维分数变化：实测诊断 + 任务训练 + AI 反思重估</p>
+          <p>本期六维画像快照：诊断、任务训练与 AI 反思重估；画像变化不代表考试成绩提高。</p>
         </div>
 
         <div v-if="!history.length" class="growth-empty">
-          还没有学情诊断记录。完成一次<a class="growth-link" @click="$router.push('/diagnosis')"
+          本期暂无学情快照。完成一次<a class="growth-link" @click="$router.push('/diagnosis')"
             >学情诊断</a
-          >后，这里会画出你的成长曲线。
+          >后，可查看能力变化趋势和同一时间点的六项能力对比。
         </div>
 
         <template v-else>
-          <!-- 首次诊断 vs 最新：六维差值徽章 -->
-          <div class="delta-grid">
-            <div v-for="d in deltaList" :key="d.key" class="delta-card">
-              <span class="delta-label" :style="{ color: d.color }">{{ d.label }}</span>
-              <span class="delta-values">
-                <span class="v-first">{{ d.first }}</span>
-                <span class="arrow">→</span>
-                <span class="v-latest">{{ d.latest }}</span>
-              </span>
-              <span class="delta-badge" :class="d.trend">
-                <template v-if="d.trend === 'up'">↑ {{ d.diff }}</template>
-                <template v-else-if="d.trend === 'down'">↓ {{ -d.diff }}</template>
-                <template v-else>持平</template>
-              </span>
+          <div class="chart-toolbar">
+            <div class="chart-type-switch" role="group" aria-label="图表类型">
+              <button
+                type="button"
+                :class="{ active: chartType === 'line' }"
+                :aria-pressed="chartType === 'line'"
+                aria-controls="ability-chart-panel"
+                @click="chartType = 'line'"
+              >折线图</button>
+              <button
+                type="button"
+                :class="{ active: chartType === 'bar' }"
+                :aria-pressed="chartType === 'bar'"
+                aria-controls="ability-chart-panel"
+                @click="chartType = 'bar'"
+              >柱状图</button>
             </div>
+            <p class="chart-purpose">{{ isLineChart ? '查看能力随时间的变化' : '对比同一时间点的六项能力' }}</p>
           </div>
 
-          <!-- SVG 六维折线：快照≥2 才有曲线 -->
-          <div v-if="history.length > 1" class="growth-chart">
-            <svg
-              :viewBox="'0 0 ' + chartW + ' ' + chartH"
-              preserveAspectRatio="xMidYMid meet"
-              role="img"
-            >
-              <!-- 横向网格线 -->
-              <line
-                v-for="g in gridScores"
-                :key="'g' + g"
-                :x1="pad.l"
-                :x2="chartW - pad.r"
-                :y1="yAt(g)"
-                :y2="yAt(g)"
-                stroke="#eceef2"
-                stroke-width="1"
-              />
-              <text
-                v-for="g in gridScores"
-                :key="'gt' + g"
-                :x="pad.l - 6"
-                :y="yAt(g) + 3"
-                text-anchor="end"
-                font-size="9"
-                fill="#9aa1ac"
-              >
-                {{ g }}
-              </text>
-
-              <!-- AI 反思重估时点：橙色竖带 -->
-              <rect
-                v-for="(b, bi) in reflectionBands"
-                :key="'b' + bi"
-                :x="b.x - b.w / 2"
-                :y="pad.t"
-                :width="b.w"
-                :height="chartH - pad.t - pad.b"
-                fill="rgba(240, 122, 0, 0.07)"
-              />
-
-              <!-- 六维折线与数据点 -->
-              <g v-for="s in series" :key="s.key">
-                <polyline
-                  v-if="s.points.length > 1"
-                  :points="s.polyline"
-                  fill="none"
-                  :stroke="s.color"
-                  stroke-width="2"
-                  stroke-linejoin="round"
-                  stroke-linecap="round"
-                />
-                <circle
-                  v-for="(p, pi) in s.points"
-                  :key="s.key + '-' + pi"
-                  :cx="p.x"
-                  :cy="p.y"
-                  r="3"
-                  :fill="s.color"
-                  stroke="#fff"
-                  stroke-width="1"
+          <div id="ability-chart-panel">
+            <template v-if="isLineChart">
+              <!-- 首次诊断 vs 最新：六维差值徽章 -->
+              <div class="delta-grid">
+                <button
+                  v-for="d in deltaList"
+                  :key="d.key"
+                  type="button"
+                  class="delta-card"
+                  :class="{ active: selectedDimension === d.key }"
+                  :style="{ '--dimension-color': d.color }"
+                  :aria-pressed="selectedDimension === d.key"
+                  aria-controls="growth-trend-chart"
+                  @click="toggleDimension(d.key)"
                 >
-                  <title>
-                    {{ s.label }} {{ p.score }} 分 · {{ fmtDate(p.snap.diagnosedAt) }} ·
-                    {{ sourceLabel(p.snap.source) }}
-                  </title>
-                </circle>
-              </g>
+                  <span class="delta-label" :style="{ color: d.color }">{{ d.label }}</span>
+                  <span class="delta-values">
+                    <span class="v-first">{{ d.first ?? '—' }}</span>
+                    <span class="arrow">→</span>
+                    <span class="v-latest">{{ d.latest ?? '—' }}</span>
+                  </span>
+                  <span class="delta-badge" :class="d.trend">
+                    <template v-if="d.trend === 'up'">↑ {{ d.diff }}</template>
+                    <template v-else-if="d.trend === 'down'">↓ {{ -d.diff }}</template>
+                    <template v-else-if="d.trend === 'flat'">持平</template>
+                    <template v-else-if="d.trend === 'single'">待对比</template>
+                    <template v-else>暂无依据</template>
+                  </span>
+                </button>
+              </div>
 
-              <!-- X 轴时间标签 -->
-              <text
-                v-for="t in xLabels"
-                :key="'x' + t.i"
-                :x="t.x"
-                :y="chartH - 8"
-                text-anchor="middle"
-                font-size="9"
-                :fill="t.source === 'REFLECTION' ? '#f07a00' : t.source === 'TASK' ? '#0e9384' : '#9aa1ac'"
-              >
-                {{ t.date }}
-              </text>
-            </svg>
-            <div class="growth-legend">
-              <span v-for="d in dimensions" :key="d.key" class="legend-item">
-                <i :style="{ background: d.color }"></i>{{ d.label }}
-              </span>
+              <!-- SVG 能力折线：支持单维度与全部维度切换 -->
+              <div class="growth-chart">
+                <div class="growth-chart-head">
+                  <h3 :style="{ color: activeDimension?.color }">{{ activeDimension ? activeDimension.label + '变化趋势' : '六维能力变化趋势' }}</h3>
+                  <span>{{ activeDimension ? '再次点击已选模块查看全部' : '点击上方模块单独查看' }}</span>
+                </div>
+                <div id="growth-trend-chart" class="growth-chart-plot">
+                  <svg
+                    :viewBox="'0 0 ' + chartW + ' ' + chartH"
+                    preserveAspectRatio="xMidYMid meet"
+                    role="img"
+                    :aria-label="chartLabel"
+                  >
+                    <title>{{ chartLabel }}</title>
+                    <!-- 横向网格线 -->
+                    <line
+                      v-for="g in gridScores"
+                      :key="'g' + g"
+                      :x1="pad.l"
+                      :x2="chartW - pad.r"
+                      :y1="yAt(g)"
+                      :y2="yAt(g)"
+                      stroke="#eceef2"
+                      stroke-width="1"
+                    />
+                    <text
+                      v-for="g in gridScores"
+                      :key="'gt' + g"
+                      :x="pad.l - 6"
+                      :y="yAt(g) + 3"
+                      text-anchor="end"
+                      font-size="9"
+                      fill="#9aa1ac"
+                    >
+                      {{ g }}
+                    </text>
+
+                    <!-- AI 反思重估时点：橙色竖带 -->
+                    <rect
+                      v-for="(b, bi) in reflectionBands"
+                      :key="'b' + bi"
+                      :x="b.x - b.w / 2"
+                      :y="pad.t"
+                      :width="b.w"
+                      :height="chartH - pad.t - pad.b"
+                      fill="rgba(240, 122, 0, 0.07)"
+                    />
+
+                    <!-- 根据选择显示单条或全部折线与数据点 -->
+                    <g v-for="s in visibleSeries" :key="s.key" :data-dimension="s.key">
+                      <polyline
+                        v-if="s.points.length > 1"
+                        :points="s.polyline"
+                        fill="none"
+                        :stroke="s.color"
+                        stroke-width="2"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      />
+                      <circle
+                        v-for="(p, pi) in s.points"
+                        :key="s.key + '-' + pi"
+                        :cx="p.x"
+                        :cy="p.y"
+                        r="3"
+                        :fill="s.color"
+                        stroke="#fff"
+                        stroke-width="1"
+                      >
+                        <title>
+                          {{ s.label }} {{ p.score }} 分 · {{ fmtDate(p.snap.diagnosedAt) }} ·
+                          {{ sourceLabel(p.snap.source) }}
+                        </title>
+                      </circle>
+                    </g>
+
+                    <!-- X 轴时间标签 -->
+                    <text
+                      v-for="t in xLabels"
+                      :key="'x' + t.i"
+                      :x="t.x"
+                      :y="chartH - 8"
+                      text-anchor="middle"
+                      font-size="9"
+                      :fill="t.source === 'REFLECTION' ? '#f07a00' : t.source === 'TASK' ? '#0e9384' : '#9aa1ac'"
+                    >
+                      {{ t.date }}
+                    </text>
+                  </svg>
+                </div>
+                <div class="growth-legend">
+                  <span v-for="d in visibleSeries" :key="d.key" class="legend-item">
+                    <i :style="{ background: d.color }"></i>{{ d.label }}
+                  </span>
+                </div>
+                <p v-if="!hasVisibleScores" class="growth-note">
+                  本期{{ activeDimension?.label || '六维能力' }}暂无评分数据，暂无法绘制数据点。
+                </p>
+                <p v-if="history.length === 1" class="growth-note single-snapshot-note">
+                  本期只有 1 次学情记录（{{ sourceLabel(history[0].source) }}），图中展示已记录的能力数据点；累积至少两次记录后显示变化折线。
+                </p>
+                <p v-if="hasReflection" class="growth-note">
+                  橙色竖带为 AI 反思重估时点（基于练习与掌握度数据的学情重估，非实测考试分数）
+                </p>
+              </div>
+            </template>
+
+            <div v-else class="bar-chart-view">
+              <div class="snapshot-picker">
+                <label for="comparison-snapshot">学情时间</label>
+                <select id="comparison-snapshot" v-model="selectedSnapshotIndex">
+                  <option v-for="(snapshot, index) in history" :key="snapshot.id ?? index" :value="index">
+                    {{ index === 0 ? '最新 · ' : '' }}{{ formatSnapshotTime(snapshot.diagnosedAt) }} · {{ sourceLabel(snapshot.source) }}
+                  </option>
+                </select>
+              </div>
+              <AbilityComparisonChart
+                :dimensions="comparisonDimensions"
+                :recorded-at="formatSnapshotTime(selectedSnapshot?.diagnosedAt)"
+                :source-label="sourceLabel(selectedSnapshot?.source)"
+              />
+              <p v-if="selectedSnapshot?.source === 'REFLECTION'" class="growth-note">
+                本次为 AI 反思重估（基于练习与掌握度数据的学情重估，非实测考试分数）
+              </p>
             </div>
-            <p v-if="hasReflection" class="growth-note">
-              橙色竖带为 AI 反思重估时点（基于练习与掌握度数据的学情重估，非实测考试分数）
-            </p>
-          </div>
-          <div v-else class="growth-empty">
-            已有 1 次学情记录（{{
-              sourceLabel(history?.[0]?.source)
-            }}）。继续学习后，这里将展示学习前后的对比曲线。
           </div>
         </template>
       </section>
 
-      <template v-else-if="stats">
+      <template v-if="!loading && stats">
         <!-- 概览卡片 -->
         <section class="overview-cards animate-fade-up">
           <div class="stat-card">
-            <span class="card-value">{{ stats.totalTasks || 0 }}</span>
-            <span class="card-label">总任务数</span>
+            <span class="card-value">{{ stats.recordCount }}</span>
+            <span class="card-label">练习记录</span>
           </div>
           <div class="stat-card">
-            <span class="card-value">{{ stats.completedTasks || 0 }}</span>
-            <span class="card-label">已完成</span>
+            <span class="card-value">{{ stats.scoredCount }}</span>
+            <span class="card-label">已有评分</span>
           </div>
           <div class="stat-card">
-            <span class="card-value">{{ stats.averageScore || 0 }}</span>
-            <span class="card-label">平均分</span>
+            <span class="card-value">{{ stats.averageScore ?? '—' }}</span>
+            <span class="card-label">练习均分</span>
           </div>
           <div class="stat-card">
-            <span class="card-value">{{ stats.streakDays || 0 }}<span class="unit">天</span></span>
-            <span class="card-label">连续学习</span>
+            <span class="card-value">{{ stats.studyDays }}<span class="unit">天</span></span>
+            <span class="card-label">本期学习天数</span>
           </div>
           <div class="stat-card">
-            <span class="card-value">{{ formatDuration(stats.totalDurationMinutes) }}</span>
-            <span class="card-label">总学习时长</span>
+            <span class="card-value">{{ formatDuration(stats.durationMinutes) }}</span>
+            <span class="card-label">记录学习时长</span>
           </div>
           <div class="stat-card">
-            <span class="card-value">{{ stats.todayTasks || 0 }}</span>
-            <span class="card-label">今日任务</span>
+            <span class="card-value">{{ stats.accuracyRate == null ? '—' : stats.accuracyRate + '%' }}</span>
+            <span class="card-label">已记录题目正确率</span>
           </div>
-        </section>
-
-        <!-- 完成率进度条 -->
-        <section class="progress-section animate-fade-up">
-          <span class="meeko-eyebrow">COMPLETION RATE</span>
-          <div class="progress-bar-wrap">
-            <div class="progress-bar" :style="{ width: (stats.completionRate || 0) + '%' }"></div>
-          </div>
-          <span class="progress-label">{{ stats.completionRate || 0 }}%</span>
         </section>
 
         <!-- 按类型统计 -->
         <section
           class="type-section animate-fade-up"
-          v-if="stats.typeBreakdown && stats.typeBreakdown.length"
+          v-if="stats.types.length"
         >
           <span class="meeko-eyebrow">BY TYPE</span>
           <div class="type-grid">
             <div
-              v-for="t in stats.typeBreakdown"
+              v-for="t in stats.types"
               :key="t.taskType"
               class="type-card"
               :style="{ borderLeftColor: typeColor(t.taskType) }"
@@ -198,62 +257,40 @@
               <div class="type-bar-wrap">
                 <div
                   class="type-bar"
-                  :style="{ width: t.avgScore + '%', background: typeColor(t.taskType) }"
+                  :style="{ width: (t.averageScore ?? 0) + '%', background: typeColor(t.taskType) }"
                 ></div>
               </div>
               <div class="type-foot">
-                <span>均分 {{ t.avgScore }}</span>
-                <span>{{ formatDuration(t.totalDuration) }}</span>
+                <span>{{ t.averageScore == null ? '暂无评分' : '练习均分 ' + t.averageScore }}</span>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- 最近7天热力图 -->
+        <!-- 全部历史的每月练习记录 -->
         <section
           class="daily-section animate-fade-up"
-          v-if="stats.last7Days && stats.last7Days.length"
+          v-if="report && report.activity.length"
         >
-          <span class="meeko-eyebrow">LAST 7 DAYS</span>
-          <div class="daily-grid">
+          <span class="meeko-eyebrow">LEARNING ACTIVITY</span>
+          <h2 class="activity-title">每月练习记录</h2>
+          <div class="daily-grid monthly-grid">
             <div
-              v-for="d in paddedLast7Days"
+              v-for="d in report.activity"
               :key="d.date"
               class="daily-cell"
-              :class="{
-                'has-data': d.taskCount > 0,
-                'is-today': d.date === todayStr
-              }"
-              :title="d.date + ': ' + d.taskCount + '个任务'"
+              :class="{ 'has-data': d.count > 0 }"
+              :title="d.date + ': ' + d.count + '次练习'"
             >
-              <span class="daily-date">{{ formatDayLabel(d.date) }}</span>
-              <span class="daily-count">{{ d.taskCount > 0 ? d.taskCount : '—' }}</span>
+              <span class="daily-date">{{ d.date }}</span>
+              <span class="daily-count">{{ d.count }}</span>
             </div>
           </div>
         </section>
 
-        <!-- 周趋势 -->
-        <section
-          class="weekly-section animate-fade-up"
-          v-if="stats.weeklyTrend && stats.weeklyTrend.length"
-        >
-          <span class="meeko-eyebrow">WEEKLY TREND</span>
-          <div class="weekly-chart">
-            <div v-for="w in stats.weeklyTrend" :key="w.week" class="weekly-bar-group">
-              <div class="bar-stack">
-                <div class="bar-fill" :style="{ height: Math.max(4, w.avgScore) + '%' }"></div>
-              </div>
-              <span class="bar-label">{{ w.week }}</span>
-              <span class="bar-sub">{{ w.taskCount }}项</span>
-            </div>
-          </div>
-        </section>
       </template>
 
-      <div v-else class="empty-state animate-fade-up">
-        <p>暂无学习数据，快去完成一些学习任务吧！</p>
-        <router-link to="/learning/tasks" class="meeko-btn">去学习 →</router-link>
-      </div>
+      <LearningReportNarrative v-if="!loading && report" :report="report" :analyzing="analyzing" :analysis-error="analysisError" @analyze="analyzeReport" />
 
       <div class="back-link animate-fade-up">
         <a class="meeko-link" @click="$router.push('/learning/tasks')">← 返回学习中心</a>
@@ -263,19 +300,29 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { learningAPI } from '@/api/modules/learning'
-import { diagnosisAPI } from '@/api/modules/diagnosis'
 import { lineX, scaleY, pickLabelIndexes } from '@/utils/chartGeometry'
+import AbilityComparisonChart from '@/components/learning/AbilityComparisonChart.vue'
+import LearningReportNarrative from '@/components/learning/LearningReportNarrative.vue'
 
 const studentStore = useStudentStore()
-const stats = ref(null)
+const report = ref(/** @type {import('@/types/report').LearningReport | null} */ (null))
+const stats = computed(() => report.value?.statistics)
 const loading = ref(true)
+const loadError = ref('')
+const analyzing = ref(false)
+const analysisError = ref('')
+let requestVersion = 0
+let requestController
 
 // ===== 能力成长对比（诊断快照） =====
-const history = ref([]) // 诊断快照列表（后端按时间倒序，使用时翻转为升序）
-const historyLoading = ref(true)
+// 报告接口返回范围内的完整快照，转为倒序以沿用快照选择器的“最新”选项。
+const history = computed(() => [...(report.value?.diagnosisHistory || [])].reverse())
+const chartType = ref('line')
+const isLineChart = computed(() => chartType.value === 'line')
+const selectedSnapshotIndex = ref(0)
 
 const dimensions = [
   { key: 'vocabularyScore', label: '词汇', color: '#0e9384' },
@@ -285,6 +332,12 @@ const dimensions = [
   { key: 'writingScore', label: '写作', color: '#8338ec' },
   { key: 'speakingScore', label: '口语', color: '#db2777' }
 ]
+const selectedDimension = ref(/** @type {string | null} */ (null))
+const activeDimension = computed(() => dimensions.find(d => d.key === selectedDimension.value))
+const chartLabel = computed(() => activeDimension.value ? activeDimension.value.label + '能力变化趋势' : '六维能力变化趋势')
+const toggleDimension = (key) => {
+  selectedDimension.value = selectedDimension.value === key ? null : key
+}
 
 const SOURCE_LABELS = {
   EXAM: '试卷诊断',
@@ -301,13 +354,21 @@ const pad = { l: 34, r: 16, t: 14, b: 30 }
 const gridScores = [0, 25, 50, 75, 100]
 
 const num = (v) => {
+  if (v == null) return null
   const n = Number(v)
-  return Number.isFinite(n) ? Math.round(n) : 0
+  return Number.isFinite(n) ? Math.round(n) : null
 }
 
 // 后端按 diagnosed_at desc 返回，图表 x 轴需要时间升序
 const sortedHistory = computed(() => [...history.value].slice().reverse())
 const hasReflection = computed(() => sortedHistory.value.some((h) => h.source === 'REFLECTION'))
+// 柱状图的六维数据始终来自同一条快照，默认使用后端倒序返回的最新记录。
+const selectedSnapshot = computed(() => history.value[selectedSnapshotIndex.value])
+const comparisonDimensions = computed(() => dimensions.map(d => ({
+  ...d,
+  score: selectedSnapshot.value?.[d.key]
+})))
+const formatSnapshotTime = (iso) => iso ? String(iso).replace('T', ' ').slice(0, 16) : '时间未记录'
 
 // 首次诊断 vs 最新：六维差值
 const deltaList = computed(() => {
@@ -318,7 +379,7 @@ const deltaList = computed(() => {
   return dimensions.map((d) => {
     const a = num(first[d.key])
     const b = num(latest[d.key])
-    const diff = b - a
+    const diff = a == null || b == null ? null : b - a
     return {
       key: d.key,
       label: d.label,
@@ -326,7 +387,7 @@ const deltaList = computed(() => {
       first: a,
       latest: b,
       diff,
-      trend: diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat'
+      trend: diff == null ? 'unknown' : snaps.length === 1 ? 'single' : diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat'
     }
   })
 })
@@ -376,7 +437,7 @@ const series = computed(() => {
       y: yAt(h[d.key]),
       score: num(h[d.key]),
       snap: h
-    }))
+    })).filter(point => point.score != null)
     return {
       ...d,
       points,
@@ -384,40 +445,8 @@ const series = computed(() => {
     }
   })
 })
-
-const todayStr = computed(() => {
-  const d = new Date()
-  return (
-    d.getFullYear() +
-    '-' +
-    String(d.getMonth() + 1).padStart(2, '0') +
-    '-' +
-    String(d.getDate()).padStart(2, '0')
-  )
-})
-
-const paddedLast7Days = computed(() => {
-  if (!stats.value) return []
-  const result = []
-  const map = {}
-  if (stats.value.last7Days) {
-    stats.value.last7Days.forEach((d) => {
-      map[d.date] = d
-    })
-  }
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date()
-    d.setDate(d.getDate() - i)
-    const key =
-      d.getFullYear() +
-      '-' +
-      String(d.getMonth() + 1).padStart(2, '0') +
-      '-' +
-      String(d.getDate()).padStart(2, '0')
-    result.push(map[key] || { date: key, taskCount: 0, totalDuration: 0 })
-  }
-  return result
-})
+const visibleSeries = computed(() => selectedDimension.value ? series.value.filter(s => s.key === selectedDimension.value) : series.value)
+const hasVisibleScores = computed(() => visibleSeries.value.some(s => s.points.length))
 
 function formatDuration(minutes) {
   if (!minutes || minutes === 0) return '0min'
@@ -425,13 +454,6 @@ function formatDuration(minutes) {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return m > 0 ? h + 'h ' + m + 'min' : h + 'h'
-}
-
-function formatDayLabel(dateStr) {
-  if (!dateStr) return ''
-  const weekMap = ['日', '一', '二', '三', '四', '五', '六']
-  const d = new Date(dateStr)
-  return weekMap[d.getDay()]
 }
 
 function typeColor(type) {
@@ -447,36 +469,48 @@ function typeColor(type) {
   return map[type] || '#888'
 }
 
-onMounted(async () => {
-  const studentId = studentStore.getUserId
-  if (!studentId) {
-    loading.value = false
-    historyLoading.value = false
-    return
+const loadReport = async () => {
+  const version = ++requestVersion
+  requestController?.abort()
+  requestController = new AbortController()
+  report.value = null
+  selectedSnapshotIndex.value = 0
+  loadError.value = ''
+  analysisError.value = ''
+  analyzing.value = false
+  loading.value = true
+  try {
+    if (!studentStore.getUserId) throw new Error('请登录后查看学习报告')
+    const data = await learningAPI.getReport('ALL', requestController.signal)
+    if (version === requestVersion) report.value = data
+  } catch (error) {
+    if (version === requestVersion) loadError.value = error.response?.data?.message ||
+      (error.response?.status >= 500 ? '学习报告服务暂时不可用，请稍后重试' : error.message) || '学习报告加载失败，请稍后重试'
+  } finally {
+    if (version === requestVersion) loading.value = false
   }
-  // 学情统计与诊断快照并行加载；快照失败不阻塞报告主体
-  learningAPI
-    .getStats(studentId)
-    .then((res) => {
-      stats.value = res
-    })
-    .catch((e) => console.error('获取学习统计失败:', e))
-    .finally(() => {
-      loading.value = false
-    })
-  // 拉满 50 份：保证"首次诊断 vs 最新"差值是真实首末对比（折线 x 轴标签会自动抽稀）
-  diagnosisAPI
-    .getHistory(studentId, 50)
-    .then((res) => {
-      history.value = res || []
-    })
-    .catch((e) => {
-      console.error('获取诊断历史失败:', e)
-      history.value = []
-    })
-    .finally(() => {
-      historyLoading.value = false
-    })
+}
+
+const analyzeReport = async () => {
+  if (analyzing.value || !report.value?.statistics.recordCount) return
+  const version = requestVersion
+  analyzing.value = true
+  analysisError.value = ''
+  try {
+    const data = await learningAPI.analyzeReport('ALL', requestController.signal)
+    if (version === requestVersion) report.value = data
+  } catch (error) {
+    if (version === requestVersion) analysisError.value = error.response?.data?.message ||
+      (error.response?.status >= 500 ? 'AI 分析服务暂时不可用' : error.message) || 'AI 分析失败'
+  } finally {
+    if (version === requestVersion) analyzing.value = false
+  }
+}
+
+onMounted(loadReport)
+onBeforeUnmount(() => {
+  requestVersion++
+  requestController?.abort()
 })
 </script>
 
@@ -484,6 +518,8 @@ onMounted(async () => {
 .report-page {
   padding-bottom: 80px;
 }
+
+.activity-title { font-size: 18px; margin: 8px 0 12px; }
 
 /* ===== 能力成长对比 ===== */
 .growth-section {
@@ -522,9 +558,92 @@ onMounted(async () => {
   }
 }
 
+.chart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 18px;
+}
+
+.chart-type-switch {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-soft);
+
+  button {
+    padding: 8px 18px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-3);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: var(--transition-fast);
+
+    &:hover {
+      color: var(--text-1);
+    }
+
+    &.active {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #2557e0;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.chart-purpose {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 12px;
+}
+
+.snapshot-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+  color: var(--text-2);
+  font-size: 12px;
+
+  label {
+    flex-shrink: 0;
+  }
+
+  select {
+    min-width: 0;
+    max-width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border-light);
+    border-radius: 5px;
+    background: var(--bg-card);
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid #2557e0;
+      outline-offset: 2px;
+    }
+  }
+}
+
 .delta-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 18px;
 }
@@ -536,6 +655,27 @@ onMounted(async () => {
   border: 1px solid var(--border-light);
   padding: 10px 12px;
   background: var(--bg-soft);
+  min-width: 0;
+  color: var(--text-1);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition-fast);
+
+  &:hover {
+    border-color: var(--dimension-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dimension-color);
+    outline-offset: 2px;
+  }
+
+  &.active {
+    border-color: var(--dimension-color);
+    background: color-mix(in srgb, var(--dimension-color) 6%, white);
+    box-shadow: inset 0 0 0 1px var(--dimension-color);
+  }
 
   .delta-label {
     font-size: 12px;
@@ -597,6 +737,30 @@ onMounted(async () => {
   }
 }
 
+.growth-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  span {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+}
+
+.growth-chart-plot {
+  overflow-x: auto;
+}
+
 .growth-legend {
   display: flex;
   flex-wrap: wrap;
@@ -623,6 +787,47 @@ onMounted(async () => {
   margin-top: 8px;
   font-size: 11px;
   color: var(--text-3);
+}
+
+@media (max-width: 600px) {
+  .page-wrap {
+    padding: 40px 12px;
+  }
+
+  .growth-section {
+    padding: 16px 12px;
+  }
+
+  .delta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .delta-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 10px 8px;
+
+    .delta-label {
+      min-width: 0;
+    }
+
+    .delta-values {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .delta-badge {
+      grid-column: 2;
+      grid-row: 1;
+      padding: 1px 5px;
+    }
+  }
+
+  .growth-chart svg {
+    min-width: 520px;
+  }
 }
 
 /* 概览卡片 */
@@ -757,7 +962,7 @@ onMounted(async () => {
 
 .daily-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(65px, 1fr));
   gap: 1px;
   background: var(--border-light);
   border: 1px solid var(--border-light);
@@ -797,6 +1002,8 @@ onMounted(async () => {
     color: var(--text-1);
   }
 }
+
+.monthly-grid { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
 
 /* 周趋势柱状图 */
 .weekly-section {

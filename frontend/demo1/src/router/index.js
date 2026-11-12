@@ -117,12 +117,13 @@ const router = createRouter({
   }
 })
 
-// 公开页：首页（营销落地）、学情诊断（先体验后登录）、认证页、404
-// 其余功能页未登录一律跳转登录页，登录后按 redirect 参数回跳
+// 已有未登录提示的入口页允许访客停留，由页面按钮打开登录弹窗。
+// 其余功能页仍需登录，登录后按 redirect 参数回跳。
 const PUBLIC_PREFIXES = ['/diagnosis', '/auth']
+const GUEST_PREVIEW_ROUTES = new Set(['Diagnosis', 'Chat', 'PlanOverview', 'LearningTasks', 'Points', 'Group'])
 
 router.beforeEach((to) => {
-  if (to.name === 'NotFound' || to.path === '/' || PUBLIC_PREFIXES.some((p) => to.path.startsWith(p))) {
+  if (to.name === 'NotFound' || to.path === '/' || GUEST_PREVIEW_ROUTES.has(to.name) || PUBLIC_PREFIXES.some((p) => to.path.startsWith(p))) {
     return true
   }
   if (!getToken()) {

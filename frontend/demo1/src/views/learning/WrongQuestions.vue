@@ -72,9 +72,23 @@
             </span>
             <span class="wq-source">{{ sourceLabel(wq.sourceType) }}</span>
           </div>
-          <div class="wq-stem">{{ wq.stem }}</div>
+          <div class="wq-summary">
+            <div class="wq-stem">{{ wq.stem }}</div>
+            <div class="wq-actions" role="group" :aria-label="'题目 #' + wq.id + ' 的操作'">
+              <button type="button" class="wq-action-btn primary" :disabled="guide.loading" @click="guideQuestion(wq)">引导讲解</button>
+              <button
+                type="button"
+                class="wq-action-btn"
+                :aria-expanded="expanded === wq.id"
+                :aria-controls="'wrong-question-detail-' + wq.id"
+                @click="toggleExpand(wq.id)"
+              >{{ expanded === wq.id ? '收起' : '详情' }}</button>
+              <button v-if="wq.status === 'UNRESOLVED'" type="button" class="wq-action-btn primary" @click="startRepractice(wq)">🔄 同类题重练</button>
+              <button v-if="wq.status === 'UNRESOLVED'" type="button" class="wq-action-btn success" @click="resolveOne(wq)">标记已解决</button>
+            </div>
+          </div>
 
-          <div v-if="expanded === wq.id" class="wq-detail">
+          <div v-if="expanded === wq.id" :id="'wrong-question-detail-' + wq.id" class="wq-detail">
             <div v-if="parseOptions(wq.options).length" class="wq-options">
               <div v-for="(opt, i) in parseOptions(wq.options)" :key="i" class="wq-option">
                 {{ opt }}
@@ -92,16 +106,6 @@
           </div>
 
           <div v-if="guide.id === wq.id" class="wq-analysis" role="status">{{ guide.loading ? '正在组织引导讲解…' : guide.content }}</div>
-          <div class="wq-actions">
-            <a class="link primary" @click="guideQuestion(wq)">引导讲解</a>
-            <a class="link" @click="toggleExpand(wq.id)">{{
-              expanded === wq.id ? '收起' : '详情'
-            }}</a>
-            <a v-if="wq.status === 'UNRESOLVED'" class="link primary" @click="startRepractice(wq)"
-              >🔄 同类题重练</a
-            >
-            <a v-if="wq.status === 'UNRESOLVED'" class="link" @click="resolveOne(wq)">标记已解决</a>
-          </div>
         </div>
       </section>
     </div>
@@ -770,7 +774,15 @@ const closeForm = () => {
   }
 }
 
+.wq-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+
 .wq-stem {
+  min-width: 0;
   font-size: 14px;
   line-height: 1.6;
   color: var(--text-1);
@@ -827,19 +839,81 @@ const closeForm = () => {
 
 .wq-actions {
   display: flex;
-  gap: 16px;
-  margin-top: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
 
-  .link {
+  .wq-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 7px 12px;
+    border: 1px solid #dce1e7;
+    border-radius: 6px;
+    background: #fff;
+    font-family: inherit;
     font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
     color: var(--text-2);
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    transition: var(--transition-fast);
+
+    &:hover {
+      background: #f3f4f6;
+      border-color: #b8c0cc;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #2b6de5;
+      outline-offset: 2px;
+    }
 
     &.primary {
-      color: #2b6de5;
-      font-weight: 600;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border-color: #bfdbfe;
+
+      &:hover {
+        background: #dbeafe;
+        border-color: #93c5fd;
+      }
+    }
+
+    &.success {
+      color: #15803d;
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+
+      &:hover {
+        background: #dcfce7;
+        border-color: #86efac;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+  }
+}
+
+@media (max-width: 900px) {
+  .wq-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .wq-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .wq-action-btn {
+      padding: 7px 8px;
+      font-size: 12px;
     }
   }
 }

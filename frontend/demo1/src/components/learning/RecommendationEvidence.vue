@@ -33,8 +33,13 @@ defineProps({
 </script>
 
 <style scoped>
-.recommendation-evidence { font-size: 12px; color: var(--text-2); margin: 8px 0; max-width: 100%; overflow-wrap: anywhere; }
-summary { cursor: pointer; color: var(--primary); }
+.recommendation-evidence {
+  font: inherit;
+  color: inherit;
+  margin: 8px 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 p { margin: 8px 0; }
-ul { padding-left: 20px; line-height: 1.7; }
+ul { padding-left: 20px; line-height: inherit; }
 </style>

@@ -6,6 +6,9 @@
     "checkJs": false
   },
   "include": [
+    "src/App.vue",
+    "src/layout/**/*.vue",
+    "src/components/WordFlowBackground.vue",
     "src/types/**/*.ts",
     "src/components/chat/**/*.vue",
     "src/components/dashboard/**/*.vue",
@@ -14,6 +17,7 @@
     "src/views/dashboard/Index.vue",
     "src/views/plan/Overview.vue",
     "src/views/learning/Tasks.vue",
+    "src/views/learning/Report.vue",
     "src/views/learning/WrongQuestions.vue",
     "src/stores/modules/chat.js",
     "src/stores/modules/plan.js",

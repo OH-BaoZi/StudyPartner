@@ -131,25 +131,20 @@ public class StudentServiceImpl implements StudentService {
             }
         }
 
-        // 更新信息
-        if (dto.getNickname() != null) {
-            student.setNickname(dto.getNickname());
-        }
-        if (dto.getAvatarUrl() != null) {
-            student.setAvatarUrl(dto.getAvatarUrl());
-        }
-        if (dto.getEmail() != null) {
-            student.setEmail(dto.getEmail());
-        }
-        if (dto.getPhone() != null) {
-            student.setPhone(dto.getPhone());
-        }
+        if (dto.getNickname() == null && dto.getAvatarUrl() == null
+                && dto.getEmail() == null && dto.getPhone() == null) return student;
 
-        // 保存更新
-        studentMapper.update(student);
+        // 只写入本次提交的字段，避免资料保存覆盖同时更换的头像。
+        Student changes = new Student();
+        changes.setId(id);
+        changes.setNickname(dto.getNickname());
+        changes.setAvatarUrl(dto.getAvatarUrl());
+        changes.setEmail(dto.getEmail());
+        changes.setPhone(dto.getPhone());
+        studentMapper.update(changes);
 
         log.info("学生信息更新成功: {}", student.getUsername());
-        return student;
+        return getById(id);
     }
 
     @Override

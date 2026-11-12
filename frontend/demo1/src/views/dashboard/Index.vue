@@ -193,7 +193,6 @@ import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useIncentiveStore } from '@/stores/modules/incentive'
 import { usePlanStore } from '@/stores/modules/plan'
-import { useAuth } from '@/composables/useAuth'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
 import { kgAPI } from '@/api/modules/knowledgeGraph'
 import { learningAPI } from '@/api/modules/learning'
@@ -202,7 +201,6 @@ const router = useRouter()
 const userStore = useStudentStore()
 const incentiveStore = useIncentiveStore()
 const planStore = usePlanStore()
-const { requireAuth } = useAuth()
 const featuresRef = ref(null)
 
 // 学习概览（登录后展示）：到期复习 / 待解决错题 / 平均掌握度
@@ -305,19 +303,19 @@ const steps = [
   { title: '跟踪调整', desc: '记录数据,定期反思,动态调整计划' }
 ]
 
-const modules = [
-  { name: '背单词', desc: '高频词库 + 间隔重复复习', route: '/learning/tasks' },
+const modules = computed(() => [
+  {
+    name: '背单词',
+    desc: '高频词库 + 间隔重复复习',
+    route: userStore.isLoggedIn ? '/learning/vocabulary' : '/learning/tasks'
+  },
   { name: '听力训练', desc: '听力材料 + 语音合成播放', route: '/learning/tasks' },
   { name: '口语陪练', desc: 'AI 对话 + 语音识别评测', route: '/learning/tasks' },
   { name: '阅读理解', desc: '阅读材料 + AI 生成题目解析', route: '/learning/tasks' }
-]
+])
 
 const startExperience = () => {
-  if (userStore.isLoggedIn) {
-    router.push('/diagnosis')
-  } else {
-    requireAuth(() => router.push('/diagnosis'))
-  }
+  router.push('/diagnosis')
 }
 
 const scrollToFeatures = () => {
@@ -325,7 +323,7 @@ const scrollToFeatures = () => {
 }
 
 const goToModule = (route) => {
-  requireAuth(() => router.push(route))
+  router.push(route)
 }
 
 const loadPart = async (key, loader) => {

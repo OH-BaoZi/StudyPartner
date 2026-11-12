@@ -7,6 +7,7 @@ import { createPinia } from 'pinia'
 // 指令式 API（ElMessage 等）的样式需手动引入一次；页面里的具名导入配合该样式全局可用
 import { ElMessage } from 'element-plus'
 import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
 
 // 全局样式
 import '@/assets/styles/reset.scss'

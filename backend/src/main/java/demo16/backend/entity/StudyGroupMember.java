@@ -9,6 +9,8 @@ public class StudyGroupMember {
     private Long id;
     private Long groupId;
     private String studentId;
+    /** 查询时关联学生资料取得的显示名称，不写入成员表。 */
+    private String nickname;
     private Integer contributionPoints;
     private Boolean studiedToday;
     private LocalDate lastStudyDate;

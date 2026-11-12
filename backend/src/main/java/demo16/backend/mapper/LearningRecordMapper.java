@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.time.LocalDateTime;
 
 @Mapper
 public interface LearningRecordMapper {
@@ -18,6 +19,10 @@ public interface LearningRecordMapper {
     List<LearningRecord> selectByStudentAndType(@Param("studentId") String studentId, @Param("taskType") String taskType);
 
     List<LearningRecord> selectRecentByStudent(@Param("studentId") String studentId, @Param("limit") int limit);
+
+    List<LearningRecord> selectForReport(@Param("studentId") String studentId,
+                                       @Param("start") LocalDateTime start,
+                                       @Param("end") LocalDateTime end);
 
     /** 统计 studentId 的全部记录数（用于计算完成率） */
     int countByStudent(@Param("studentId") String studentId);

@@ -220,6 +220,7 @@ import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { useAuth } from '@/composables/useAuth'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
+import { learningTaskRoute } from '@/utils/learningTaskRoute'
 
 const router = useRouter()
 const userStore = useStudentStore()
@@ -279,16 +280,6 @@ const categoryIcons = {
   WRITING: '📊'
 }
 
-// 分类路由映射 - 所有分类都有对应的在线页面
-const categoryRoutes = {
-  vocab: '/learning/vocabulary',
-  listen: '/learning/listening',
-  speak: '/learning/speaking',
-  read: '/learning/reading',
-  grammar: '/learning/grammar',
-  write: '/learning/writing'
-}
-
 // 从 planStore 提取今日任务（扁平化时间轴）并带入完成态
 const todayTasks = computed(() => {
   const result = []
@@ -335,26 +326,8 @@ const getCategoryIcon = (category) => categoryIcons[category] || '📌'
 
 // 跳转到对应训练模块，携带 slot/moduleId/taskName 供训练页完成后回传勾选
 const goToCategory = (category, item) => {
-  // 翻译训练模块（写作分类下的 w5）跳转到翻译训练页
-  if (item && item.moduleId === 'w5') {
-    const q = {}
-    if (item.slotId) q.slot = item.slotId
-    if (item.moduleId) q.moduleId = item.moduleId
-    if (item.name) q.taskName = item.name
-    if (item.duration) q.duration = item.duration
-    router.push({ path: '/learning/translation', query: q })
-    return
-  }
-  const route = categoryRoutes[category]
-  if (!route) return
-  const query = {}
-  if (item) {
-    if (item.slotId) query.slot = item.slotId
-    if (item.moduleId) query.moduleId = item.moduleId
-    if (item.name) query.taskName = item.name
-    if (item.duration) query.duration = item.duration
-  }
-  router.push({ path: route, query })
+  const target = learningTaskRoute({ ...item, category })
+  if (target) router.push(target)
 }
 
 const toggleDone = (item) => {

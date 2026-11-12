@@ -1,11 +1,18 @@
 .home-page {
 
 & {
+  position: relative;
+  isolation: isolate;
   background: var(--bg-page);
 }
 
+> section {
+  position: relative;
+  z-index: 1;
+}
+
 .study-dashboard {
-  background: var(--bg-page);
+  background: transparent;
   border-bottom: 1px solid var(--border-light);
 }
 
@@ -59,7 +66,7 @@
   min-height: 58px;
   display: flex;
   align-items: center;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 14px;
 
   &.is-error {
@@ -69,30 +76,42 @@
 
 .study-grid {
   display: grid;
-  grid-template-columns: 1.4fr 0.8fr;
-  border-top: 1px solid var(--border-light);
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+  gap: 24px;
 }
 
 .study-panel {
   min-width: 0;
-  padding: 26px 0;
-  border-bottom: 1px solid var(--border-light);
+  padding: 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+}
 
-  &:nth-child(odd) {
-    padding-right: 32px;
-    border-right: 1px solid var(--border-light);
+.task-panel {
+  background: #eff6ff;
+  border-color: #dbeafe;
+
+  .panel-head h2 {
+    color: #1e40af;
   }
+}
 
-  &:nth-child(even) {
-    padding-left: 32px;
+.review-panel {
+  background: #fff7ed;
+  border-color: #ffedd5;
+
+  .panel-head h2 {
+    color: #9a3412;
   }
 }
 
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   margin-bottom: 20px;
 
   h2 {
@@ -108,16 +127,17 @@
 
 .dashboard-task {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  gap: 14px;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px 12px;
   align-items: center;
   min-height: 40px;
+  padding: 12px 0;
   border-top: 1px dashed var(--border-light);
   font-size: 14px;
 
   .task-time,
   .task-duration {
-    color: var(--text-3);
+    color: var(--text-2);
     font-variant-numeric: tabular-nums;
   }
 
@@ -130,29 +150,44 @@
 
 .review-counts {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background: var(--border-light);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 
   button {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 8px;
+    align-content: center;
+    gap: 4px 8px;
+    min-width: 0;
     min-height: 76px;
-    padding: 16px;
-    border: 0;
-    background: var(--bg-page);
+    padding: 14px 12px;
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.72);
     cursor: pointer;
     text-align: left;
+
+    &:hover {
+      background: var(--bg-card);
+      border-color: #fdba74;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #9a3412;
+      outline-offset: 3px;
+    }
   }
 
   strong {
+    color: #9a3412;
     font-size: 30px;
+    line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
 
   span {
-    color: var(--text-3);
+    color: #9a3412;
     font-size: 13px;
   }
 }
@@ -184,7 +219,7 @@
 
 .progress-panel p,
 .panel-empty {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -192,7 +227,7 @@
 /* ===== Hero - 超大黑色 H1 + 蓝色链接 + 柔和色块圆装饰 ===== */
 .hero {
   position: relative;
-  background: var(--bg-page);
+  background: transparent;
   padding: 80px 24px 100px;
   overflow: hidden;
 }
@@ -317,7 +352,7 @@
 }
 
 .section-soft {
-  background: var(--bg-soft);
+  background: color-mix(in srgb, var(--bg-soft) 65%, transparent);
 }
 
 .section-head {
@@ -333,7 +368,7 @@
 
 /* ===== Features - 序号 (01)-(04) 平面无阴影 ===== */
 .features {
-  background: var(--bg-page);
+  background: transparent;
 }
 
 .feature-list {
@@ -409,7 +444,7 @@
 
 /* ===== Modules - 平面化悬停下划线 ===== */
 .modules {
-  background: var(--bg-page);
+  background: transparent;
 }
 
 .module-list {
@@ -486,13 +521,13 @@
 
 /* ===== CTA - 白底黑色大字 + 蓝色链接 ===== */
 .cta {
-  background: var(--bg-page);
+  background: transparent;
   border-top: 1px solid var(--border-light);
 }
 
 /* ===== 激励概览栏 ===== */
 .incentive-bar {
-  background: var(--bg-page);
+  background: transparent;
   border-top: 1px solid var(--border-light);
   border-bottom: 1px solid var(--border-light);
 
@@ -610,9 +645,8 @@
     grid-template-columns: 1fr;
   }
 
-  .study-panel:nth-child(n) {
-    padding: 24px 0;
-    border-right: 0;
+  .study-panel {
+    padding: 20px;
   }
 
   .hero-text h1 {
@@ -640,6 +674,5 @@
   }
 }
 
-.dashboard-task { flex-wrap: wrap; }
-.dashboard-task .recommendation-evidence { flex-basis: 100%; }
+.dashboard-task .recommendation-evidence { grid-column: 1 / -1; }
 }

@@ -43,10 +43,10 @@ public class EmbeddingService {
     private String embeddingPath;
 
     /**
-     * 向量维度。必须与 {@code VectorService.VECTOR_DIM} 保持一致。
+     * 向量维度。必须与所用模型的实际输出及向量索引维度保持一致。
      * 真实响应必须与配置维度一致；不接受伪造向量或静默截断。
      */
-    @Value("${embedding.dimension:512}")
+    @Value("${embedding.dimension:384}")
     private int embeddingDimension;
 
     /**
@@ -250,7 +250,11 @@ public class EmbeddingService {
 
     private void validateVector(List<Float> vector) {
         if (vector.size() != embeddingDimension) {
-            throw new EmbeddingUnavailableException("Embedding 维度与配置不一致");
+            throw new EmbeddingUnavailableException(
+                    "Embedding 维度与配置不一致：模型=" + embeddingModel
+                            + "，配置 embedding.dimension=" + embeddingDimension
+                            + "，实际=" + vector.size()
+                            + "；请将 EMBEDDING_DIMENSION 设为模型实际维度，并核对向量索引维度");
         }
         double norm = 0;
         for (Float value : vector) {

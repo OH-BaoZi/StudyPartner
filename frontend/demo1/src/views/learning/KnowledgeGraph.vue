@@ -89,12 +89,23 @@
                 @mouseleave="hoverId = null"
                 @click.stop="selectNode(n)"
               >
+                <title>{{ n.name }} · 掌握度：{{ n.mastery != null ? n.mastery + '%' : '未练习' }}</title>
                 <circle
+                  v-if="n.mastery != null && n.mastery < 60"
+                  class="kg-weak-ring"
+                  :r="n.radius + 4"
+                  fill="none"
+                  stroke="#f07a00"
+                  stroke-width="1.5"
+                  stroke-dasharray="4 3"
+                  pointer-events="none"
+                />
+                <circle
+                  class="kg-node-body"
                   :r="n.radius"
-                  :fill="nodeFill(n)"
-                  :stroke="nodeStroke(n)"
+                  :fill="nodeColor(n)"
+                  :stroke="nodeColor(n)"
                   :stroke-width="selectedId === n.id || hoverId === n.id ? 2.5 : 1.5"
-                  :stroke-dasharray="n.mastery != null && n.mastery < 60 ? '4 3' : 'none'"
                 />
                 <text :y="n.radius + 14" text-anchor="middle" class="kg-label">{{ n.name }}</text>
               </g>
@@ -108,7 +119,7 @@
             <span class="legend-item"><i class="dot dot-skill"></i>技巧</span>
             <span class="legend-item"><i class="dot dot-strategy"></i>策略</span>
             <span class="legend-sep"></span>
-            <span class="legend-item"><i class="dot dot-hollow"></i>未练习</span>
+            <span class="legend-item">掌握度见节点详情</span>
             <span class="legend-item"><i class="dot dot-weak"></i>虚线=薄弱(&lt;60)</span>
             <span class="legend-item">拖拽节点 · 滚轮缩放 · 点击详情</span>
           </div>
@@ -246,12 +257,12 @@ const typeOptions = [
   { label: '策略', value: 'STRATEGY' }
 ]
 
-// 鲜艳配色：每类三档色阶（薄弱<60 / 一般60-79 / 熟练>=80）
+// 节点按类别填满实色，薄弱点用外侧虚线标识。
 const TYPE_COLORS = {
-  GRAMMAR: { weak: '#ffd6dd', mid: '#f4738f', strong: '#d90429' },
-  VOCABULARY: { weak: '#ccf3ea', mid: '#35c4ae', strong: '#0e9384' },
-  SKILL: { weak: '#d9e7ff', mid: '#6fa3ff', strong: '#2557e0' },
-  STRATEGY: { weak: '#ffe8cc', mid: '#ffb454', strong: '#f07a00' }
+  GRAMMAR: '#d90429',
+  VOCABULARY: '#0e9384',
+  SKILL: '#2557e0',
+  STRATEGY: '#f07a00'
 }
 const TYPE_ORDER = ['GRAMMAR', 'VOCABULARY', 'SKILL', 'STRATEGY']
 const W = 1000,
@@ -448,20 +459,8 @@ function nodePos(id, axis) {
   return n ? n[axis] : 0
 }
 
-function typeColors(n) {
+function nodeColor(n) {
   return TYPE_COLORS[n.type] || TYPE_COLORS.SKILL
-}
-
-function nodeFill(n) {
-  const c = typeColors(n)
-  if (n.mastery == null) return '#fff'
-  if (n.mastery < 60) return c.weak
-  if (n.mastery < 80) return c.mid
-  return c.strong
-}
-
-function nodeStroke(n) {
-  return typeColors(n).strong
 }
 
 function typeLabel(t) {
@@ -753,6 +752,12 @@ async function recommendPath(weakness) {
   &.matched circle {
     stroke-width: 3;
   }
+  &:hover .kg-node-body,
+  &.selected .kg-node-body,
+  &.matched .kg-node-body {
+    stroke: #fff;
+    filter: drop-shadow(0 0 3px rgba(15, 23, 42, 0.25));
+  }
 }
 .kg-label {
   font-size: 11px;
@@ -809,11 +814,8 @@ async function recommendPath(weakness) {
   background: #f07a00;
   border-color: #f07a00;
 }
-.dot-hollow {
-  background: #fff;
-}
 .dot-weak {
-  background: #ffe8cc;
+  background: #64748b;
   border-color: #f07a00;
   border-style: dashed;
 }

@@ -22,6 +22,10 @@ public interface StudentMapper {
      */
     Student selectById(@Param("id") String id);
 
+    Student selectByIdForUpdate(@Param("id") String id);
+
+    int updateAvatar(@Param("id") String id, @Param("avatarUrl") String avatarUrl);
+
     /**
      * 根据用户名查询学生
      */

@@ -43,6 +43,17 @@
         WHERE id = #{id}
     </select>
 
+    <!-- 更换头像时锁定当前学生，避免并发替换遗留文件 -->
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM student WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <update id="updateAvatar">
+        UPDATE student SET avatar_url = #{avatarUrl}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
     <!-- 根据用户名查询 -->
     <select id="selectByUsername" resultMap="BaseResultMap">
         SELECT

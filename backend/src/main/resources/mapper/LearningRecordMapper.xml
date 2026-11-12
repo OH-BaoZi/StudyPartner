@@ -48,6 +48,18 @@
         SELECT COUNT(*) FROM learning_record WHERE student_id = #{studentId}
     </select>
 
+    <select id="selectForReport" resultType="demo16.backend.entity.LearningRecord">
+        SELECT id, student_id, task_type, score, duration, correct_count, total_count,
+               weak_points, ai_feedback, created_at
+        FROM learning_record
+        WHERE student_id = #{studentId}
+          AND created_at &lt;= #{end}
+        <if test="start != null">
+          AND created_at &gt;= #{start}
+        </if>
+        ORDER BY created_at ASC, id ASC
+    </select>
+
     <select id="statsByType" resultType="java.util.Map">
         SELECT
             task_type AS taskType,

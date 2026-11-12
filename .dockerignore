@@ -1,0 +1,26 @@
+# 构建上下文只允许必要源码；本机配置、备份、依赖、证据和构建产物均不发送。
+**
+!Dockerfile
+!backend/
+!backend/pom.xml
+!backend/src/
+!backend/src/main/
+!backend/src/main/**
+!frontend/
+!frontend/demo1/
+!frontend/demo1/package.json
+!frontend/demo1/package-lock.json
+!frontend/demo1/index.html
+!frontend/demo1/vite.config.js
+!frontend/demo1/src/
+!frontend/demo1/src/**
+!frontend/demo1/public/
+!frontend/demo1/public/**
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/node_modules/
+**/target/
+**/dist/
+backend/src/main/resources/static/audio/
