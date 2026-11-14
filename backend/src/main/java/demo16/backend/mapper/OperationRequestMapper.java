@@ -8,5 +8,8 @@ public interface OperationRequestMapper {
     String lockStudent(String studentId);
     int insertIfAbsent(OperationRequest request);
     OperationRequest lock(OperationRequest request);
+    OperationRequest select(OperationRequest request);
     int update(OperationRequest request);
+    java.util.List<String> selectIssuedPracticeSnapshots(@org.apache.ibatis.annotations.Param("studentId") String studentId,
+                                                       @org.apache.ibatis.annotations.Param("stem") String stem);
 }

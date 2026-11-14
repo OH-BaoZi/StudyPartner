@@ -42,7 +42,7 @@ public class IncentiveController {
     public Result dailyCheckin(@PathVariable String studentId) {
         studentId = currentUser.requiredStudentId();
         int points = incentiveService.dailyCheckin(studentId);
-        return Result.success(Map.of("points", points, "message", "签到成功！+" + points + "分"));
+        return Result.success(Map.of("points", points, "message", points == 0 ? "今日已签到" : "签到成功！+" + points + "分"));
     }
 
     // ==================== 学习小组 ====================

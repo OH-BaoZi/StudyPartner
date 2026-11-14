@@ -12,7 +12,8 @@ import demo16.backend.service.PlanService;
 import demo16.backend.service.LearningWorkflowStateService;
 import demo16.backend.service.LearningReflectionValidator;
 import demo16.backend.service.cache.LearningPlanCacheService;
-import demo16.backend.service.cache.ProfileCacheService;
+import demo16.backend.application.student.StudentProfileService;
+import demo16.backend.service.plan.DailyPlanAllocator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ import java.util.Map;
 public class PlanServiceImpl implements PlanService {
 
     @Autowired
-    private ProfileCacheService profileCacheService;
+    private StudentProfileService studentProfileService;
     @Autowired
     private AIService aIService;
     @Autowired
@@ -39,7 +40,12 @@ public class PlanServiceImpl implements PlanService {
     @Autowired
     private LearningReflectionValidator reflectionValidator;
     @Autowired
-    private demo16.backend.service.RecommendationEvidenceService recommendationEvidenceService;
+    private demo16.backend.service.plan.PlanUpdateService planUpdates;
+    @Autowired
+    private demo16.backend.service.plan.PlanContentValidator planValidator;
+    @Autowired
+    private DailyPlanAllocator dailyPlanAllocator;
+    @Autowired private demo16.backend.mapper.PlanTaskMapper planTasks;
 
     //生成学习计划
     @Override
@@ -49,11 +55,11 @@ public class PlanServiceImpl implements PlanService {
 
         LearningPlan plan;
         //手动拖拽编排的 schedule：直接保存，不调用 AI（保证学习中心展示用户最新编排）
-        if (dto.getSchedule() != null && !dto.getSchedule().isEmpty()) {
+        if (dto.getSchedule() != null) {
             plan = parsePlanFromSchedule(dto.getStudentId(), dto);
         } else {
-            //从redis中获取学生画像
-            StudentProfile profile = profileCacheService.getProfileWithCache(dto.getStudentId());
+            // 生成时读取最新持久化画像，和计划页六维的来源保持一致。
+            StudentProfile profile = studentProfileService.getLatestByStudentId(dto.getStudentId());
             if (profile == null) {
                 log.info("学生画像不存在:{},",dto.getStudentId());
                 throw new RuntimeException("学生画像不存在,请先进行学情诊断");
@@ -64,26 +70,15 @@ public class PlanServiceImpl implements PlanService {
                 throw new IllegalStateException("AI 学习计划未通过结构化反思校验");
             }
 
+            planValidator.validate(planResult);
+            planResult = dailyPlanAllocator.allocateToday(planResult, profile, java.time.LocalDate.now());
+
             //解析json
             plan = parsePlanFromAIResult(dto.getStudentId(),planResult);
         }
         learningWorkflowStateService.initialize(plan);
 
-        //停用旧计划，保证同一时间只有一份使用中的计划
-        LearningPlan oldPlan = learningPlanMapper.selectPlanByStudentId(dto.getStudentId());
-        recommendationEvidenceService.attach(plan, oldPlan, dto.getSchedule() != null && !dto.getSchedule().isEmpty());
-        if (oldPlan != null) {
-            learningPlanMapper.deactivatePlan(oldPlan.getId());
-            log.info("已停用旧计划，计划ID: {}", oldPlan.getId());
-        }
-
-        //保存到数据库
-        learningPlanMapper.insertPlan(plan);
-
-        //清除redis
-        learningPlanCacheService.evictLearningPlan(dto.getStudentId());
-
-        return plan;
+        return planUpdates.replaceActive(plan, dto.getSchedule() != null);
     }
 
     //获取历史计划
@@ -108,12 +103,16 @@ public class PlanServiceImpl implements PlanService {
     @Transactional
     public void updatePlanProgress(Long planId, String studentId, Integer progress) {
         log.info("更新计划进度:{},",planId,progress);
-        if (progress < 0 || progress > 100) {
+        if (progress == null || progress < 0 || progress > 100) {
             throw new IllegalArgumentException("进度值必须在 0-100 之间");
         }
-        if (learningPlanMapper.updatePlanProgressOwned(planId, studentId, progress) == 0) {
+        if (learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId)==null) throw new ResourceNotFoundException("学习计划不存在");
+        var tasks = planTasks.selectByPlanId(planId).stream().filter(t -> !"SKIPPED".equals(t.getStatus())).toList();
+        int actual = tasks.isEmpty() ? 0 : (int)(tasks.stream().filter(t -> "COMPLETED".equals(t.getStatus())).count()*100/tasks.size());
+        if (learningPlanMapper.updatePlanProgressOwned(planId, studentId, actual) == 0) {
             throw new ResourceNotFoundException("学习计划不存在");
         }
+        learningPlanCacheService.evictLearningPlan(studentId);
         log.info("计划更新成功:{},",planId);
     }
 
@@ -127,18 +126,11 @@ public class PlanServiceImpl implements PlanService {
             throw new ResourceNotFoundException("学习计划不存在");
         }
 
-        LearningPlan previous = JSON.parseObject(JSON.toJSONString(plan), LearningPlan.class);
-        plan.setPlanJson(mergeAdjustments(plan.getPlanJson(), dto.getAdjustments()));
-        recommendationEvidenceService.attach(plan, previous, true);
-        if (learningPlanMapper.updatePlanJsonOwned(planId, studentId, plan.getPlanJson()) == 0) {
-            throw new ResourceNotFoundException("学习计划不存在");
-        }
-
-        //清除缓存
-        learningPlanCacheService.evictLearningPlan(plan.getStudentId());
-
-        log.info("计划调整成功");
-        return plan;
+        if (dto.getAdjustments() == null || dto.getAdjustments().isBlank()) throw new IllegalArgumentException("手动调整内容不能为空");
+        Map<String, Object> changes;
+        try { changes = JSON.parseObject(dto.getAdjustments()); }
+        catch (Exception e) { throw new IllegalArgumentException("手动调整须为有效的JSON对象"); }
+        return planUpdates.revise(planId, studentId, plan.getPlanJson(), changes, true);
     }
 
     //重新生成计划
@@ -198,7 +190,7 @@ public class PlanServiceImpl implements PlanService {
         }else plan.setPlanName("我的学习计划");
 
         //解析长期计划
-        if (planResult.get("longTerGoal") != null){
+        if (planResult.get("longTermGoal") != null){
             plan.setLongTermGoal(planResult.get("longTermGoal").toString());
         }
 
@@ -232,6 +224,7 @@ public class PlanServiceImpl implements PlanService {
 
     //根据手动拖拽编排的 schedule 构建学习计划（不调用 AI）
     private LearningPlan parsePlanFromSchedule(String studentId, GeneratePlanDTO dto) {
+        planValidator.validate(Map.of("schedule", dto.getSchedule()));
         LearningPlan plan = new LearningPlan();
         plan.setStudentId(studentId);
         plan.setPlanName("我的学习计划");
@@ -249,18 +242,4 @@ public class PlanServiceImpl implements PlanService {
         return plan;
     }
 
-    //将调整数据合并到原始计划数据中
-    public String mergeAdjustments(String originalPlanJson,String adjustments){
-        try {
-            Map<String, Object> originalPlan = JSON.parseObject(originalPlanJson, Map.class);
-            Map<String, Object> adjustmentMap = JSON.parseObject(adjustments, Map.class);
-
-            originalPlan.putAll(adjustmentMap);
-
-            return JSON.toJSONString(originalPlan);
-        } catch (Exception e) {
-            log.warn("合并调整失败，返回原始计划: {}", e.getMessage());
-            return originalPlanJson;
-        }
-    }
 }

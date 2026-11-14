@@ -13,6 +13,12 @@ public interface WrongQuestionMapper {
     WrongQuestion selectByStudentAndStem(@Param("studentId") String studentId,
                                          @Param("stem") String stem);
 
+    /** 不同录音可能有相同题干，听力按原材料和选项去重。 */
+    WrongQuestion selectListeningByMaterial(@Param("studentId") String studentId,
+                                             @Param("stem") String stem,
+                                             @Param("options") String options,
+                                             @Param("materialId") Long materialId);
+
     int insert(WrongQuestion wrongQuestion);
 
     int update(WrongQuestion wrongQuestion);

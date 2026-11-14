@@ -29,6 +29,7 @@ class StudentAvatarControllerTest {
     @MockBean StudentAvatarService avatars;
     @MockBean AvatarStorageService storage;
     @MockBean JwtUtil jwt;
+    @MockBean demo16.backend.mapper.StudentMapper students;
     private static final String FILE_NAME = "a".repeat(32) + ".png";
 
     @Test
@@ -45,6 +46,9 @@ class StudentAvatarControllerTest {
         when(jwt.getRoleFromToken("valid-token")).thenReturn(Student.ROLE_STUDENT);
         var student = new Student();
         student.setId("student-a");
+        student.setStatus(1);
+        student.setRole(Student.ROLE_STUDENT);
+        when(students.selectById("student-a")).thenReturn(student);
         student.setPassword("never-return-this");
         student.setAvatarUrl(AvatarStorageService.URL_PREFIX + FILE_NAME);
         when(avatars.updateAvatar(eq("student-a"), any())).thenReturn(student);

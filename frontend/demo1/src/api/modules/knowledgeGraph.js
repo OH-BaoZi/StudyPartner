@@ -26,19 +26,5 @@ export const kgAPI = {
   getPath: (from, to) => request.get('/api/knowledge-graph/path', { params: { from, to } }),
 
   // 统计信息
-  getStats: () => request.get('/api/knowledge-graph/stats'),
-
-  // -------------------- AI 构建接口 --------------------
-
-  // AI 从题库抽取知识点
-  aiExtract: () => request.post('/api/knowledge-graph/ai/extract'),
-
-  // AI 推断知识点关系
-  aiRelations: () => request.post('/api/knowledge-graph/ai/relations'),
-
-  // 题目关联图谱
-  aiLink: () => request.post('/api/knowledge-graph/ai/link'),
-
-  // 一键全流程同步
-  aiSync: () => request.post('/api/knowledge-graph/ai/sync')
+  getStats: () => request.get('/api/knowledge-graph/stats')
 }

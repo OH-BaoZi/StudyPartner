@@ -1,38 +1,14 @@
-# demo1
+# 伴学助手 Web 前端
 
-This template should help get you started developing with Vue 3 in Vite.
+- [项目介绍、架构与团队](../../README.md)
+- [完整环境配置与运行指南](../../环境配置.md)
+- [前端配置模板](.env.example)
 
-## Recommended IDE Setup
+Node 要求：`^22.18.0 || >=24.12.0`。使用 npm 锁文件，保留 Vue rc 与 overrides。
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+```powershell
+npm ci
 npm run dev
 ```
 
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
+默认访问 `http://localhost:5173`。后端、数据库与模型配置见环境文档。

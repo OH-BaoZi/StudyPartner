@@ -1,5 +1,13 @@
 <template>
-  <div class="wrong-questions-page">
+  <LearningGuestPage
+    v-if="!studentStore.isLoggedIn"
+    eyebrow="WRONG QUESTION BOOK"
+    title="错题本"
+    description="错题自动留痕 · 同类题重练 · 越练越薄"
+    login-title="登录后查看您的错题本"
+    login-description="记录练习中的错题，通过复习与同类题重练巩固知识"
+  />
+  <div v-else class="wrong-questions-page">
     <div class="page-wrap">
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">WRONG QUESTION BOOK</span>
@@ -83,10 +91,19 @@
                 :aria-controls="'wrong-question-detail-' + wq.id"
                 @click="toggleExpand(wq.id)"
               >{{ expanded === wq.id ? '收起' : '详情' }}</button>
-              <button v-if="wq.status === 'UNRESOLVED'" type="button" class="wq-action-btn primary" @click="startRepractice(wq)">🔄 同类题重练</button>
+              <button v-if="wq.status === 'UNRESOLVED' && (!isListening(wq) || wq.listeningTranscript?.trim())" type="button" class="wq-action-btn primary" @click="startRepractice(wq)">🔄 同类题重练</button>
               <button v-if="wq.status === 'UNRESOLVED'" type="button" class="wq-action-btn success" @click="resolveOne(wq)">标记已解决</button>
             </div>
           </div>
+
+          <WrongQuestionListening
+            v-if="isListening(wq)"
+            :title="wq.materialTitle"
+            :audio-url="wq.audioUrl"
+            :transcript="wq.listeningTranscript"
+            :active="playingQuestionId === wq.id"
+            @play="playingQuestionId = wq.id"
+          />
 
           <div v-if="expanded === wq.id" :id="'wrong-question-detail-' + wq.id" class="wq-detail">
             <div v-if="parseOptions(wq.options).length" class="wq-options">
@@ -148,9 +165,6 @@
             <p v-if="repractice.result.correctAnswer">标准答案：{{ repractice.result.correctAnswer }}</p>
             <RecommendationEvidence :evidence="repractice.result.recommendationEvidence" label="这次练习影响了什么" />
             <p>掌握度反映本知识点的练习表现，与六维画像、考试成绩分别记录。</p>
-            <button class="meeko-btn meeko-btn-ghost" :disabled="reflecting" @click="reflectLearning">
-              {{ reflecting ? '正在分析并审核…' : '根据最新练习审核学情' }}
-            </button>
             <p v-if="reflectionMessage">{{ reflectionMessage }}</p>
             <router-link to="/plan/overview">查看并确认下一轮计划</router-link>
             <p v-if="repractice.result.analysis" class="result-analysis">
@@ -170,7 +184,7 @@
             </p>
           </div>
 
-          <div class="modal-actions">
+          <div class="modal-actions repractice-actions">
             <button
               v-if="!repractice.result"
               class="meeko-btn"
@@ -181,6 +195,14 @@
             </button>
             <button v-else class="meeko-btn" @click="closeRepractice">完成</button>
             <button class="meeko-btn meeko-btn-ghost" @click="closeRepractice">取消</button>
+            <button
+              v-if="repractice.result"
+              class="meeko-btn meeko-btn-ghost"
+              :disabled="reflecting"
+              @click="reflectLearning"
+            >
+              {{ reflecting ? '正在分析并审核…' : '根据最新练习审核学情' }}
+            </button>
           </div>
         </template>
       </div>
@@ -258,7 +280,9 @@
 </template>
 
 <script setup>
+import LearningGuestPage from '@/components/learning/LearningGuestPage.vue'
 import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
+import WrongQuestionListening from '@/components/learning/WrongQuestionListening.vue'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
@@ -292,6 +316,9 @@ const unresolvedCount = ref(0)
 const filterStatus = ref('')
 const filterKnowledge = ref('')
 const expanded = ref(null)
+const playingQuestionId = ref(null)
+const isListening = (question) => question.practiceType === 'LISTENING'
+  || !!(question.materialTitle || question.audioUrl || question.listeningTranscript)
 
 const STATUS_FILTERS = [
   { value: '', label: '全部' },
@@ -336,6 +363,7 @@ const loadList = async () => {
   }
 }
 onMounted(async () => {
+  if (!studentStore.isLoggedIn) return
   await loadList()
   await restoreRepractice()
 })
@@ -399,7 +427,7 @@ const quizOptions = computed(() => {
 
 const optLetter = (opt) =>
   String(opt)
-    .match(/^\s*([A-Da-d])\b/)?.[1]
+    .match(/^\s*([A-Za-z])\b/)?.[1]
     ?.toUpperCase() || String(opt)
 
 const startRepractice = async (wq) => {
@@ -1039,6 +1067,10 @@ const closeForm = () => {
   display: flex;
   gap: 12px;
   margin-top: 10px;
+}
+
+.repractice-actions {
+  flex-wrap: wrap;
 }
 
 /* ===== 表单 ===== */

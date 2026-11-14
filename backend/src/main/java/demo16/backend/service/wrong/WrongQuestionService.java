@@ -41,13 +41,23 @@ public class WrongQuestionService {
     public WrongQuestion recordWrong(String studentId, String sourceType, Long sourceQuestionId,
                                      String stem, String options, String userAnswer, String correctAnswer,
                                      String analysis, String knowledgeHint, Integer difficulty) {
+        return recordWrong(studentId, sourceType, sourceQuestionId, stem, options, userAnswer,
+                correctAnswer, analysis, knowledgeHint, difficulty, null, null);
+    }
+
+    public WrongQuestion recordWrong(String studentId, String sourceType, Long sourceQuestionId,
+                                     String stem, String options, String userAnswer, String correctAnswer,
+                                     String analysis, String knowledgeHint, Integer difficulty,
+                                     String practiceType, Long materialId) {
         if (studentId == null || studentId.isBlank() || stem == null || stem.isBlank()) {
             return null;
         }
         String[] knowledge = resolveKnowledge(knowledgeHint);
         LocalDateTime now = LocalDateTime.now();
 
-        WrongQuestion existing = wrongQuestionMapper.selectByStudentAndStem(studentId, stem.trim());
+        WrongQuestion existing = "LISTENING".equals(practiceType)
+                ? wrongQuestionMapper.selectListeningByMaterial(studentId, stem.trim(), options, materialId)
+                : wrongQuestionMapper.selectByStudentAndStem(studentId, stem.trim());
         if (existing != null) {
             existing.setWrongCount(nz(existing.getWrongCount()) + 1);
             existing.setStatus(WrongQuestion.STATUS_UNRESOLVED);
@@ -68,7 +78,7 @@ public class WrongQuestionService {
             existing.setLastPracticedAt(now);
             // 又错了：重置为明天再练（SM-2 式重学间隔）
             existing.setDueAt(now.plusDays(1));
-            wrongQuestionMapper.update(existing);
+            if (wrongQuestionMapper.update(existing)!=1) throw new IllegalStateException("错题更新失败");
             log.info("错题已累加：studentId={} wrongCount={} stem={}", studentId, existing.getWrongCount(), stem);
             return existing;
         }
@@ -78,6 +88,8 @@ public class WrongQuestionService {
         wq.setSourceType(sourceType == null || sourceType.isBlank()
                 ? WrongQuestion.SOURCE_MANUAL : sourceType);
         wq.setSourceQuestionId(sourceQuestionId);
+        wq.setPracticeType(practiceType);
+        wq.setMaterialId(materialId);
         wq.setStem(stem.trim());
         wq.setOptions(options);
         wq.setUserAnswer(userAnswer);
@@ -90,7 +102,7 @@ public class WrongQuestionService {
         wq.setWrongCount(1);
         wq.setLastPracticedAt(now);
         wq.setDueAt(now.plusDays(1));
-        wrongQuestionMapper.insert(wq);
+        if (wrongQuestionMapper.insert(wq)!=1) throw new IllegalStateException("错题保存失败");
         log.info("错题已入库：studentId={} knowledge={} stem={}", studentId, knowledge[1], stem);
         return wq;
     }

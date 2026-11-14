@@ -53,7 +53,7 @@
               v-model="adjustForm.adjustments"
               type="textarea"
               :rows="5"
-              placeholder="请描述具体的调整内容..."
+              placeholder='请输入计划调整的JSON，例如 {"schedule":[{"time":"08:00","category":"vocab","moduleId":"v1","name":"词汇复习","duration":15}]}'
             />
           </el-form-item>
         </template>
@@ -87,17 +87,29 @@ const adjustForm = ref({
 })
 
 const handleAdjust = async () => {
-  if (!adjustForm.value.reason) {
+  if (loading.value) return
+  if (!adjustForm.value.reason.trim()) {
     ElMessage.warning('请填写调整原因')
     return
   }
   loading.value = true
   try {
-    await planAPI.adjustPlan(route.params.id, adjustForm.value)
+    if (adjustForm.value.mode === 'AI') {
+      const { reason, feedback, difficulties, timeAdjustment } = adjustForm.value
+      await planAPI.adjustPlanByAI(route.params.id, { reason, feedback, difficulties, timeAdjustment })
+    } else {
+      let changes
+      try { changes = JSON.parse(adjustForm.value.adjustments) } catch { throw new Error('请输入有效的计划JSON对象') }
+      if (!changes || typeof changes !== 'object' || Array.isArray(changes) || !Object.keys(changes).length) {
+        throw new Error('调整内容不能为空')
+      }
+      await planAPI.adjustPlan(route.params.id, adjustForm.value)
+    }
     ElMessage.success('调整成功')
     router.push(`/plan/detail/${route.params.id}`)
   } catch (error) {
     console.error('调整失败:', error)
+    ElMessage.error(error.message || '调整失败，请稍后重试')
   } finally {
     loading.value = false
   }

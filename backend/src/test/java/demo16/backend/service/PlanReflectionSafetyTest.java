@@ -25,6 +25,7 @@ class PlanReflectionSafetyTest {
         ReflectionTestUtils.setField(service,"learningRecordMapper",records);
         ReflectionTestUtils.setField(service,"aiService",ai);
         ReflectionTestUtils.setField(service,"reflectionValidator",new LearningReflectionValidator());
+        ReflectionTestUtils.setField(service,"operationRequests",mock(demo16.backend.mapper.OperationRequestMapper.class));
         ReflectionTestUtils.setField(service,"masteryService",mock(KnowledgeMasteryService.class));
         ReflectionTestUtils.setField(service,"kgService",mock(KnowledgeGraphService.class));
         when(diagnosis.getStudentProfile("s1")).thenReturn(old);
@@ -68,6 +69,15 @@ class PlanReflectionSafetyTest {
         for(String candidate:List.of("{}","{\"grammarScore\":55.9}","{\"grammarScore\":95}",
                 "{\"grammarScore\":55,\"weaknesses\":[null]}"))
             assertFalse(v.validateProfile(old,JSONObject.parseObject(candidate)));
+    }
+    @Test void unsupportedDimensionAndRepeatedEvidenceKeepPreviousProfile() {
+        evidence();when(ai.callChatAPI(anyString())).thenReturn(Map.of("success",true,"content","{\"speakingScore\":55}"));
+        assertEquals("UNSUPPORTED_DIMENSION",service.reestimateDetailed("s1").reasonCode());
+        verify(diagnosis,never()).saveStudentProfile(any(),anyString());
+        old.setProfileJson("{\"lastReflectionRecordId\":12}");
+        clearInvocations(ai);
+        assertEquals("NO_NEW_EVIDENCE",service.reestimateDetailed("s1").reasonCode());
+        verifyNoInteractions(ai);
     }
 
     @Test void failedTaskProfileSaveDoesNotMutateCachedProfile() {

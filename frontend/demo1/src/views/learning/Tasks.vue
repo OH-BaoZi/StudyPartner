@@ -1,5 +1,13 @@
 <template>
-  <div class="tasks-page">
+  <LearningGuestPage
+    v-if="!userStore.isLoggedIn"
+    eyebrow="LEARNING"
+    title="学习中心"
+    description="查看今日计划,选择学习模块,开始训练"
+    login-title="登录后查看您的学习任务"
+    login-description="AI 将根据学习计划为您安排每日任务"
+  />
+  <div v-else class="tasks-page">
     <div class="page-wrap">
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">LEARNING</span>
@@ -7,225 +15,216 @@
         <p>查看今日计划,选择学习模块,开始训练</p>
       </div>
 
-      <!-- 未登录状态 -->
-      <div v-if="!userStore.isLoggedIn" class="empty-state">
-        <h3>登录后查看您的学习任务</h3>
-        <p>AI 将根据学习计划为您安排每日任务</p>
-        <a class="meeko-btn" @click="openLogin">登录 / 注册 →</a>
+      <!-- 到期复习提醒（C4：SM-2 到期词 + 到期错题） -->
+      <div
+        v-if="dueSummary && (dueSummary.dueWords > 0 || dueSummary.dueWrongQuestions > 0)"
+        class="due-banner animate-fade-up"
+      >
+        <span class="due-icon">⏰</span>
+        <span class="due-text">
+          今日到期复习：<b>{{ dueSummary.dueWords }}</b> 个单词、<b>{{
+            dueSummary.dueWrongQuestions
+          }}</b>
+          道错题——先消化它们，效果最好
+        </span>
+        <span class="due-links">
+          <router-link v-if="dueSummary.dueWords > 0" to="/learning/vocabulary" class="due-link"
+            >去复习单词 →</router-link
+          >
+          <router-link
+            v-if="dueSummary.dueWrongQuestions > 0"
+            to="/learning/wrong-questions"
+            class="due-link"
+            >去重练错题 →</router-link
+          >
+        </span>
       </div>
 
-      <!-- 已登录状态 -->
-      <template v-else>
-        <!-- 到期复习提醒（C4：SM-2 到期词 + 到期错题） -->
-        <div
-          v-if="dueSummary && (dueSummary.dueWords > 0 || dueSummary.dueWrongQuestions > 0)"
-          class="due-banner animate-fade-up"
-        >
-          <span class="due-icon">⏰</span>
-          <span class="due-text">
-            今日到期复习：<b>{{ dueSummary.dueWords }}</b> 个单词、<b>{{
-              dueSummary.dueWrongQuestions
-            }}</b>
-            道错题——先消化它们，效果最好
-          </span>
-          <span class="due-links">
-            <router-link v-if="dueSummary.dueWords > 0" to="/learning/vocabulary" class="due-link"
-              >去复习单词 →</router-link
-            >
-            <router-link
-              v-if="dueSummary.dueWrongQuestions > 0"
-              to="/learning/wrong-questions"
-              class="due-link"
-              >去重练错题 →</router-link
-            >
-          </span>
+      <!-- 今日学习计划 -->
+      <div class="today-plan animate-fade-up">
+        <div class="section-head">
+          <div class="section-title">
+            <span class="meeko-eyebrow" style="margin-bottom: 0">TODAY</span>
+            <h2 class="section-h2">今日学习计划</h2>
+          </div>
+          <a class="meeko-link" @click="$router.push('/plan/overview')">编辑计划 →</a>
         </div>
 
-        <!-- 今日学习计划 -->
-        <div class="today-plan animate-fade-up">
-          <div class="section-head">
-            <div class="section-title">
-              <span class="meeko-eyebrow" style="margin-bottom: 0">TODAY</span>
-              <h2 class="section-h2">今日学习计划</h2>
-            </div>
-            <a class="meeko-link" @click="$router.push('/plan/overview')">编辑计划 →</a>
-          </div>
-
-          <div v-if="todayTasks.length" class="plan-progress">
-            <span>已完成 {{ planStore.completedCount }} / {{ planStore.totalTasks }} 项</span>
-            <span class="dot">·</span>
-            <span>累计 {{ planStore.completedDuration }} 分钟</span>
-            <div class="progress-bar" role="progressbar">
-              <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
-            </div>
-          </div>
-
-          <div v-if="planLoading" class="plan-loading">加载中...</div>
-
-          <template v-else-if="todayTasks.length">
-            <!-- 未完成 -->
-            <section v-if="pendingTasks.length" class="today-group">
-              <div class="group-head">
-                <span class="group-eyebrow">PENDING</span>
-                <span class="group-count">{{ pendingTasks.length }} 项</span>
-              </div>
-              <div class="today-timeline">
-                <div
-                  v-for="item in pendingTasks"
-                  :key="item.id"
-                  class="today-item"
-                  @click="goToCategory(item.category, item)"
-                >
-                  <button
-                    type="button"
-                    class="check"
-                    @click.stop="toggleDone(item)"
-                    :aria-label="'标记完成 ' + item.name"
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <rect
-                        x="3"
-                        y="3"
-                        width="18"
-                        height="18"
-                        rx="4"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      />
-                    </svg>
-                  </button>
-                  <span class="today-time">{{ item.time }}</span>
-                  <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
-                  <span class="today-name">{{ item.name }}<RecommendationEvidence :evidence="item.recommendationEvidence" /></span>
-                  <span class="today-dur">{{ item.duration }}分</span>
-                </div>
-              </div>
-            </section>
-
-            <!-- 已完成 -->
-            <section v-if="completedTasks.length" class="today-group">
-              <div class="group-head">
-                <span class="group-eyebrow group-eyebrow-done">COMPLETED</span>
-                <span class="group-count">{{ completedTasks.length }} 项</span>
-              </div>
-              <div class="today-timeline">
-                <div
-                  v-for="item in completedTasks"
-                  :key="item.id"
-                  class="today-item today-item-done"
-                  @click="goToCategory(item.category, item)"
-                >
-                  <button
-                    type="button"
-                    class="check check-done"
-                    @click.stop="toggleDone(item)"
-                    :aria-label="'取消完成 ' + item.name"
-                  >
-                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                      <rect
-                        x="3"
-                        y="3"
-                        width="18"
-                        height="18"
-                        rx="4"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      />
-                      <path
-                        d="M8 12.5l2.5 2.5L16.5 9"
-                        fill="none"
-                        stroke="#fff"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </button>
-                  <span class="today-time">{{ item.time }}</span>
-                  <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
-                  <span class="today-name">{{ item.name }}<RecommendationEvidence :evidence="item.recommendationEvidence" /></span>
-                  <span class="today-dur">{{ item.duration }}分</span>
-                </div>
-              </div>
-            </section>
-          </template>
-
-          <div v-else class="plan-empty">
-            <p>暂无今日计划</p>
-            <a class="meeko-link" @click="$router.push('/plan/overview')">去生成学习计划 →</a>
+        <div v-if="todayTasks.length" class="plan-progress">
+          <span>已完成 {{ planStore.completedCount }} / {{ planStore.totalTasks }} 项</span>
+          <span class="dot">·</span>
+          <span>今日已记录 {{ planStore.completedDuration }} 分钟</span>
+          <div class="progress-bar" role="progressbar">
+            <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
           </div>
         </div>
 
-        <!-- 模块卡 - 极简文字列表式 -->
-        <div class="module-list animate-fade-up" style="animation-delay: 0.15s">
-          <div
-            v-for="(m, i) in modules"
-            :key="m.name"
-            class="module-row"
-            :style="{ animationDelay: 0.06 * i + 's' }"
-            @click="goToModule(m.route)"
-          >
-            <div class="module-num">{{ String(i + 1).padStart(2, '0') }}</div>
-            <div class="module-info">
-              <h4>{{ m.name }}</h4>
-              <p>{{ m.desc }}</p>
+        <div v-if="planLoading" class="plan-loading">加载中...</div>
+
+        <template v-else-if="todayTasks.length">
+          <!-- 未完成 -->
+          <section v-if="pendingTasks.length" class="today-group">
+            <div class="group-head">
+              <span class="group-eyebrow">PENDING</span>
+              <span class="group-count">{{ pendingTasks.length }} 项</span>
             </div>
-            <div v-if="getModuleStat(m.category)" class="module-stat">
-              <span class="stat-text"
-                >今日 {{ getModuleStat(m.category).done }}/{{
-                  getModuleStat(m.category).total
-                }}
-                项</span
+            <div class="today-timeline">
+              <div
+                v-for="item in pendingTasks"
+                :key="item.id"
+                class="today-item"
+                :style="getModuleStyle(item.category)"
+                @click="goToCategory(item.category, item)"
               >
-              <span
-                class="stat-dot"
-                :class="{
-                  'stat-dot-done':
-                    getModuleStat(m.category).done === getModuleStat(m.category).total
-                }"
-              ></span>
+                <button
+                  type="button"
+                  class="check"
+                  disabled
+                  :aria-label="'完成状态由提交结果更新 ' + item.name"
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <rect
+                      x="3"
+                      y="3"
+                      width="18"
+                      height="18"
+                      rx="4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                    />
+                  </svg>
+                </button>
+                <span class="today-time">{{ item.time }}</span>
+                <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
+                <span class="today-name">{{ item.name }}</span>
+                <span class="today-dur">{{ item.duration }}分</span>
+              </div>
             </div>
-            <span class="module-arrow">→</span>
-          </div>
+          </section>
 
-          <!-- 错题本入口卡：未解决数角标醒目提示 -->
-          <div
-            class="module-row"
-            :style="{ animationDelay: 0.06 * modules.length + 's' }"
-            @click="goToModule(wrongBookCard.route)"
-          >
-            <div class="module-num">{{ String(modules.length + 1).padStart(2, '0') }}</div>
-            <div class="module-info">
-              <h4>{{ wrongBookCard.name }}</h4>
-              <p>{{ wrongBookCard.desc }}</p>
+          <!-- 已完成 -->
+          <section v-if="completedTasks.length" class="today-group">
+            <div class="group-head">
+              <span class="group-eyebrow group-eyebrow-done">COMPLETED</span>
+              <span class="group-count">{{ completedTasks.length }} 项</span>
             </div>
-            <div v-if="unresolvedWrong > 0" class="module-stat">
-              <span class="stat-text wrong-badge">{{ unresolvedWrong }} 道待解决</span>
+            <div class="today-timeline">
+              <div
+                v-for="item in completedTasks"
+                :key="item.id"
+                class="today-item today-item-done"
+                :style="getModuleStyle(item.category)"
+                @click="goToCategory(item.category, item)"
+              >
+                <button
+                  type="button"
+                  class="check check-done"
+                  disabled
+                  :aria-label="'已完成 ' + item.name"
+                >
+                  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                    <rect
+                      x="3"
+                      y="3"
+                      width="18"
+                      height="18"
+                      rx="4"
+                      fill="currentColor"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                    />
+                    <path
+                      d="M8 12.5l2.5 2.5L16.5 9"
+                      fill="none"
+                      stroke="#fff"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+                <span class="today-time">{{ item.time }}</span>
+                <span class="today-icon">{{ getCategoryIcon(item.category) }}</span>
+                <span class="today-name">{{ item.name }}</span>
+                <span class="today-dur">{{ item.duration }}分</span>
+              </div>
             </div>
-            <span class="module-arrow">→</span>
-          </div>
+          </section>
+        </template>
+
+        <div v-else class="plan-empty">
+          <p>暂无今日计划</p>
+          <a class="meeko-link" @click="$router.push('/plan/overview')">去生成学习计划 →</a>
         </div>
-      </template>
+      </div>
+
+      <!-- 模块卡 - 极简文字列表式 -->
+      <div class="module-list animate-fade-up" style="animation-delay: 0.15s">
+        <div
+          v-for="(m, i) in modules"
+          :key="m.name"
+          class="module-row dimension-module"
+          :style="{ animationDelay: 0.06 * i + 's', ...getModuleStyle(m.category) }"
+          @click="goToModule(m.route)"
+        >
+          <div class="module-num">{{ String(i + 1).padStart(2, '0') }}</div>
+          <div class="module-info">
+            <h4>{{ m.name }}</h4>
+            <p>{{ m.desc }}</p>
+          </div>
+          <div v-if="getModuleStat(m.category)" class="module-stat">
+            <span class="stat-text"
+              >今日 {{ getModuleStat(m.category).done }}/{{
+                getModuleStat(m.category).total
+              }}
+              项</span
+            >
+            <span
+              class="stat-dot"
+              :class="{
+                'stat-dot-done':
+                  getModuleStat(m.category).done === getModuleStat(m.category).total
+              }"
+            ></span>
+          </div>
+          <span class="module-arrow">→</span>
+        </div>
+
+        <!-- 错题本入口卡：未解决数角标醒目提示 -->
+        <div
+          class="module-row"
+          :style="{ animationDelay: 0.06 * modules.length + 's' }"
+          @click="goToModule(wrongBookCard.route)"
+        >
+          <div class="module-num">{{ String(modules.length + 1).padStart(2, '0') }}</div>
+          <div class="module-info">
+            <h4>{{ wrongBookCard.name }}</h4>
+            <p>{{ wrongBookCard.desc }}</p>
+          </div>
+          <div v-if="unresolvedWrong > 0" class="module-stat">
+            <span class="stat-text wrong-badge">{{ unresolvedWrong }} 道待解决</span>
+          </div>
+          <span class="module-arrow">→</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
+import LearningGuestPage from '@/components/learning/LearningGuestPage.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
-import { useAuth } from '@/composables/useAuth'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
 import { learningTaskRoute } from '@/utils/learningTaskRoute'
+import { ABILITY_DIMENSIONS } from '@/utils/abilityProfile'
 
 const router = useRouter()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
-const { openLogin } = useAuth()
 const planLoading = ref(false)
 // 到期复习汇总（C4）：{dueWords, dueWrongQuestions}
 const dueSummary = ref(null)
@@ -256,6 +255,22 @@ const modules = [
     category: 'write'
   }
 ]
+
+const moduleDimensionKeys = {
+  vocab: 'vocabularyScore',
+  listen: 'listeningScore',
+  speak: 'speakingScore',
+  read: 'readingScore',
+  grammar: 'grammarScore',
+  write: 'writingScore'
+}
+const getModuleStyle = (category) => {
+  const dimension = ABILITY_DIMENSIONS.find((item) => item.key === moduleDimensionKeys[category])
+  return {
+    '--module-color': dimension?.color,
+    '--module-bg': dimension?.softColor
+  }
+}
 
 // 错题本入口卡：带未解决角标（与模块卡同款式）
 const wrongBookCard = {
@@ -288,6 +303,8 @@ const todayTasks = computed(() => {
       const done = planStore.isItemCompleted(slot.id, item.moduleId)
       result.push({
         id: `${slot.id}-${item.moduleId}`,
+        taskId: item.taskId,
+        taskType: item.taskType,
         slotId: slot.id,
         moduleId: item.moduleId,
         time: slot.label,
@@ -330,9 +347,7 @@ const goToCategory = (category, item) => {
   if (target) router.push(target)
 }
 
-const toggleDone = (item) => {
-  planStore.toggleItemComplete(item.slotId, item.moduleId)
-}
+
 
 onMounted(async () => {
   if (!userStore.isLoggedIn) return
@@ -431,26 +446,6 @@ const goToModule = (route) => router.push(route)
   }
 }
 
-/* 空状态 - 极简 */
-.empty-state {
-  text-align: center;
-  padding: 80px 20px;
-
-  h3 {
-    font-size: var(--fs-h4);
-    color: var(--text-1);
-    margin: 0 0 12px;
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--tracking-tight);
-  }
-
-  p {
-    color: var(--text-3);
-    margin-bottom: 32px;
-    font-size: var(--fs-body);
-  }
-}
-
 /* 今日学习计划 */
 .today-plan {
   margin-bottom: 80px;
@@ -505,6 +500,14 @@ const goToModule = (route) => router.push(route)
   gap: 10px;
   margin-bottom: 12px;
   padding: 0 2px;
+
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    align-self: center;
+    background: var(--border-light);
+  }
 }
 
 .group-eyebrow {
@@ -525,15 +528,20 @@ const goToModule = (route) => router.push(route)
 }
 
 .today-timeline {
-  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .today-item {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--border-light);
+  padding: 18px 16px;
+  border: 1px solid var(--border-light);
+  border-left: 3px solid var(--module-color, var(--border-light));
+  border-radius: 8px;
+  background: var(--module-bg, transparent);
   cursor: pointer;
   transition: var(--transition);
 
@@ -542,7 +550,7 @@ const goToModule = (route) => router.push(route)
       text-decoration: underline;
       text-underline-offset: 3px;
     }
-    padding-left: 8px;
+    padding-left: 20px;
   }
 
   .check {
@@ -566,7 +574,7 @@ const goToModule = (route) => router.push(route)
   }
 
   .check-done {
-    color: var(--text-1);
+    color: var(--module-color, var(--text-1));
   }
 
   .today-time {
@@ -586,9 +594,12 @@ const goToModule = (route) => router.push(route)
 
   .today-name {
     flex: 1;
+    min-width: 0;
     font-size: 15px;
-    color: var(--text-1);
+    color: var(--module-color, var(--text-1));
     font-weight: var(--fw-medium);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
     transition: var(--transition);
   }
 
@@ -600,8 +611,6 @@ const goToModule = (route) => router.push(route)
 }
 
 .today-item-done {
-  opacity: 0.55;
-
   &:hover {
     .today-name {
       text-decoration: line-through underline;
@@ -658,7 +667,7 @@ const goToModule = (route) => router.push(route)
     }
     .module-arrow {
       transform: translateX(4px);
-      color: var(--primary);
+      color: var(--module-color, var(--primary));
     }
   }
 
@@ -666,7 +675,7 @@ const goToModule = (route) => router.push(route)
     flex-shrink: 0;
     font-size: var(--fs-link);
     font-weight: var(--fw-medium);
-    color: var(--text-3);
+    color: var(--module-color, var(--text-3));
     font-variant-numeric: tabular-nums;
     width: 32px;
     letter-spacing: var(--tracking-tight);
@@ -677,9 +686,10 @@ const goToModule = (route) => router.push(route)
 
     h4 {
       font-size: 22px;
-      color: var(--text-1);
+      color: var(--module-color, var(--text-1));
       margin: 0 0 6px;
       font-weight: var(--fw-heavy);
+      font-style: italic;
       letter-spacing: var(--tracking-tight);
       transition: var(--transition);
     }
@@ -693,7 +703,7 @@ const goToModule = (route) => router.push(route)
 
   .module-arrow {
     font-size: 20px;
-    color: var(--text-1);
+    color: var(--module-color, var(--text-1));
     transition: var(--transition);
     font-weight: var(--fw-medium);
   }
@@ -738,6 +748,79 @@ const goToModule = (route) => router.push(route)
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
+  }
+
+  .today-item {
+    display: grid;
+    grid-template-columns: 22px 20px minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    padding: 16px 10px;
+
+    &:hover {
+      padding-left: 10px;
+    }
+
+    .check {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+    }
+
+    .today-time {
+      grid-column: 3;
+      grid-row: 2;
+      width: auto;
+      font-size: 12px;
+    }
+
+    .today-icon {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+
+    .today-name {
+      grid-column: 3;
+      grid-row: 1;
+      font-size: 14px;
+    }
+
+    .today-dur {
+      grid-column: 4;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  .module-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    gap: 8px 14px;
+    padding: 24px 0;
+
+    .module-num {
+      grid-column: 1;
+      grid-row: 1 / span 2;
+      width: auto;
+    }
+
+    .module-info {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 0;
+
+      h4 {
+        font-size: 20px;
+      }
+    }
+
+    .module-stat {
+      grid-column: 2;
+      grid-row: 2;
+      margin-right: 0;
+    }
+
+    .module-arrow {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
   }
 }
 </style>

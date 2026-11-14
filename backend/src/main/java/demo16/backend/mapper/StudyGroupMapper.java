@@ -8,6 +8,9 @@ import java.util.List;
 @Mapper
 public interface StudyGroupMapper {
     StudyGroup selectById(@Param("id") Long id);
+    StudyGroup selectByIdForUpdate(@Param("id") Long id);
+    StudyGroup selectByInviteCodeForUpdate(@Param("inviteCode") String inviteCode);
+    int deactivate(@Param("id") Long id);
     StudyGroup selectByInviteCode(@Param("inviteCode") String inviteCode);
     List<StudyGroup> selectByStudentId(@Param("studentId") String studentId);
     List<StudyGroup> selectActiveGroups(@Param("limit") int limit);

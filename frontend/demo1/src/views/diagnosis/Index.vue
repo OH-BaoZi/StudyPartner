@@ -4,13 +4,13 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">DIAGNOSIS</span>
         <h1>学情诊断</h1>
-        <p>通过上传学习资料或参与试卷测试,AI 全面分析您的英语水平并生成学情画像</p>
+        <p>上传资料由 AI 分析；试卷测试按服务端标准答案更新已测能力，未测维度保留原值</p>
       </div>
 
       <!-- 未登录 -->
       <div v-if="!userStore.isLoggedIn" class="empty-state">
         <h3>登录后开始诊断</h3>
-        <p>AI 将根据您提供的资料或测试结果生成专属学情画像</p>
+          <p>根据您提供的资料或实际测试结果建立学情画像</p>
         <a class="meeko-btn" @click="openLogin">登录 / 注册 →</a>
       </div>
 
@@ -87,6 +87,8 @@
           <div class="form-card">
             <h3>上传学习资料</h3>
             <p class="form-desc">支持图片(JPG/PNG)、文档(PDF/Word/TXT)、Excel 等格式</p>
+            <p class="form-desc">资料上传不评估听力和口语，请通过训练提升分数。</p>
+            <p class="diagnosis-retention-hint">再次诊断时，资料未涉及的能力不做修改。</p>
 
             <div
               class="upload-area"
@@ -202,9 +204,10 @@
 
             <div class="form-row">
               <label class="checkbox-label">
-                <input type="checkbox" v-model="includeSpeaking" />
-                <span>包含口语测试（朗读句子，AI 评估发音）</span>
+                <input type="checkbox" v-model="includeSpeaking" :disabled="!sttSupported" />
+                <span>包含口语测试（通过 Web Speech 识别，评价文本表达）</span>
               </label>
+              <p v-if="!sttSupported" class="form-desc">当前浏览器不支持 Web Speech 语音识别，请使用支持的浏览器进行口语测试。</p>
             </div>
 
             <div class="form-actions">
@@ -227,6 +230,8 @@
             <div class="chat-progress-bar">
               <div class="chat-progress-fill" :style="{ width: chatProgress + '%' }"></div>
             </div>
+
+            <p class="diagnosis-retention-hint">再次诊断时，未提及的能力不做修改。</p>
 
             <div class="chat-messages" ref="chatMessageRef">
               <div v-for="(m, idx) in chatMessages" :key="idx" class="chat-msg" :class="m.role">
@@ -353,6 +358,7 @@
                 <p v-else class="audio-unavailable">暂无音频文件，请根据题目作答</p>
               </div>
 
+              <p v-if="listeningData.message" role="status">{{ listeningData.message }}</p>
               <div class="question-list">
                 <div
                   v-for="(q, idx) in listeningData.questions || []"
@@ -410,7 +416,7 @@
             </div>
 
             <div v-if="speakingData" class="speaking-section">
-              <p class="form-desc">请朗读以下句子，点击录音按钮开始，完成后点击"停止录音"</p>
+              <p class="form-desc">请通过 Web Speech 录音识别作答，识别文字仅供查看，如有误请重新录音。全部录完后统一提交，由 AI 综合评价文本表达，不进行声学发音评分。</p>
 
               <div
                 v-for="(p, idx) in speakingData.prompts || []"
@@ -423,40 +429,37 @@
                 </div>
                 <div class="speaking-actions">
                   <button
-                    v-if="speakingRecording !== idx"
+                    v-if="sttSupported && speakingRecording !== idx"
                     class="record-btn"
                     @click="startRecording(idx)"
-                    :disabled="speakingRecording !== -1"
+                    :disabled="speechListening || submitting"
                   >
-                    🎙️ 开始录音
+                    🎙️ {{ speakingDrafts[idx] ? '重新录音' : '开始录音' }}
                   </button>
-                  <button v-else class="record-btn recording" @click="stopRecording(idx)">
+                  <button v-else-if="speakingRecording === idx" class="record-btn recording" @click="stopRecording(idx)">
                     ⏹ 停止录音
                   </button>
-                  <span v-if="speakingResults[idx]?.recognizedText" class="recognized-text">
-                    识别: {{ speakingResults[idx].recognizedText }}
-                  </span>
-                  <span v-if="speakingResults[idx]?.score != null" class="speaking-score">
-                    得分: {{ speakingResults[idx].score }}
-                  </span>
+                </div>
+                <div class="speaking-transcript" role="status" aria-live="polite">
+                  <span class="meeko-eyebrow">识别文字</span>
+                  <p v-if="speakingDrafts[idx]" class="recognized-text">{{ speakingDrafts[idx] }}</p>
+                  <p v-else class="form-desc">开始录音后，识别出的文字会显示在这里</p>
                 </div>
               </div>
+              <p v-if="speechError" role="alert">{{ speechError }}</p>
             </div>
 
             <div class="form-actions">
-              <a class="meeko-link" @click="testPhase = includeListening ? 'listening' : 'written'"
-                >← 返回上一步</a
+              <button type="button" class="meeko-link" :disabled="submitting || speechListening" @click="testPhase = includeListening ? 'listening' : 'written'"
+                >← 返回上一步</button
               >
-              <a
+              <button
                 class="meeko-btn"
-                :class="{
-                  disabled:
-                    speakingCompletedCount < (speakingData?.prompts?.length || 0) || submitting
-                }"
+                :disabled="speechListening || speakingCompletedCount < (speakingData?.prompts?.length || 0) || submitting"
                 @click="submitExam"
               >
-                {{ submitting ? '提交中...' : '提交测试 →' }}
-              </a>
+                {{ submitting ? 'AI 正在综合测评...' : '提交并由 AI 测评 →' }}
+              </button>
             </div>
           </div>
         </div>
@@ -468,7 +471,7 @@
               <span class="meeko-eyebrow">RESULT</span>
               <h3>您的学情画像</h3>
               <p>
-                AI 已根据您的{{
+                系统已根据您的{{
                   mode === 'upload' ? '资料' : mode === 'chat' ? '对话回答' : '测试结果'
                 }}生成画像
               </p>
@@ -497,7 +500,10 @@
               </div>
               <div class="profile-item">
                 <span class="label">听力得分</span>
-                <span class="value score">{{ profile.listeningScore ?? '-' }}</span>
+                <span v-if="mode === 'upload' || profile.listeningScore == null" class="value muted">
+                  请通过训练提升分数
+                </span>
+                <span v-else class="value score">{{ profile.listeningScore }}</span>
               </div>
               <div class="profile-item">
                 <span class="label">写作得分</span>
@@ -505,7 +511,10 @@
               </div>
               <div class="profile-item">
                 <span class="label">口语得分</span>
-                <span class="value score">{{ profile.speakingScore ?? '-' }}</span>
+                <span v-if="mode === 'upload' || profile.speakingScore == null" class="value muted">
+                  请通过训练提升分数
+                </span>
+                <span v-else class="value score">{{ profile.speakingScore }}</span>
               </div>
               <div class="profile-item full">
                 <span class="label">优势项</span>
@@ -535,12 +544,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { useAuth } from '@/composables/useAuth'
 import { diagnosisAPI } from '@/api/modules/diagnosis'
 import { ElMessage } from 'element-plus'
+import { useSpeech } from '@/composables/useSpeech'
 
 const router = useRouter()
 const userStore = useStudentStore()
@@ -578,9 +588,11 @@ const audioRef = ref(null)
 // 口语相关
 const includeSpeaking = ref(false)
 const speakingData = ref(null) // { prompts: [{promptId, text}] }
-const speakingResults = ref([]) // [{promptId, promptText, recognizedText, score, feedback}]
 const speakingRecording = ref(-1) // 当前正在录音的 promptId
-const recognition = ref(null)
+const { sttSupported, listening: speechListening, speechError, startListening, stopListening } = useSpeech({ lang: 'en-US', allowTextFallback: false })
+const speakingDrafts = reactive({})
+let speakingSession = 0
+watch(speechListening, (value) => { if (!value) speakingRecording.value = -1 })
 
 const uploadForm = reactive({
   examType: '',
@@ -629,7 +641,7 @@ const listeningAnsweredCount = computed(() => {
 })
 
 const speakingCompletedCount = computed(() => {
-  return speakingResults.value.filter((r) => r && r.score != null).length
+  return (speakingData.value?.prompts || []).filter((_, idx) => speakingDrafts[idx]?.trim()).length
 })
 
 const formatSize = (bytes) => {
@@ -689,7 +701,7 @@ const submitUpload = async () => {
 
 // ===== 试卷测试 =====
 const startExam = async () => {
-  if (!examForm.examType) return
+  if (!examForm.examType || submitting.value) return
 
   submitting.value = true
   try {
@@ -707,25 +719,25 @@ const startExam = async () => {
     // 如果勾选了听力，预加载听力题目
     if (includeListening.value) {
       try {
-        listeningData.value = await diagnosisAPI.generateListening({ examType: examForm.examType })
+        listeningData.value = await diagnosisAPI.generateListening({ examType: examForm.examType, testId: testId.value })
       } catch (e) {
-        console.error('加载听力题目失败:', e)
+        throw new Error('听力材料加载失败，请重新开始测试：' + e.message, { cause: e })
       }
     }
 
     // 如果勾选了口语，预加载口语题目
     if (includeSpeaking.value) {
       try {
-        speakingData.value = await diagnosisAPI.generateSpeaking({ examType: examForm.examType })
+        speakingData.value = await diagnosisAPI.generateSpeaking({ examType: examForm.examType, testId: testId.value })
       } catch (e) {
-        console.error('加载口语题目失败:', e)
+        throw new Error('口语题目加载失败，请重新开始测试：' + e.message, { cause: e })
       }
     }
 
     testPhase.value = 'written'
     currentStep.value = 2
   } catch (error) {
-    console.error('获取题目失败:', error)
+    ElMessage.error(error.message || '获取题目失败')
   } finally {
     submitting.value = false
   }
@@ -750,6 +762,14 @@ const goToNextPhase = () => {
 }
 
 const submitExam = async () => {
+  if (submitting.value || speechListening.value) return
+  if (answeredCount.value < questions.value.length
+    || (includeListening.value && listeningAnsweredCount.value < (listeningData.value?.questions?.length || 0))
+    || (includeSpeaking.value && speakingCompletedCount.value < (speakingData.value?.prompts?.length || 0))) {
+    ElMessage.error('请完成全部测试作答和口语录音后再提交')
+    return
+  }
+  speakingSession++
   submitting.value = true
   try {
     const answerList = questions.value.map((q) => ({
@@ -768,24 +788,16 @@ const submitExam = async () => {
     if (includeListening.value && listeningData.value?.questions) {
       payload.listeningAnswers = listeningData.value.questions.map((q) => ({
         questionId: q.questionId,
-        stem: q.stem,
-        options: q.options,
-        answer: q.answer,
         studentAnswer: listeningAnswers[q.questionId] || ''
       }))
     }
 
-    // 附带口语结果
-    if (includeSpeaking.value && speakingResults.value.length > 0) {
-      payload.speakingResults = speakingResults.value
-        .filter((r) => r && r.score != null)
-        .map((r) => ({
-          promptId: r.promptId,
-          promptText: r.promptText,
-          recognizedText: r.recognizedText,
-          score: r.score,
-          feedback: r.feedback || ''
-        }))
+    // 只提交 Web Speech 识别文本，整份测试提交后由服务端统一测评。
+    if (includeSpeaking.value) {
+      payload.speakingAnswers = (speakingData.value?.prompts || []).map((prompt, idx) => ({
+        promptId: prompt.promptId,
+        recognizedText: speakingDrafts[idx].trim()
+      }))
     }
 
     const res = await diagnosisAPI.submitTest(payload)
@@ -795,79 +807,26 @@ const submitExam = async () => {
     ElMessage.success('测试完成,诊断结果已生成')
   } catch (error) {
     console.error('提交测试失败:', error)
+    ElMessage.error(error.message || '测评暂不可用，作答已保留，请稍后重新提交')
   } finally {
     submitting.value = false
   }
 }
 
 // ===== 口语录音 =====
-const startRecording = async (idx) => {
-  const prompt = speakingData.value?.prompts?.[idx]
-  if (!prompt) return
-
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-  if (!SpeechRecognition) {
-    ElMessage.warning('您的浏览器不支持语音识别，请使用 Chrome 浏览器')
-    return
-  }
-
+const startRecording = (idx) => {
+  if (!sttSupported || speechListening.value || submitting.value || !speakingData.value?.prompts?.[idx]) return
+  const session = ++speakingSession
+  speakingDrafts[idx] = ''
   speakingRecording.value = idx
-  const rec = new SpeechRecognition()
-  rec.lang = 'en-US'
-  rec.interimResults = false
-  rec.maxAlternatives = 1
-
-  rec.onresult = async (event) => {
-    const firstResult = event.results?.[0]
-    const firstAlternative = firstResult?.[0]
-    if (!firstAlternative?.transcript) return
-    const transcript = firstAlternative.transcript
-    if (!speakingResults.value[idx]) {
-      speakingResults.value[idx] = { promptId: prompt.promptId, promptText: prompt.text }
-    }
-    speakingResults.value[idx].recognizedText = transcript
-
-    // 调用后端 AI 评估
-    try {
-      const evalRes = await diagnosisAPI.evaluateSpeaking({
-        studentId: userStore.getUserId,
-        examType: examForm.examType,
-        answers: [
-          {
-            promptId: prompt.promptId,
-            promptText: prompt.text,
-            recognizedText: transcript
-          }
-        ]
-      })
-      speakingResults.value[idx].score = evalRes.score
-      speakingResults.value[idx].feedback = evalRes.feedback
-    } catch (e) {
-      console.error('口语评估失败:', e)
-      speakingResults.value[idx].score = 50
-      speakingResults.value[idx].feedback = '评估失败'
-    }
-  }
-
-  rec.onerror = (event) => {
-    console.error('语音识别错误:', event.error)
-    ElMessage.error('语音识别失败: ' + event.error)
-    speakingRecording.value = -1
-  }
-
-  rec.onend = () => {
-    speakingRecording.value = -1
-  }
-
-  recognition.value = rec
-  rec.start()
+  startListening((transcript) => {
+    if (session === speakingSession) speakingDrafts[idx] = transcript
+  })
+  if (!speechListening.value) speakingRecording.value = -1
 }
 
-const stopRecording = (idx) => {
-  if (recognition.value) {
-    recognition.value.stop()
-    recognition.value = null
-  }
+const stopRecording = () => {
+  stopListening()
   speakingRecording.value = -1
 }
 
@@ -946,6 +905,9 @@ const scrollChatToBottom = () => {
 }
 
 const resetDiagnosis = () => {
+  speakingSession++
+  stopListening()
+  Object.keys(speakingDrafts).forEach((key) => delete speakingDrafts[key])
   currentStep.value = 0
   mode.value = ''
   testPhase.value = 'written'
@@ -958,7 +920,6 @@ const resetDiagnosis = () => {
   listeningData.value = null
   Object.keys(listeningAnswers).forEach((k) => delete listeningAnswers[k])
   speakingData.value = null
-  speakingResults.value = []
   speakingRecording.value = -1
   uploadForm.examType = ''
   uploadForm.targetScore = null
@@ -1142,6 +1103,17 @@ const resetDiagnosis = () => {
     font-size: var(--fs-small);
     margin: 0 0 28px;
   }
+}
+
+.diagnosis-retention-hint {
+  margin: 0 0 20px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.chat-card > .diagnosis-retention-hint {
+  margin: 12px 28px 0;
 }
 
 /* 上传区域 */
@@ -1491,6 +1463,10 @@ const resetDiagnosis = () => {
 
   .profile-item {
     border-right: none !important;
+
+    &.full {
+      grid-column: auto;
+    }
   }
 
   .steps-indicator {
@@ -1669,20 +1645,23 @@ const resetDiagnosis = () => {
   }
 }
 
-.recognized-text {
-  font-size: 13px;
-  color: var(--text-2);
-  max-width: 400px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.speaking-transcript {
+  margin: 16px 0 16px 32px;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+
+  .form-desc {
+    margin: 12px 0 0;
+  }
 }
 
-.speaking-score {
-  font-size: 14px;
-  font-weight: var(--fw-bold);
-  color: var(--success);
-  font-variant-numeric: tabular-nums;
+.recognized-text {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* 对话式诊断 */

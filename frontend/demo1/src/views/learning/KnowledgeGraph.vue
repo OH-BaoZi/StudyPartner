@@ -1,954 +1,550 @@
 <template>
-  <div class="kg-page">
+  <LearningGuestPage
+    v-if="!userStore.isLoggedIn"
+    eyebrow="PERSONAL KNOWLEDGE GRAPH"
+    title="知识图谱"
+    description="从六维能力出发，了解自己的学习状态"
+    login-title="登录后查看您的知识图谱"
+    login-description="同步个人画像、六维能力与当前学习进度，找到适合自己的训练方向"
+  />
+  <div v-else class="kg-page">
     <div class="page-wrap">
       <div class="page-head animate-fade-up">
-        <span class="meeko-eyebrow">KNOWLEDGE GRAPH</span>
-        <h1>知识图谱</h1>
-        <p>知识点依赖关系与个人掌握度总览</p>
+        <span class="meeko-eyebrow">PERSONAL KNOWLEDGE GRAPH</span>
+        <h1>我的知识图谱</h1>
+        <p>把六维能力连接到你的个人画像，让每一次学习都有方向。</p>
       </div>
 
-      <!-- 工具栏 -->
-      <div class="toolbar animate-fade-up">
-        <div class="type-filters">
-          <button
-            v-for="t in typeOptions"
-            :key="t.value"
-            class="meeko-pill"
-            :class="{ active: activeType === t.value }"
-            @click="activeType = t.value"
-          >
-            {{ t.label }}
-          </button>
-        </div>
-        <el-input v-model="searchText" placeholder="搜索知识点..." class="meeko-input" clearable />
-        <button class="meeko-btn sync-btn" @click="runAiSync" :disabled="syncing">
-          {{ syncing ? 'AI 同步中...' : 'AI 同步图谱 →' }}
+      <div class="sync-bar">
+        <span aria-live="polite">{{ syncLabel }}</span>
+        <button
+          type="button"
+          class="meeko-btn"
+          :disabled="learning.loading"
+          @click="learning.refresh()"
+        >
+          {{ learning.loading ? '正在同步…' : '同步最新学情 ↻' }}
         </button>
       </div>
 
-      <!-- 统计 -->
-      <div class="stats-row animate-fade-up" v-if="stats">
-        <div class="stat">
-          <span class="stat-label">知识点</span
-          ><span class="stat-value">{{ stats.totalNodes }}</span>
+      <div v-if="learning.states.profile === 'error'" class="state-message is-error" role="alert">
+        最新个人画像加载失败，请重试同步。
+      </div>
+      <div v-if="learning.loading && !profile" class="state-message" role="status">
+        正在读取个人画像与学习进度…
+      </div>
+      <div
+        v-if="learning.states.profile === 'ready' && !profile"
+        class="state-message profile-empty"
+      >
+        <div>
+          <strong>还没有个人画像</strong>
+          <p>完成学情诊断后，六个能力节点将按你的实际分数着色。</p>
         </div>
-        <div class="stat">
-          <span class="stat-label">关系边</span
-          ><span class="stat-value">{{ stats.totalEdges }}</span>
-        </div>
-        <div class="stat" v-if="stats.practicedNodes != null">
-          <span class="stat-label">已练习</span
-          ><span class="stat-value">{{ stats.practicedNodes }}</span>
-        </div>
-        <div class="stat" v-if="stats.avgMastery != null">
-          <span class="stat-label">平均掌握</span
-          ><span class="stat-value">{{ stats.avgMastery }}%</span>
-        </div>
-        <div class="stat" v-if="stats.weakNodes != null">
-          <span class="stat-label">薄弱点</span
-          ><span class="stat-value">{{ stats.weakNodes }}</span>
-        </div>
+        <router-link class="meeko-btn" to="/diagnosis">去学情诊断 →</router-link>
       </div>
 
-      <!-- 主区域 -->
-      <div class="main-area animate-fade-up" v-loading="loading">
-        <!-- 图 -->
-        <div class="graph-panel" v-show="!loading && simNodes.length">
-          <svg
-            ref="svgRef"
-            class="kg-svg"
-            viewBox="0 0 1000 700"
-            @wheel.prevent="onWheel"
-            @mousedown="onCanvasMouseDown"
-          >
-            <g :transform="`translate(${view.tx},${view.ty}) scale(${view.scale})`">
-              <!-- 边 -->
-              <line
-                v-for="e in simEdges"
-                :key="e.key"
-                :x1="nodePos(e.source, 'x')"
-                :y1="nodePos(e.source, 'y')"
-                :x2="nodePos(e.target, 'x')"
-                :y2="nodePos(e.target, 'y')"
-                :class="['kg-edge', { dim: isDimmed(e.source, e.target), hot: isHotEdge(e) }]"
-                :stroke-dasharray="e.relation === 'RELATED' ? '4 4' : 'none'"
-              />
-              <!-- 节点 -->
-              <g
-                v-for="n in simNodes"
-                :key="n.id"
-                class="kg-node"
-                :class="{
-                  dim: isDimmed(n.id, null),
-                  selected: selectedId === n.id,
-                  matched: searchMatched(n)
-                }"
-                :transform="`translate(${n.x},${n.y})`"
-                @mousedown.stop="onNodeMouseDown($event, n)"
-                @mouseenter="hoverId = n.id"
-                @mouseleave="hoverId = null"
-                @click.stop="selectNode(n)"
-              >
-                <title>{{ n.name }} · 掌握度：{{ n.mastery != null ? n.mastery + '%' : '未练习' }}</title>
-                <circle
-                  v-if="n.mastery != null && n.mastery < 60"
-                  class="kg-weak-ring"
-                  :r="n.radius + 4"
-                  fill="none"
-                  stroke="#f07a00"
-                  stroke-width="1.5"
-                  stroke-dasharray="4 3"
-                  pointer-events="none"
-                />
-                <circle
-                  class="kg-node-body"
-                  :r="n.radius"
-                  :fill="nodeColor(n)"
-                  :stroke="nodeColor(n)"
-                  :stroke-width="selectedId === n.id || hoverId === n.id ? 2.5 : 1.5"
-                />
-                <text :y="n.radius + 14" text-anchor="middle" class="kg-label">{{ n.name }}</text>
-              </g>
-            </g>
-          </svg>
-
-          <!-- 图例 -->
-          <div class="legend">
-            <span class="legend-item"><i class="dot dot-grammar"></i>语法</span>
-            <span class="legend-item"><i class="dot dot-vocab"></i>词汇</span>
-            <span class="legend-item"><i class="dot dot-skill"></i>技巧</span>
-            <span class="legend-item"><i class="dot dot-strategy"></i>策略</span>
-            <span class="legend-sep"></span>
-            <span class="legend-item">掌握度见节点详情</span>
-            <span class="legend-item"><i class="dot dot-weak"></i>虚线=薄弱(&lt;60)</span>
-            <span class="legend-item">拖拽节点 · 滚轮缩放 · 点击详情</span>
+      <template v-if="learning.states.profile === 'ready' || profile">
+        <div class="stats-row">
+          <div class="stat">
+            <span>已评估维度</span><strong>{{ assessed.length }}<small> / 6</small></strong>
+          </div>
+          <div class="stat">
+            <span>画像平均分</span><strong>{{ average == null ? '—' : average + '%' }}</strong
+            ><small>按 {{ assessed.length }} 个已评估维度计算</small>
+          </div>
+          <div class="stat">
+            <span>待巩固维度</span><strong>{{ weakAbilities.length }}<small> 项</small></strong
+            ><small>已评估且低于 60 分</small>
           </div>
         </div>
 
-        <!-- 空状态 -->
-        <div class="graph-panel empty" v-if="!loading && !simNodes.length">
-          <p class="empty-title">图谱还是空的</p>
-          <p class="empty-hint">点击右上角「AI 同步图谱」，AI 将从题库中自动抽取知识点并建立关系</p>
-          <button class="meeko-btn" @click="runAiSync" :disabled="syncing">
-            {{ syncing ? 'AI 同步中...' : 'AI 同步图谱 →' }}
-          </button>
-        </div>
-
-        <!-- 详情面板 -->
-        <aside class="detail-panel" v-if="selected">
-          <div class="detail-head">
-            <span class="meeko-eyebrow">{{ typeLabel(selected.type) }}</span>
-            <a class="close-link meeko-link" @click="selectedId = null">关闭 ×</a>
-          </div>
-          <h3 class="detail-title">{{ selected.name }}</h3>
-
-          <div class="detail-stats">
-            <div class="stat">
-              <span class="stat-label">难度</span
-              ><span class="stat-value">{{ selected.difficulty || '-' }}/5</span>
+        <div class="main-area animate-fade-up">
+          <section ref="graphPanel" class="graph-panel">
+            <div class="panel-head">
+              <h2>个人六维能力</h2>
+              <span>画像分数 / 100 → 节点百分比</span>
             </div>
-            <div class="stat">
-              <span class="stat-label">掌握度</span
-              ><span class="stat-value">{{
-                selected.mastery != null ? selected.mastery + '%' : '未练习'
-              }}</span>
-            </div>
-          </div>
+            <PersonalAbilityGraph
+              ref="knowledgeGraph"
+              :branches="learning.knowledgeBranches"
+              :selected-key="selectedKey"
+              :selected-point-id="selectedPointId"
+              @select="selectDimension"
+              @select-point="selectKnowledgePoint"
+            />
+          </section>
 
-          <p class="detail-desc">{{ selected.description || '暂无描述' }}</p>
-
-          <!-- 关联错题：本节点下的未解决错题（与错题本同源） -->
-          <div class="detail-list" v-if="nodeWrongQuestions.length">
-            <span class="meeko-eyebrow">WRONG QUESTIONS</span>
-            <div class="wrong-list">
-              <div v-for="wq in nodeWrongQuestions" :key="wq.id" class="wrong-item">
-                <div class="wrong-stem">{{ wq.stem }}</div>
-                <div class="wrong-meta">
-                  <span>错 {{ wq.wrongCount }} 次</span>
-                  <router-link to="/learning/wrong-questions" class="meeko-link"
-                    >去错题本 →</router-link
-                  >
-                </div>
+          <aside ref="detailPanel" class="detail-panel">
+            <AbilityDetail
+              v-if="selected"
+              :branch="selected"
+              :selected-point-id="selectedPointId"
+              :records-state="learning.states.records"
+              @show-dimension="selectedPointId = ''"
+              @select-point="selectKnowledgePoint({ dimensionKey: selected.key, pointId: $event })"
+            />
+            <section class="profile-summary">
+              <div class="panel-head">
+                <h2>个人画像</h2>
+                <router-link class="meeko-link" to="/plan/overview">查看详情 →</router-link>
               </div>
-            </div>
-          </div>
+              <dl v-if="profile">
+                <div>
+                  <dt>学习者</dt>
+                  <dd>{{ userStore.getNickname }}</dd>
+                </div>
+                <div>
+                  <dt>考试目标</dt>
+                  <dd>{{ profile.examType || '未设置' }}</dd>
+                </div>
+                <div>
+                  <dt>目标分数</dt>
+                  <dd>{{ profile.targetScore ?? '未设置' }}</dd>
+                </div>
+                <div>
+                  <dt>最近评估</dt>
+                  <dd>{{ formatTime(profile.updatedAt || profile.diagnosedAt) }}</dd>
+                </div>
+              </dl>
+              <p v-else>诊断后将展示你的学习目标与画像。</p>
+              <div v-if="weaknesses.length" class="profile-tags">
+                <span>画像薄弱项</span
+                ><span v-for="tag in weaknesses" :key="tag" class="tag">{{ tag }}</span>
+              </div>
+            </section>
+            <button type="button" class="return-to-points meeko-link" @click="returnToPoints">
+              ↑ 返回知识图谱
+            </button>
+          </aside>
+        </div>
+      </template>
 
-          <div class="detail-list" v-if="neighbors(selected.id).pres.length">
-            <span class="meeko-eyebrow">PREREQUISITES</span>
-            <div class="chip-row">
-              <a
-                v-for="p in neighbors(selected.id).pres"
-                :key="p"
-                class="meeko-link chip"
-                @click="jumpTo(p)"
-                >{{ nodeName(p) }}</a
-              >
+      <section class="learning-progress">
+        <div class="panel-head">
+          <h2>当前学习进度</h2>
+          <router-link class="meeko-link" to="/learning/tasks">查看学习任务 →</router-link>
+        </div>
+        <p v-if="learning.states.progress === 'loading'">正在同步学习进度…</p>
+        <p v-else-if="learning.states.progress === 'error'" class="is-error" role="alert">
+          学习进度同步失败，请重试同步。
+        </p>
+        <template v-else-if="learning.progress">
+          <div class="plan-progress-head">
+            <div>
+              <strong>{{ learning.progress.plan.planName }}</strong>
+              <p>
+                已完成 {{ learning.progress.completedTasks }} /
+                {{ learning.progress.totalTasks }} 项计划任务
+              </p>
             </div>
+            <strong class="progress-percent">{{ learning.progress.overallProgress }}%</strong>
           </div>
-
-          <div class="detail-list" v-if="neighbors(selected.id).sucs.length">
-            <span class="meeko-eyebrow">SUCCESSORS</span>
-            <div class="chip-row">
-              <a
-                v-for="s in neighbors(selected.id).sucs"
-                :key="s"
-                class="meeko-link chip"
-                @click="jumpTo(s)"
-                >{{ nodeName(s) }}</a
-              >
-            </div>
-          </div>
-
-          <button
-            class="meeko-btn path-btn"
-            @click="recommendPath(selected.name)"
-            :disabled="recommending"
+          <div
+            class="progress-track"
+            role="progressbar"
+            aria-label="当前计划完成进度"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="learning.progress.overallProgress"
           >
-            {{ recommending ? '生成中...' : '以此为薄弱点推荐路径 →' }}
-          </button>
-
-          <div class="path-result" v-if="pathResult">
-            <span class="meeko-eyebrow">LEARNING PATH</span>
-            <p class="path-summary">{{ pathResult.summary }}</p>
-            <ol class="path-steps">
-              <li v-for="s in pathResult.steps" :key="s.step">
-                <span class="step-num">{{ s.step }}</span>
-                <span class="step-name">{{ s.knowledgeName }}</span>
-                <span class="step-reason">难度 {{ s.difficulty || '-' }}</span>
-              </li>
-            </ol>
+            <div :style="{ width: learning.progress.overallProgress + '%' }"></div>
           </div>
-        </aside>
-      </div>
+          <p class="progress-note">进度来自已提交的计划任务；六维分数来自个人画像，分别记录。</p>
+        </template>
+        <p v-else>
+          还没有生效的学习计划。<router-link class="meeko-link" to="/plan/overview"
+            >制定学习计划 →</router-link
+          >
+        </p>
+      </section>
+      <p class="page-note">
+        诊断、训练或反思更新画像后会自动同步；六维画像分数用于学习参考，不代表考试成绩提高。
+      </p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { kgAPI } from '@/api/modules/knowledgeGraph'
-import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
+import { ref, computed, nextTick } from 'vue'
+import LearningGuestPage from '@/components/learning/LearningGuestPage.vue'
+import PersonalAbilityGraph from '@/components/learning/PersonalAbilityGraph.vue'
+import AbilityDetail from '@/components/learning/AbilityDetail.vue'
 import { useStudentStore } from '@/stores/modules/student'
-import { ElMessage } from 'element-plus'
+import { useLearningProfile } from '@/composables/useLearningProfile'
+import { profileTags } from '@/utils/abilityProfile'
 
 const userStore = useStudentStore()
-
-const loading = ref(false)
-const syncing = ref(false)
-const recommending = ref(false)
-const svgRef = ref(null)
-
-const stats = ref(null)
-const simNodes = ref([])
-const simEdges = ref([])
-const selectedId = ref(null)
-const hoverId = ref(null)
-const searchText = ref('')
-const activeType = ref('ALL')
-const pathResult = ref(null)
-
-const view = ref({ tx: 0, ty: 0, scale: 1 })
-
-const typeOptions = [
-  { label: '全部', value: 'ALL' },
-  { label: '语法', value: 'GRAMMAR' },
-  { label: '词汇', value: 'VOCABULARY' },
-  { label: '技巧', value: 'SKILL' },
-  { label: '策略', value: 'STRATEGY' }
-]
-
-// 节点按类别填满实色，薄弱点用外侧虚线标识。
-const TYPE_COLORS = {
-  GRAMMAR: '#d90429',
-  VOCABULARY: '#0e9384',
-  SKILL: '#2557e0',
-  STRATEGY: '#f07a00'
-}
-const TYPE_ORDER = ['GRAMMAR', 'VOCABULARY', 'SKILL', 'STRATEGY']
-const W = 1000,
-  H = 700
-
-const selected = computed(() => simNodes.value.find((n) => n.id === selectedId.value) || null)
-
-onMounted(() => {
-  loadGraph()
-  window.addEventListener('mousemove', onGlobalMouseMove)
-  window.addEventListener('mouseup', onGlobalMouseUp)
-})
-onUnmounted(() => {
-  stopSimulation()
-  window.removeEventListener('mousemove', onGlobalMouseMove)
-  window.removeEventListener('mouseup', onGlobalMouseUp)
-})
-
-async function loadGraph() {
-  loading.value = true
-  try {
-    const data = await kgAPI.getVisualization(userStore.getUserId)
-    stats.value = data.stats || null
-    buildSimulation(data.nodes || [], data.edges || [])
-  } catch (e) {
-    console.error('加载图谱失败:', e)
-  } finally {
-    loading.value = false
-  }
-}
-
-function buildSimulation(nodes, rawEdges) {
-  stopSimulation()
-  selectedId.value = null
-  hoverId.value = null
-  pathResult.value = null
-
-  // 边去重（RELATED 双向存储）+ 过滤引用不存在节点的边
-  const idSet = new Set(nodes.map((n) => n.id))
-  const seen = new Set()
-  const edges = []
-  for (const e of rawEdges) {
-    if (!idSet.has(e.source) || !idSet.has(e.target)) continue
-    if (e.source === e.target) continue
-    const key = e.source < e.target ? `${e.source}|${e.target}` : `${e.target}|${e.source}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    edges.push({ ...e, key })
-  }
-
-  // 初始布局：按类型分四象限散布
-  simNodes.value = nodes.map((n, i) => {
-    const tIdx = Math.max(0, TYPE_ORDER.indexOf(n.type))
-    const cx = tIdx % 2 === 0 ? W * 0.28 : W * 0.72
-    const cy = tIdx < 2 ? H * 0.28 : H * 0.72
-    const angle = (i / Math.max(1, nodes.length)) * Math.PI * 2
-    const dist = 60 + (i % 7) * 28
-    return {
-      ...n,
-      radius: Math.max(
-        10,
-        Math.min(
-          26,
-          14 +
-            (n.difficulty || 3) * 2 +
-            (n.mastery != null ? Math.max(0, (100 - n.mastery) / 20) : 0)
-        )
-      ),
-      x: cx + Math.cos(angle) * dist,
-      y: cy + Math.sin(angle) * dist,
-      vx: 0,
-      vy: 0,
-      fixed: false
-    }
-  })
-  simEdges.value = edges
-  startSimulation()
-}
-
-let rafId = null
-let tickCount = 0
-
-function startSimulation() {
-  tickCount = 0
-  if (rafId) cancelAnimationFrame(rafId)
-  rafId = requestAnimationFrame(tick)
-}
-
-function stopSimulation() {
-  if (rafId) cancelAnimationFrame(rafId)
-  rafId = null
-}
-
-function tick() {
-  const nodes = simNodes.value
-  const edges = simEdges.value
-  if (!nodes.length) return
-
-  // 斥力
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      const a = nodes[i],
-        b = nodes[j]
-      let dx = a.x - b.x,
-        dy = a.y - b.y
-      let d2 = dx * dx + dy * dy
-      if (d2 < 1) {
-        dx = Math.random()
-        dy = Math.random()
-        d2 = 1
-      }
-      const f = 24000 / d2
-      const d = Math.sqrt(d2)
-      const fx = (dx / d) * f,
-        fy = (dy / d) * f
-      a.vx += fx
-      a.vy += fy
-      b.vx -= fx
-      b.vy -= fy
-    }
-  }
-  // 弹簧力
-  const idMap = new Map(nodes.map((n) => [n.id, n]))
-  for (const e of edges) {
-    const a = idMap.get(e.source),
-      b = idMap.get(e.target)
-    if (!a || !b) continue
-    const dx = b.x - a.x,
-      dy = b.y - a.y
-    const d = Math.max(1, Math.sqrt(dx * dx + dy * dy))
-    const target = e.relation === 'RELATED' ? 180 : 120
-    const f = (d - target) * 0.015
-    const fx = (dx / d) * f,
-      fy = (dy / d) * f
-    a.vx += fx
-    a.vy += fy
-    b.vx -= fx
-    b.vy -= fy
-  }
-  // 向心 + 阻尼
-  for (const n of nodes) {
-    n.vx += (W / 2 - n.x) * 0.004
-    n.vy += (H / 2 - n.y) * 0.004
-    if (n.fixed) {
-      n.vx = 0
-      n.vy = 0
-      continue
-    }
-    n.vx *= 0.82
-    n.vy *= 0.82
-    n.x += Math.max(-12, Math.min(12, n.vx))
-    n.y += Math.max(-12, Math.min(12, n.vy))
-  }
-
-  tickCount++
-  if (tickCount < 400) {
-    rafId = requestAnimationFrame(tick)
-  } else {
-    rafId = null
-  }
-}
-
-// ---------- 可见性 / 高亮 ----------
-
-function searchMatched(n) {
-  return searchText.value.trim() && n.name.includes(searchText.value.trim())
-}
-
-function isDimmed(id, otherId) {
-  // 类型筛选
-  const node = simNodes.value.find((n) => n.id === id)
-  if (node && activeType.value !== 'ALL' && node.type !== activeType.value) return true
-  // 悬停/选中时淡化非邻居
-  const focus = hoverId.value || selectedId.value
-  if (!focus) return false
-  if (id === focus) return false
-  if (otherId) return otherId !== focus && !isNeighbor(focus, otherId)
-  return !isNeighbor(focus, id)
-}
-
-function isNeighbor(aId, bId) {
-  return simEdges.value.some(
-    (e) => (e.source === aId && e.target === bId) || (e.target === aId && e.source === bId)
+const learning = useLearningProfile()
+const profile = computed(() => learning.profile)
+const selectedKey = ref('vocabularyScore')
+const selectedPointId = ref('')
+const detailPanel = ref(null)
+const graphPanel = ref(null)
+const knowledgeGraph = ref(null)
+const selected = computed(() =>
+  learning.knowledgeBranches.find((branch) => branch.key === selectedKey.value)
+)
+const assessed = computed(() => learning.abilities.filter((node) => node.score != null))
+const average = computed(() =>
+  assessed.value.length
+    ? Math.round(assessed.value.reduce((sum, node) => sum + node.score, 0) / assessed.value.length)
+    : null
+)
+const weakAbilities = computed(() => assessed.value.filter((node) => node.score < 60))
+const weaknesses = computed(() => profileTags(profile.value?.weaknesses))
+const syncLabel = computed(() => {
+  if (learning.loading) return '正在同步个人画像、学习反馈与学习进度'
+  if (
+    learning.states.profile === 'error' ||
+    learning.states.progress === 'error' ||
+    learning.states.records === 'error'
   )
+    return '部分数据同步失败'
+  return learning.lastSyncedAt ? '最近同步：' + formatTime(learning.lastSyncedAt) : '尚未同步'
+})
+function selectDimension(key, options = {}) {
+  selectedKey.value = key
+  selectedPointId.value = ''
+  if (options.revealDetail !== false) showDetail()
 }
-
-function isHotEdge(e) {
-  const focus = hoverId.value || selectedId.value
-  return !!focus && (e.source === focus || e.target === focus)
+function selectKnowledgePoint({ dimensionKey, pointId }) {
+  selectedKey.value = dimensionKey
+  selectedPointId.value = pointId
+  showDetail()
 }
-
-function nodePos(id, axis) {
-  const n = simNodes.value.find((n) => n.id === id)
-  return n ? n[axis] : 0
-}
-
-function nodeColor(n) {
-  return TYPE_COLORS[n.type] || TYPE_COLORS.SKILL
-}
-
-function typeLabel(t) {
-  return (
-    { GRAMMAR: 'GRAMMAR', VOCABULARY: 'VOCABULARY', SKILL: 'SKILL', STRATEGY: 'STRATEGY' }[t] ||
-    'KNOWLEDGE'
-  )
-}
-
-// ---------- 邻接 ----------
-
-function neighbors(id) {
-  const pres = [],
-    sucs = []
-  for (const e of simEdges.value) {
-    if (e.target === id) pres.push(e.source)
-    else if (e.source === id) sucs.push(e.target)
-  }
-  return { pres, sucs }
-}
-
-function nodeName(id) {
-  return simNodes.value.find((n) => n.id === id)?.name || id
-}
-
-function jumpTo(id) {
-  selectedId.value = id
-  pathResult.value = null
-  const n = simNodes.value.find((n) => n.id === id)
-  if (n) {
-    view.value = { tx: 0, ty: 0, scale: 1 }
-    n.fixed = true
-    setTimeout(() => {
-      n.fixed = false
-    }, 800)
+async function showDetail() {
+  await nextTick()
+  if (window.matchMedia?.('(max-width: 900px)').matches) {
+    detailPanel.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  } else if (detailPanel.value) {
+    detailPanel.value.scrollTop = 0
   }
 }
-
-function selectNode(n) {
-  selectedId.value = n.id
-  pathResult.value = null
-  loadNodeWrongQuestions(n.id)
+function returnToPoints() {
+  knowledgeGraph.value?.focusSelection()
+  graphPanel.value?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
 }
-
-// 节点关联的未解决错题（与错题本同源）
-const nodeWrongQuestions = ref([])
-async function loadNodeWrongQuestions(knowledgeId) {
-  nodeWrongQuestions.value = []
-  try {
-    const data = await wrongQuestionsAPI.byKnowledge(knowledgeId, 5)
-    nodeWrongQuestions.value = Array.isArray(data) ? data : []
-  } catch (e) {
-    console.error('加载节点错题失败:', e)
-  }
-}
-
-// ---------- 交互：拖拽 / 缩放 ----------
-
-let dragNode = null
-let panning = false
-let lastMouse = null
-
-function onNodeMouseDown(e, n) {
-  dragNode = n
-  n.fixed = true
-  lastMouse = { x: e.clientX, y: e.clientY }
-  startSimulation()
-}
-
-function onCanvasMouseDown(e) {
-  panning = true
-  lastMouse = { x: e.clientX, y: e.clientY }
-}
-
-function onGlobalMouseMove(e) {
-  if (!lastMouse) return
-  const dx = e.clientX - lastMouse.x
-  const dy = e.clientY - lastMouse.y
-  lastMouse = { x: e.clientX, y: e.clientY }
-
-  if (dragNode) {
-    const rect = svgRef.value.getBoundingClientRect()
-    const sx = rect.width / W,
-      sy = rect.height / H
-    dragNode.x += dx / sx / view.value.scale
-    dragNode.y += dy / sy / view.value.scale
-  } else if (panning) {
-    view.value.tx += dx
-    view.value.ty += dy
-  }
-}
-
-function onGlobalMouseUp() {
-  if (dragNode) dragNode.fixed = false
-  dragNode = null
-  panning = false
-  lastMouse = null
-  startSimulation()
-}
-
-function onWheel(e) {
-  const factor = e.deltaY < 0 ? 1.12 : 0.9
-  view.value.scale = Math.max(0.3, Math.min(3, view.value.scale * factor))
-  view.value.tx = Math.max(-1500, Math.min(1500, view.value.tx))
-  view.value.ty = Math.max(-1200, Math.min(1200, view.value.ty))
-}
-
-// ---------- AI ----------
-
-async function runAiSync() {
-  syncing.value = true
-  try {
-    const report = await kgAPI.aiSync()
-    ElMessage.success('AI 同步完成')
-    console.log('AI 同步报告:', report)
-    await loadGraph()
-  } catch (e) {
-    console.error('AI 同步失败:', e)
-  } finally {
-    syncing.value = false
-  }
-}
-
-async function recommendPath(weakness) {
-  recommending.value = true
-  pathResult.value = null
-  try {
-    const data = await kgAPI.recommend({
-      studentId: Number(userStore.getUserId),
-      weaknesses: [weakness]
-    })
-    pathResult.value = data
-    if (!data?.steps?.length) ElMessage.info('未能匹配到相关知识点路径')
-  } catch (e) {
-    console.error('路径推荐失败:', e)
-  } finally {
-    recommending.value = false
-  }
+function formatTime(value) {
+  if (!value) return '暂无记录'
+  const date = new Date(typeof value === 'string' ? value.replace(' ', 'T') : value)
+  return Number.isNaN(date.getTime())
+    ? '暂无记录'
+    : date.toLocaleString('zh-CN', {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
 }
 </script>
 
 <style scoped lang="scss">
 .kg-page {
   padding: 48px 24px;
-  background: var(--bg-page);
   min-height: calc(100vh - 56px);
 }
 .page-wrap {
   max-width: 1200px;
   margin: 0 auto;
-  width: 100%;
 }
 .page-head {
-  margin-bottom: 40px;
+  margin-bottom: 32px;
   text-align: center;
-  .meeko-eyebrow {
-    display: block;
-    margin-bottom: 12px;
-  }
-  h1 {
-    font-size: var(--fs-h2);
-    color: var(--text-1);
-    margin-bottom: 12px;
-    font-weight: var(--fw-heavy);
-    letter-spacing: var(--tracking-h2);
-    line-height: 1.1;
-  }
-  p {
-    font-size: var(--fs-body);
-    color: var(--text-3);
-  }
 }
-
-// 工具栏
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+.page-head .meeko-eyebrow {
+  display: block;
+  margin-bottom: 12px;
 }
-.type-filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.page-head h1 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-heavy);
+  color: var(--text-1);
+  letter-spacing: var(--tracking-h2);
+  margin: 0 0 12px;
 }
-.meeko-input {
-  width: 200px;
-}
-.sync-btn {
-  margin-left: auto;
-  white-space: nowrap;
-}
-
-// 统计
-.stats-row {
-  display: flex;
-  gap: 40px;
-  padding: 16px 24px;
-  border: 1px solid var(--border-light);
-  margin-bottom: 20px;
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  .stat-label {
-    font-size: var(--fs-small);
-    color: var(--text-3);
-    letter-spacing: 0.04em;
-  }
-  .stat-value {
-    font-size: 20px;
-    font-weight: var(--fw-heavy);
-    color: var(--text-1);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-// 主区域
-.main-area {
-  display: flex;
-  gap: 20px;
-  align-items: stretch;
-}
-.graph-panel {
-  flex: 1;
-  border: 1px solid var(--border-light);
-  min-height: 560px;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  &.empty {
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 40px;
-    .empty-title {
-      font-size: 16px;
-      font-weight: var(--fw-bold);
-      color: var(--text-1);
-      margin: 0;
-    }
-    .empty-hint {
-      font-size: 14px;
-      color: var(--text-3);
-      margin: 0 0 8px;
-    }
-  }
-}
-.kg-svg {
-  width: 100%;
-  flex: 1;
-  cursor: grab;
-  user-select: none;
-  &:active {
-    cursor: grabbing;
-  }
-}
-
-// 边
-.kg-edge {
-  stroke: #c8c8c8;
-  stroke-width: 1;
-  transition:
-    stroke 0.15s,
-    opacity 0.15s;
-  &.dim {
-    opacity: 0.12;
-  }
-  &.hot {
-    stroke: var(--text-1);
-    stroke-width: 1.5;
-  }
-}
-
-// 节点
-.kg-node {
-  cursor: pointer;
-  circle {
-    transition: r 0.15s;
-  }
-  &.dim circle {
-    opacity: 0.15;
-  }
-  &.dim text {
-    opacity: 0.2;
-  }
-  &.matched circle {
-    stroke-width: 3;
-  }
-  &:hover .kg-node-body,
-  &.selected .kg-node-body,
-  &.matched .kg-node-body {
-    stroke: #fff;
-    filter: drop-shadow(0 0 3px rgba(15, 23, 42, 0.25));
-  }
-}
-.kg-label {
-  font-size: 11px;
-  fill: #5a5a5a;
-  pointer-events: none;
-  .kg-node:hover &,
-  .kg-node.selected & {
-    fill: var(--text-1);
-    font-weight: 600;
-  }
-}
-
-// 图例
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--border-light);
-  flex-wrap: wrap;
-}
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--fs-small);
+.page-head p,
+.page-note {
   color: var(--text-3);
+  font-size: 14px;
+  line-height: 1.8;
 }
-.legend-sep {
-  width: 1px;
-  height: 14px;
-  background: var(--border-light);
-}
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-  border: 1.5px solid var(--text-1);
-}
-.dot-grammar {
-  background: #d90429;
-  border-color: #d90429;
-}
-.dot-vocab {
-  background: #0e9384;
-  border-color: #0e9384;
-}
-.dot-skill {
-  background: #2557e0;
-  border-color: #2557e0;
-}
-.dot-strategy {
-  background: #f07a00;
-  border-color: #f07a00;
-}
-.dot-weak {
-  background: #64748b;
-  border-color: #f07a00;
-  border-style: dashed;
-}
-
-// 详情面板
-.detail-panel {
-  width: 300px;
-  border: 1px solid var(--border-light);
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  overflow-y: auto;
-  max-height: 640px;
-}
-.detail-head {
+.sync-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
 }
-.close-link {
-  font-size: 13px;
-}
-.detail-title {
-  font-size: 20px;
-  font-weight: var(--fw-heavy);
-  color: var(--text-1);
-  margin: 0;
-  letter-spacing: var(--tracking-tight);
-}
-.detail-stats {
-  display: flex;
-  gap: 32px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
-}
-.detail-desc {
-  font-size: 14px;
+.sync-bar > span {
+  font-size: 12px;
   color: var(--text-3);
-  line-height: 1.7;
-  margin: 0;
 }
-.detail-list {
+.sync-bar button {
+  white-space: nowrap;
+}
+.state-message {
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.is-error {
+  color: #c62d42;
+}
+.profile-empty {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.profile-empty p {
+  margin-bottom: 0;
+  line-height: 1.8;
+}
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.stat,
+.graph-panel,
+.detail-panel,
+.learning-progress {
+  border: 1px solid var(--border-light);
+  background: var(--bg-card, #fff);
+  border-radius: 10px;
+}
+.stat {
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  .meeko-eyebrow {
-    display: block;
-  }
 }
-/* 关联错题列表 */
-.wrong-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  .wrong-item {
-    border: 1px solid rgba(229, 72, 77, 0.25);
-    background: rgba(229, 72, 77, 0.04);
-    padding: 8px 10px;
-    border-radius: 4px;
-    .wrong-stem {
-      font-size: 12px;
-      color: var(--text-1);
-      line-height: 1.6;
-      margin-bottom: 4px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .wrong-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: #c53537;
-      .meeko-link {
-        font-size: 11px;
-      }
-    }
-  }
+.stat > span,
+.stat small {
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 400;
 }
-.chip-row {
+.stat > strong {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.main-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 20px;
+  align-items: start;
+}
+.graph-panel {
+  padding: 24px;
+  min-width: 0;
+  scroll-margin-top: 80px;
+}
+.panel-head {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
-.chip {
-  font-size: 13px;
-  border: 1px solid var(--border-light);
-  padding: 4px 10px;
+.panel-head h2 {
+  font-size: 16px;
+  color: var(--text-1);
+  margin: 0;
+  font-weight: 700;
 }
-.path-btn {
-  width: 100%;
+.panel-head > span {
+  font-size: 12px;
+  color: var(--text-3);
 }
-.path-result {
-  border-top: 1px solid var(--border-light);
-  padding-top: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.detail-panel {
+  padding: 24px;
+  position: sticky;
+  top: 80px;
+  max-height: calc(100dvh - 104px);
+  overflow-y: auto;
+  min-width: 0;
+  scroll-margin-top: 80px;
 }
-.path-summary {
+.profile-summary p,
+.learning-progress p {
   font-size: 13px;
   color: var(--text-3);
-  margin: 0;
+  line-height: 1.8;
 }
-.path-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.return-to-points {
+  display: none;
+}
+.profile-summary {
+  border-top: 1px solid var(--border-light);
+  margin-top: 24px;
+  padding-top: 24px;
+}
+.profile-summary .meeko-link {
+  font-size: 12px;
+}
+dl {
+  margin: 20px 0 0;
+}
+dl > div {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+dt {
+  color: var(--text-3);
+  white-space: nowrap;
+}
+dd {
+  margin: 0;
+  color: var(--text-1);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.profile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.profile-tags > span:first-child {
+  width: 100%;
+  margin-bottom: 4px;
+}
+.tag {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #fff3f3;
+  color: #b8324a;
+  overflow-wrap: anywhere;
+}
+.learning-progress {
+  padding: 24px;
+  margin-top: 20px;
+}
+.plan-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-top: 24px;
+}
+.plan-progress-head strong {
+  color: var(--text-1);
+}
+.plan-progress-head .progress-percent {
+  color: #2557e0;
+  font-size: 28px;
+}
+.progress-track {
+  height: 8px;
+  background: #edf1f7;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-track > div {
+  height: 100%;
+  background: #2557e0;
+  transition: width 0.35s;
+}
+.progress-note {
+  margin-bottom: 0;
+}
+.learning-progress .is-error {
+  color: #c62d42;
+}
+.page-note {
+  text-align: center;
+  margin: 24px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .main-area {
+    grid-template-columns: 1fr;
   }
-  .step-num {
-    font-variant-numeric: tabular-nums;
-    color: var(--text-3);
-    min-width: 16px;
+  .detail-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    position: static;
+    max-height: none;
+    overflow-y: visible;
   }
-  .step-name {
-    color: var(--text-1);
-    font-weight: 500;
+  .return-to-points {
+    display: block;
+    grid-column: 1 / -1;
+    justify-self: start;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
   }
-  .step-reason {
-    color: var(--text-3);
-    margin-left: auto;
+  .profile-summary {
+    border-top: 0;
+    border-left: 1px solid var(--border-light);
+    padding: 0 0 0 24px;
+    margin: 0;
+  }
+}
+@media (max-width: 560px) {
+  .page-head h1 {
+    font-size: clamp(26px, 7vw, 36px);
+  }
+  .kg-page {
+    padding: 32px 12px;
+  }
+  .sync-bar {
+    align-items: start;
+  }
+  .stats-row {
+    gap: 8px;
+  }
+  .stat {
+    padding: 14px 10px;
+  }
+  .stat > strong {
+    font-size: 23px;
+  }
+  .stat small {
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .graph-panel,
+  .detail-panel,
+  .learning-progress {
+    padding: 20px 14px;
+  }
+  .detail-panel {
+    display: block;
+  }
+  .return-to-points {
+    margin-top: 20px;
+  }
+  .profile-summary {
+    border-left: 0;
+    border-top: 1px solid var(--border-light);
+    margin-top: 24px;
+    padding: 24px 0 0;
+  }
+  .profile-empty {
+    flex-direction: column;
+    align-items: start;
+  }
+  .learning-progress .meeko-link {
     font-size: 12px;
   }
 }

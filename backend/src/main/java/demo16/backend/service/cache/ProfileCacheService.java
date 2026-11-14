@@ -3,8 +3,6 @@ package demo16.backend.service.cache;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.StudentProfileMapper;
 import demo16.backend.util.RedisUtil;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -37,35 +35,10 @@ public class ProfileCacheService {
         }
     }
 
-    //获取学生画像带redis缓存 没有再查询Mysql
+    /** 兼容旧调用方：当前画像始终读取数据库，已有 Redis 画像不再作为业务依据。 */
+    @Deprecated
     public StudentProfile getProfileWithCache(String studentId){
-        //先查redis（Redis 不可用时直接静默跳过，回退查 MySQL）
-        try {
-            String cacheKey = CACHE_PREFIX + studentId;
-            Object cached = redisUtil.get(cacheKey);
-            if(cached != null && cached instanceof StudentProfile){
-                log.info("redis命中,学生画像：{}",studentId);
-                return (StudentProfile) cached;
-            }
-        } catch (Exception e) {
-            log.warn("Redis 不可用，跳过缓存读取：{}", e.getMessage());
-        }
-
-        //未命中 / Redis 不可用，查询mysql
-        log.debug("从mysql中获取学生画像:{}",studentId);
-        StudentProfile profile = studentProfileMapper.selectStudentProfileById(studentId);
-
-        //写入redis缓存（Redis 不可用时静默跳过）
-        if(profile != null){
-            try {
-                String cacheKey = CACHE_PREFIX + studentId;
-                redisUtil.set(cacheKey, profile,CACHE_EXPIRE_MINUTES, TimeUnit.MINUTES);
-                log.debug("已缓存到redis,学生画像为：{}",studentId);
-            } catch (Exception e) {
-                log.warn("Redis 不可用，跳过缓存写入：{}", e.getMessage());
-            }
-        }
-        return profile;
+        return studentProfileMapper.selectStudentProfileById(studentId);
     }
 
     //手动更新缓存

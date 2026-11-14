@@ -36,13 +36,16 @@
             </button>
           </div>
           <h2 class="section-h2">{{ direction === 'en2zh' ? '英文原文' : '中文原文' }}</h2>
-          <p class="source-text">{{ sourceText || '点击"换一题"生成翻译题目' }}</p>
-          <div class="task-req">
-            <span class="meeko-eyebrow">REQUIREMENTS</span>
-            <ul>
-              <li v-for="(r, i) in requirements" :key="i">{{ r }}</li>
-            </ul>
-          </div>
+          <TaskGenerating v-if="sourceLoading" title="AI 正在生成翻译题目" compact />
+          <template v-else>
+            <p class="source-text">{{ sourceText || '点击"换一题"生成翻译题目' }}</p>
+            <div class="task-req">
+              <span class="meeko-eyebrow">REQUIREMENTS</span>
+              <ul>
+                <li v-for="(r, i) in requirements" :key="i">{{ r }}</li>
+              </ul>
+            </div>
+          </template>
         </section>
 
         <!-- 译文 -->
@@ -72,7 +75,7 @@
 
           <button
             class="meeko-btn submit-btn"
-            :disabled="submitting || (!translationText && !uploadFile)"
+            :disabled="submitting || !practiceId || sourceLoading || (!translationText && !uploadFile)"
             @click="submitTranslation"
           >
             {{ submitting ? 'AI 评估中...' : '提交 AI 评估 →' }}
@@ -107,7 +110,7 @@
         </div>
 
         <div class="result-actions">
-          <button v-if="result.completed" class="meeko-btn" @click="confirmDone">确认完成 →</button>
+          <button v-if="result.completed && result.recordSaved" class="meeko-btn" @click="confirmDone">确认完成 →</button>
           <button class="meeko-link redo-btn" @click="resetSubmission">重新提交</button>
         </div>
       </section>
@@ -118,12 +121,15 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useStudyTimer } from '@/composables/useStudyTimer'
 import { ElMessage } from 'element-plus'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
+import TaskGenerating from '@/components/learning/TaskGenerating.vue'
 import { planAPI } from '@/api/modules/plan'
 
+const studyTime = useStudyTimer()
 const route = useRoute()
 const router = useRouter()
 const userStore = useStudentStore()
@@ -139,6 +145,7 @@ const direction = ref(
 )
 const sourceText = ref('')
 const sourceReq = ref('')
+const practiceId = ref('')
 const sourceLoading = ref(false)
 const translationText = ref('')
 const uploadFile = ref(null)
@@ -156,18 +163,16 @@ async function generateSource() {
   try {
     const res = await learningAPI.generateTranslationSource({
       direction: direction.value,
+      taskId: route.query.taskId ? Number(route.query.taskId) : null,
       studentId: userStore.getUserId
     })
     const data = res?.data || res
+    practiceId.value = data.practiceId
     sourceText.value = data?.sourceText || ''
     sourceReq.value = data?.requirement || ''
   } catch (e) {
     console.error('生成翻译题目失败:', e)
-    sourceText.value =
-      direction.value === 'en2zh'
-        ? 'Education is not the filling of a pail, but the lighting of a fire.'
-        : '读书不仅能开阔视野，还能丰富我们的精神世界。'
-    sourceReq.value = '请将原文翻译为目标语言。'
+    ElMessage.error('翻译材料生成失败，请重试')
   } finally {
     sourceLoading.value = false
   }
@@ -212,6 +217,9 @@ const submitTranslation = async () => {
     }
     formData.append('taskName', taskName)
     formData.append('taskType', 'TRANSLATION')
+    formData.append('practiceId', practiceId.value)
+    formData.append('duration', studyTime.minutes())
+    if (route.query.taskId) formData.append('taskId', route.query.taskId)
     formData.append('taskDetail', buildTaskDetail())
     const data = await planAPI.verifySubmission(formData)
     result.value = data
@@ -230,6 +238,7 @@ const resetSubmission = () => {
 }
 
 const confirmDone = () => {
+  if (!result.value?.recordSaved || !result.value?.completed) return
   const slot = route.query.slot
   const moduleId = route.query.moduleId
   if (slot && moduleId) {

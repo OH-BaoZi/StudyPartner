@@ -14,6 +14,10 @@
         LIMIT #{limit}
     </select>
 
+    <select id="countTodayCheckin" resultType="int">
+        SELECT COUNT(*) FROM point_record WHERE student_id=#{studentId} AND reason_type='CHECKIN'
+            AND created_at &gt;= CURDATE() AND created_at &lt; CURDATE() + INTERVAL 1 DAY
+    </select>
     <select id="countTodayByStudent" resultType="int">
         SELECT COUNT(*) FROM point_record
         WHERE student_id = #{studentId} AND DATE(created_at) = CURDATE()

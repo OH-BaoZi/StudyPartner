@@ -41,6 +41,16 @@ public class DeepSeekAiModelClient implements AiModelClient {
     public AiModelResponse chat(List<Map<String, Object>> messages,
                                 List<Map<String, Object>> tools,
                                 String toolChoice) {
+        return chat(messages, tools, toolChoice, Duration.ofSeconds(timeoutSeconds));
+    }
+
+    @Override
+    public AiModelResponse chat(List<Map<String, Object>> messages,
+                                List<Map<String, Object>> tools,
+                                String toolChoice,
+                                Duration timeout) {
+        if (timeout == null || timeout.isNegative() || timeout.isZero())
+            throw new IllegalArgumentException("模型等待时间必须为正数");
         Map<String, Object> body = baseBody(messages);
         if (tools != null && !tools.isEmpty()) {
             body.put("tools", tools);
@@ -49,7 +59,7 @@ public class DeepSeekAiModelClient implements AiModelClient {
         try {
             String raw = webClient.post().uri("/v1/chat/completions")
                     .bodyValue(body).retrieve().bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(timeoutSeconds)).transform(this::awaitCancelable).block();
+                    .timeout(timeout).transform(this::awaitCancelable).block();
             return parseResponse(raw);
         } catch (StreamCancelledException e) {
             throw e;

@@ -4,7 +4,7 @@ import demo16.backend.agent.AgentCapabilityTool;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentTool;
 import demo16.backend.entity.StudentProfile;
-import demo16.backend.service.cache.ProfileCacheService;
+import demo16.backend.application.student.StudentProfileService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -21,10 +21,10 @@ import java.util.Map;
 @Component
 public class GetStudentProfileTool implements AgentCapabilityTool {
 
-    private final ProfileCacheService profileCacheService;
+    private final StudentProfileService studentProfileService;
 
-    public GetStudentProfileTool(ProfileCacheService profileCacheService) {
-        this.profileCacheService = profileCacheService;
+    public GetStudentProfileTool(StudentProfileService studentProfileService) {
+        this.studentProfileService = studentProfileService;
     }
 
     @Override
@@ -61,7 +61,7 @@ public class GetStudentProfileTool implements AgentCapabilityTool {
             return result;
         }
 
-        StudentProfile profile = profileCacheService.getProfileWithCache(studentId);
+        StudentProfile profile = studentProfileService.getLatestByStudentId(studentId);
         if (profile == null) {
             result.put("hasProfile", false);
             result.put("message", "该学生尚未完成学情诊断，暂无画像数据。建议先引导学生做一次学情诊断。");

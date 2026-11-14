@@ -80,6 +80,22 @@ public class LearningController {
     @Autowired
     private CurrentUser currentUser;
 
+    @Autowired
+    private demo16.backend.service.learning.FreePracticeService freePractices;
+
+    @Autowired
+    private demo16.backend.service.learning.VocabularySubmissionService vocabularySubmissions;
+
+    @Autowired private demo16.backend.service.learning.ExpressionSubmissionService expressions;
+    @Autowired private demo16.backend.service.learning.ObjectiveContentService objectiveContent;
+    @Autowired private demo16.backend.service.learning.ListeningContentService listeningContent;
+    @Autowired private demo16.backend.service.plan.PlanTaskMaterializer taskMaterializer;
+
+    @GetMapping("/tasks/today")
+    public Result todayTasks() {
+        return Result.success(taskMaterializer.today(currentUser.requiredStudentId()));
+    }
+
     @GetMapping("/plan/{studentId}")
     public Result getPlanOverview(@PathVariable String studentId) {
         studentId = currentUser.requiredStudentId();
@@ -123,6 +139,11 @@ public class LearningController {
     public Result submitTask(@RequestBody SubmitTaskDTO dto) {
         dto.setStudentId(currentUser.requiredStudentId());
         log.info("提交任务: {}", dto.getTaskId());
+        Object detail = learningService.getTaskDetail(dto.getTaskId(), dto.getStudentId());
+        if (detail instanceof PlanTask task && Set.of("GRAMMAR", "LISTENING", "READING", "VOCABULARY").contains(task.getTaskType())) {
+            var result = freePractices.submitTask(dto.getStudentId(), dto);
+            return Result.success(result);
+        }
         LearningRecord record = learningService.submitTask(dto);
 
         // 发放积分奖励
@@ -148,20 +169,7 @@ public class LearningController {
 
     @PostMapping("/speaking/submit")
     public Result submitSpeech(@RequestBody SpeechSubmissionDTO dto){
-        dto.setStudentId(currentUser.requiredStudentId());
-        log.info("提交口语测评，taskId={}", dto.getTaskId());
-        LearningRecord record = learningService.submitSpeech(dto);
-
-        // 发放积分奖励
-        int points = 0;
-        try {
-            int score = record.getScore() != null ? record.getScore() : 0;
-            points = incentiveService.awardTaskPoints(dto.getStudentId(), "SPEAKING", dto.getTaskId(), score);
-        } catch (Exception e) {
-            log.warn("积分发放失败: {}", e.getMessage());
-        }
-
-        return Result.success(Map.of("record", record, "points", points));
+        throw new IllegalArgumentException("请通过口语文本评价接口提交，客户端评分不作为学习依据");
     }
 
     @GetMapping("/vocabulary/random")
@@ -186,57 +194,14 @@ public class LearningController {
      * 词训练结果回写：逐词记录 SM-2 调度；"不认识"的词同时进错题本（WORD_TRAIN 来源）。
      * body: { results: [{wordId, quality, word, meaning}] }，quality 1=不认识 3=模糊 5=认识
      */
-    public Result submitVocabularyReviewResult(@RequestBody Map<String, Object> body) {
+    public Result submitVocabularyReviewResult(@RequestBody VocabularyReviewDTO body) {
         String studentId = currentUser.requiredStudentId();
-        Object raw = body.get("results");
-        if (!(raw instanceof List<?> results) || results.isEmpty()) {
-            return Result.error("缺少训练结果");
+        var result = vocabularySubmissions.submit(studentId, body);
+        if (body.getTaskId() != null && !Boolean.TRUE.equals(result.get("replayed"))) {
+            Object detail = learningService.getTaskDetail(body.getTaskId(), studentId);
+            if (detail instanceof PlanTask task) planReflectionService.checkAndReflect(task.getPlanId(), studentId);
         }
-        int recorded = 0;
-        int wrongCount = 0;
-        for (Object o : results) {
-            if (!(o instanceof Map<?, ?> item)) {
-                continue;
-            }
-            Long wordId = toLong(item.get("wordId"));
-            Integer quality = toInteger(item.get("quality"));
-            if (wordId == null || quality == null) {
-                continue;
-            }
-            int q = Math.max(0, Math.min(5, quality));
-            wordReviewService.recordResult(studentId, wordId, q);
-            recorded++;
-            if (q < 3) {
-                String word = str(item.get("word"));
-                String meaning = str(item.get("meaning"));
-                wrongQuestionService.recordWrong(studentId,
-                        demo16.backend.entity.WrongQuestion.SOURCE_WORD_TRAIN,
-                        wordId,
-                        "【单词】" + (word == null ? String.valueOf(wordId) : word),
-                        null, "不认识", meaning, null, null, null);
-                wrongCount++;
-            }
-        }
-        log.info("词训练结果回写：studentId={} recorded={} wrong={}", studentId, recorded, wrongCount);
-        if (Boolean.TRUE.equals(body.get("completed"))) {
-            int knownCount = Math.max(0, toInteger(body.get("knownCount")) == null
-                    ? 0 : toInteger(body.get("knownCount")));
-            int totalCount = Math.max(0, toInteger(body.get("totalCount")) == null
-                    ? recorded : toInteger(body.get("totalCount")));
-            int score = totalCount > 0 ? (int) Math.round(knownCount * 100.0 / totalCount) : 0;
-
-            LearningRecord record = new LearningRecord();
-            record.setStudentId(studentId);
-            record.setTaskType("VOCABULARY");
-            record.setContent("自由词汇训练");
-            record.setScore(score);
-            record.setDuration(Math.max(1, (int) Math.ceil(totalCount / 10.0) * 5));
-            record.setCorrectCount(knownCount);
-            record.setTotalCount(totalCount);
-            learningRecordService.insert(record);
-            updateProfileAfterTask(record);
-        }
-        return Result.success(Map.of("processed", recorded, "wrongRecorded", wrongCount));
+        return Result.success(result);
     }
 
     private Long toLong(Object v) {
@@ -295,79 +260,43 @@ public class LearningController {
     public Result generateListeningQuestions(@RequestBody Map<String, Object> body) {
         String title = (String) body.getOrDefault("title", "英语听力练习");
         String category = (String) body.getOrDefault("category", "CET4");
+        Map<String, Object> materialContext = Map.of();
+        if (body.containsKey("materialId")) {
+            Long materialId = toLong(body.get("materialId"));
+            if (materialId == null || materialId <= 0) throw new IllegalArgumentException("听力材料编号无效");
+            LearningMaterial material = learningService.getMaterialById(materialId);
+            if (material == null || !Boolean.TRUE.equals(material.getIsPublished())
+                    || !"LISTENING".equals(material.getMaterialType())) {
+                return Result.notFound("听力材料不存在或已下架");
+            }
+            title = material.getTitle();
+            category = material.getCategory();
+            materialContext = Map.of("materialId", materialId);
+        }
         String taskName = (String) body.getOrDefault("taskName", title);
         String mode = demo16.backend.util.LearningTaskMode.resolve("LISTENING", taskName);
         String studentId = currentUser.requiredStudentId();
-        String examType = resolveExamType(studentId, category);
-        log.info("AI生成听力题目: title={}, taskName={}, mode={}, category={}, examType={}", title, taskName, mode, category, examType);
-        var questions = listeningTool.generateQuestionsForMaterial(title, category, examType, taskName);
-        return Result.success(Map.of("questions", questions));
+        Long materialId = toLong(body.get("materialId"));
+        if (materialId == null) throw new IllegalArgumentException("请选择有效听力材料");
+        var prepared = new java.util.LinkedHashMap<>(listeningContent.prepare(learningService.getMaterialById(materialId), str(body.get("taskName"))));
+        var questions = JSON.<Map<String, Object>>parseArray(JSON.toJSONString(prepared.remove("questions")), (java.lang.reflect.Type)Map.class);
+        return Result.success(freePractices.issue(studentId, "LISTENING", questions, prepared));
     }
 
     /**
      * AI 评估听力答案（供自由模式使用）
      */
     @PostMapping("/listening/evaluate-answers")
-    public Result evaluateListeningAnswers(@RequestBody Map<String, Object> body) {
-        log.info("AI评估听力答案");
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
-        @SuppressWarnings("unchecked")
-        List<String> answers = (List<String>) body.get("answers");
-        Map<String, Object> evaluation = listeningTool.evaluateAnswers(questions, answers);
-        return Result.success(evaluation);
+    public Result evaluateListeningAnswers(@RequestBody FreePracticeSubmitDTO body) {
+        return Result.success(freePractices.submit(currentUser.requiredStudentId(), "LISTENING", body));
     }
 
     /**
      * 自由模式听力提交（生成题目 + 评估 + 保存记录 + 积分）
      */
     @PostMapping("/listening/submit-free")
-    public Result submitFreeListening(@RequestBody Map<String, Object> body) {
-        String studentId = currentUser.requiredStudentId();
-        Long materialId = body.get("materialId") != null
-                ? ((Number) body.get("materialId")).longValue() : null;
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
-        @SuppressWarnings("unchecked")
-        List<String> answers = (List<String>) body.get("answers");
-        Integer duration = body.get("duration") != null
-                ? ((Number) body.get("duration")).intValue() : null;
-
-        log.info("自由模式听力提交: studentId={}, materialId={}, 答题数={}", studentId, materialId,
-                answers != null ? answers.size() : 0);
-
-        // AI 评估
-        Map<String, Object> evaluation = listeningTool.evaluateAnswers(questions, answers);
-
-        // 保存学习记录
-        LearningRecord record = new LearningRecord();
-        record.setStudentId(studentId);
-        record.setTaskType("LISTENING");
-        record.setContent(materialId != null ? "自由听力练习 #" + materialId : "自由听力练习");
-        record.setScore((Integer) evaluation.get("score"));
-        record.setDuration(duration);
-        record.setCorrectCount((Integer) evaluation.get("correctCount"));
-        record.setTotalCount((Integer) evaluation.get("totalCount"));
-        record.setWeakPoints((String) evaluation.get("weakPoints"));
-        record.setAiFeedback((String) evaluation.get("aiFeedback"));
-        learningRecordService.insert(record);
-        updateProfileAfterTask(record);
-        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
-
-        // 积分奖励
-        int points = 0;
-        try {
-            int score = record.getScore() != null ? record.getScore() : 0;
-            points = incentiveService.awardTaskPoints(studentId, "LISTENING", null, score);
-        } catch (Exception e) {
-            log.warn("积分发放失败: {}", e.getMessage());
-        }
-
-        return Result.success(Map.of(
-                "evaluation", evaluation,
-                "record", record,
-                "points", points
-        ));
+    public Result submitFreeListening(@RequestBody FreePracticeSubmitDTO body) {
+        return Result.success(freePractices.submit(currentUser.requiredStudentId(), "LISTENING", body));
     }
 
     // -------------------- AI 口语评估 --------------------
@@ -392,7 +321,7 @@ public class LearningController {
         Map<String, Object> topic = speakingTool.generateTopicWithProfile(
                 taskName != null ? taskName : "口语练习",
                 profile);
-        return Result.success(topic);
+        return Result.success(expressions.issue(studentId, "SPEAKING", topic, null));
     }
 
     /**
@@ -400,43 +329,9 @@ public class LearningController {
      */
     @PostMapping("/speaking/evaluate")
     public Result evaluateSpeaking(@RequestBody Map<String, Object> body) {
-        log.info("AI评估口语");
-        String studentId = currentUser.requiredStudentId();
-        String transcript = (String) body.getOrDefault("transcript", "");
-        String topic = (String) body.getOrDefault("topic", "英语口语练习");
-        Integer durationSeconds = body.get("durationSeconds") != null
-                ? ((Number) body.get("durationSeconds")).intValue() : null;
-        Map<String, Object> evaluation = speakingTool.evaluateTranscript(transcript, topic, durationSeconds);
-        if (Boolean.TRUE.equals(evaluation.get("degraded"))) {
-            evaluation.put("recordSaved", false);
-            return Result.success(evaluation);
-        }
-        // 同时保存学习记录
-        SpeechSubmissionDTO speechDto = new SpeechSubmissionDTO();
-        speechDto.setStudentId(studentId);
-        Object taskIdObj = body.get("taskId");
-        if (taskIdObj != null) {
-            speechDto.setTaskId(taskIdObj instanceof Number ? ((Number) taskIdObj).longValue() : null);
-        }
-        speechDto.setTranscript(transcript);
-        speechDto.setDurationSeconds(durationSeconds);
-        if (body.get("wordCount") != null) {
-            speechDto.setWordCount(((Number) body.get("wordCount")).intValue());
-        }
-        if (evaluation.get("overallScore") != null) {
-            speechDto.setTranscriptScore(((Number) evaluation.get("overallScore")).intValue());
-        }
-        speechDto.setSuggestion((String) evaluation.get("suggestion"));
-        try {
-            LearningRecord record = learningService.submitSpeech(speechDto);
-            evaluation.put("recordSaved", true);
-            evaluation.put("learningRecordId", record.getId());
-        } catch (Exception e) {
-            log.warn("保存口语记录失败: {}", e.getMessage());
-            evaluation.put("recordSaved", false);
-            evaluation.put("saveMessage", "文本评价已完成，但学习记录未保存，请稍后重试");
-        }
-        return Result.success(evaluation);
+        String student = currentUser.requiredStudentId();
+        return Result.success(expressions.speaking(student, str(body.get("practiceId")), toLong(body.get("taskId")),
+                str(body.get("transcript")), toInteger(body.get("duration"))));
     }
 
     // -------------------- AI 写作题目生成 --------------------
@@ -446,7 +341,8 @@ public class LearningController {
      */
     @GetMapping("/writing/generate-topic")
     public Result generateWritingTopic(@RequestParam(required = false) String studentId,
-                                       @RequestParam(required = false) String taskName) {
+                                       @RequestParam(required = false) String taskName,
+                                       @RequestParam(required = false) String previousDetail) {
         studentId = currentUser.requiredStudentId();
         log.info("AI生成写作题目: studentId={}", studentId);
         StudentProfile profile = null;
@@ -457,8 +353,12 @@ public class LearningController {
                 log.warn("获取学生学情失败，改用通用出题: {}", e.getMessage());
             }
         }
-        Map<String, Object> topic = aiService.generateWritingTopic(profile, taskName);
-        return Result.success(topic);
+        Map<String, Object> topic = aiService.generateWritingTopic(profile, taskName, previousDetail);
+        return Result.success(expressions.issue(studentId, "WRITING", topic, null));
+    }
+
+    public Result generateWritingTopic(String studentId, String taskName) {
+        return generateWritingTopic(studentId, taskName, null);
     }
 
     /** Compatibility overload used by the practice facade. */
@@ -477,201 +377,42 @@ public class LearningController {
         String mode = demo16.backend.util.LearningTaskMode.resolve("GRAMMAR", taskName);
         log.info("AI生成语法题目: topic={}, taskName={}, mode={}, examType={}", topic, taskName, mode, profile != null ? profile.getExamType() : null);
         var questions = grammarTool.generateQuestions(topic, profile, taskName);
-        return Result.success(Map.of("questions", questions));
+        return Result.success(freePractices.issue(studentId, "GRAMMAR", questions, Map.of()));
     }
 
     @PostMapping("/grammar/submit-free")
-    public Result submitFreeGrammar(@RequestBody Map<String, Object> body) {
-        String studentId = currentUser.requiredStudentId();
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
-        @SuppressWarnings("unchecked")
-        List<String> answers = (List<String>) body.get("answers");
-
-        log.info("自由模式语法提交: studentId={}, 答题数={}", studentId, answers != null ? answers.size() : 0);
-
-        Map<String, Object> evaluation = grammarTool.evaluateAnswers(studentId, questions, answers);
-
-        LearningRecord record = new LearningRecord();
-        record.setStudentId(studentId);
-        record.setTaskType("GRAMMAR");
-        record.setContent("自由语法练习");
-        record.setScore((Integer) evaluation.get("score"));
-        record.setCorrectCount((Integer) evaluation.get("correctCount"));
-        record.setTotalCount((Integer) evaluation.get("totalCount"));
-        record.setWeakPoints((String) evaluation.get("weakPoints"));
-        record.setAiFeedback((String) evaluation.get("aiFeedback"));
-        learningRecordService.insert(record);
-        updateProfileAfterTask(record);
-        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
-
-        int points = 0;
-        try {
-            int score = record.getScore() != null ? record.getScore() : 0;
-            points = incentiveService.awardTaskPoints(studentId, "GRAMMAR", null, score);
-        } catch (Exception e) {
-            log.warn("积分发放失败: {}", e.getMessage());
-        }
-
-        return Result.success(Map.of("evaluation", evaluation, "record", record, "points", points));
-    }
-
-    /**
-     * 按题逐个判分，答错的题自动进错题本（B1：自由练习口）。
-     * questions 每项含 stem/options/answer/knowledgePoint（等），answers 为学生答案列表。
-     * 失败只记日志，不影响提交主流程。
-     */
-    private void recordWrongFromQuestions(String studentId, String sourceType,
-                                          List<Map<String, Object>> questions, List<String> answers) {
-        if (studentId == null || questions == null || questions.isEmpty() || answers == null) {
-            return;
-        }
-        int recorded = 0;
-        for (int i = 0; i < Math.min(questions.size(), answers.size()); i++) {
-            Map<String, Object> q = questions.get(i);
-            String answer = String.valueOf(answers.get(i) == null ? "" : answers.get(i)).trim();
-            String correct = String.valueOf(q.getOrDefault("answer", "")).trim();
-            if (answer.isEmpty() || correct.isEmpty() || answer.equalsIgnoreCase(correct)) {
-                continue;
-            }
-            String stem = str(q.get("stem"));
-            if (stem == null || stem.isBlank()) {
-                continue;
-            }
-            Object options = q.get("options");
-            try {
-                wrongQuestionService.recordWrong(studentId, sourceType, toLong(q.get("questionId")),
-                        stem,
-                        options == null ? null : JSON.toJSONString(options),
-                        answer, correct,
-                        str(q.get("explanation")),
-                        str(q.get("knowledgePoint")),
-                        toInteger(q.get("difficulty")));
-                recorded++;
-            } catch (Exception e) {
-                log.warn("自由练习错题入库失败（跳过该题）：{}", e.getMessage());
-            }
-        }
-        if (recorded > 0) {
-            log.info("自由练习错题入库：studentId={} {} 道", studentId, recorded);
-        }
+    public Result submitFreeGrammar(@RequestBody FreePracticeSubmitDTO body) {
+        return Result.success(freePractices.submit(currentUser.requiredStudentId(), "GRAMMAR", body));
     }
 
     // -------------------- AI 阅读自由模式题目生成与评估 --------------------
 
     @PostMapping("/reading/generate-questions")
     public Result generateReadingQuestions(@RequestBody Map<String, Object> body) {
-        String title = (String) body.getOrDefault("title", "英语阅读理解");
-        String taskName = (String) body.getOrDefault("taskName", title);
-        String mode = demo16.backend.util.LearningTaskMode.resolve("READING", taskName);
-        String content = (String) body.getOrDefault("content", "");
-        String studentId = currentUser.requiredStudentId();
-        String levelHint = resolveExamTypeDisplay(studentId);
-        // 薄弱项来自 PromptContextService 唯一出口，出题贴近学生真实水平
-        String brief = promptContextService.buildProfileBrief(studentId);
-        String weaknessHint = brief.isBlank() ? "" : "；薄弱项见下方学情简报";
-        log.info("AI生成阅读题目: title={}, taskName={}, mode={}, level={}", title, taskName, mode, levelHint);
+        String student = currentUser.requiredStudentId();
+        String name = Objects.toString(body.get("taskName"), Objects.toString(body.get("title"), "英语阅读理解"));
+        String source = Objects.toString(body.get("content"), "");
+        var generated = objectiveContent.generate("READING", name, loadProfile(student), source.isBlank() ? null : source);
+        var questions = JSON.<Map<String,Object>>parseArray(generated.getJSONArray("questions").toJSONString(), (java.lang.reflect.Type)Map.class);
+        return Result.success(freePractices.issue(student, "READING", questions, Map.of("passage", generated.getString("passage"), "mode", generated.getString("mode"))));
+    }
 
-        String prompt;
-        if (content == null || content.isBlank()) {
-            prompt = "你是一名专业的英语阅读出题老师。请根据以下任务主题生成一篇英语阅读材料和5道选择题。\n\n"
-                    + "【任务主题】" + title + "\n"
-                    + "【任务模式】" + mode + "（强制执行）\n"
-                    + demo16.backend.util.LearningTaskMode.instructions("READING", mode) + "\n"
-                    + "【学生水平】" + levelHint + weaknessHint + "\n"
-                    + (brief.isBlank() ? "" : "【该学生学情】" + brief + "\n")
-                    + "【难度要求】文章和题目必须严格匹配学生水平，小学阶段只使用简单句和基础词汇，禁止四六级难度。\n\n"
-                    + "【输出格式（严格JSON）】\n"
-                    + "{\"passage\":\"英文阅读材料全文\",\"questions\":[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"中文解析\"}]}";
-        } else {
-            prompt = "请根据以下阅读材料生成5道选择题，严格返回JSON数组格式：\n" +
-                    "[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\"}]\n\n" +
-                    "学生水平：" + levelHint + "\n" +
-                    "任务模式：" + mode + "（强制执行）\n" +
-                    (brief.isBlank() ? "" : "该学生学情：" + brief + "\n") +
-                    "题目难度必须严格匹配学生水平，小学阶段不要出现四六级难度表达。\n\n" +
-                    "材料：" + content;
-        }
+    @PostMapping("/vocabulary/generate-questions")
+    public Result generateVocabularyQuestions(@RequestBody Map<String,Object> body) {
+        String student = currentUser.requiredStudentId();
+        var generated = objectiveContent.generate("VOCABULARY", Objects.toString(body.get("taskName"), "核心词汇"), loadProfile(student), null);
+        var questions = JSON.<Map<String,Object>>parseArray(generated.getJSONArray("questions").toJSONString(), (java.lang.reflect.Type)Map.class);
+        return Result.success(freePractices.issue(student, "VOCABULARY", questions, Map.of("mode", generated.getString("mode"))));
+    }
 
-        try {
-            Map<String, Object> resp = aiService.callChatAPI(prompt);
-            Object contentObj = resp.get("content");
-            if (contentObj == null) return Result.success(Map.of("questions", List.of()));
-
-            String text = contentObj.toString().replace("```json", "").replace("```", "").trim();
-            if (content == null || content.isBlank()) {
-                Map<String, Object> parsed = com.alibaba.fastjson2.JSON.parseObject(text, Map.class);
-                return Result.success(Map.of(
-                        "passage", parsed.getOrDefault("passage", ""),
-                        "questions", parsed.getOrDefault("questions", List.of())
-                ));
-            }
-            var questions = com.alibaba.fastjson2.JSON.parseArray(text, Map.class);
-            return Result.success(Map.of("questions", questions));
-        } catch (Exception e) {
-            log.error("AI生成阅读题目失败: {}", e.getMessage());
-            return Result.success(Map.of("passage", "", "questions", List.of()));
-        }
+    @PostMapping("/vocabulary/submit-free")
+    public Result submitVocabularyQuestions(@RequestBody FreePracticeSubmitDTO body) {
+        return Result.success(freePractices.submit(currentUser.requiredStudentId(), "VOCABULARY", body));
     }
 
     @PostMapping("/reading/submit-free")
-    public Result submitFreeReading(@RequestBody Map<String, Object> body) {
-        String studentId = currentUser.requiredStudentId();
-        @SuppressWarnings("unchecked")
-        List<Map<String, Object>> questions = (List<Map<String, Object>>) body.get("questions");
-        @SuppressWarnings("unchecked")
-        List<String> answers = (List<String>) body.get("answers");
-
-        log.info("自由模式阅读提交: studentId={}, 答题数={}", studentId, answers != null ? answers.size() : 0);
-
-        int correct = 0;
-        int total = questions != null ? questions.size() : 0;
-        if (answers != null && questions != null) {
-            for (int i = 0; i < Math.min(questions.size(), answers.size()); i++) {
-                String studentAnswer = String.valueOf(answers.get(i)).trim().toUpperCase();
-                String correctAnswer = String.valueOf(questions.get(i).getOrDefault("answer", "")).trim().toUpperCase();
-                if (studentAnswer.equals(correctAnswer)) correct++;
-            }
-        }
-        int score = total > 0 ? (int) (correct * 100.0 / total) : 0;
-
-        String aiFeedback = "阅读正确率 " + score + "%（" + correct + "/" + total + "），建议针对错题回读原文对应段落。";
-        try {
-            String brief = promptContextService.buildProfileBrief(studentId);
-            Map<String, Object> resp = aiService.callChatAPI(
-                    "你是一位英语阅读教练。学生阅读正确率 " + score + "%（" + correct + "/" + total + "）。"
-                    + (brief.isBlank() ? "" : "该学生学情：" + brief + "。请把本次表现与学生平时水平对比。")
-                    + "请给出简短评价、薄弱点分析和学习建议。直接输出，不要格式符号。");
-            if (resp != null && Boolean.TRUE.equals(resp.get("success"))) {
-                aiFeedback = resp.get("content").toString();
-            }
-        } catch (Exception e) {
-            log.warn("AI生成阅读反馈失败: {}", e.getMessage());
-        }
-
-        LearningRecord record = new LearningRecord();
-        record.setStudentId(studentId);
-        record.setTaskType("READING");
-        record.setContent("自由阅读练习");
-        record.setScore(score);
-        record.setCorrectCount(correct);
-        record.setTotalCount(total);
-        record.setAiFeedback(aiFeedback);
-        learningRecordService.insert(record);
-        updateProfileAfterTask(record);
-        recordWrongFromQuestions(studentId, WrongQuestion.SOURCE_TASK_SUBMIT, questions, answers);
-
-        int points = 0;
-        try {
-            points = incentiveService.awardTaskPoints(studentId, "READING", null, score);
-        } catch (Exception e) {
-            log.warn("积分发放失败: {}", e.getMessage());
-        }
-
-        return Result.success(Map.of(
-                "evaluation", Map.of("score", score, "correctCount", correct, "totalCount", total, "aiFeedback", aiFeedback),
-                "record", record, "points", points
-        ));
+    public Result submitFreeReading(@RequestBody FreePracticeSubmitDTO body) {
+        return Result.success(freePractices.submit(currentUser.requiredStudentId(), "READING", body));
     }
 
     // -------------------- AI 翻译题目生成 --------------------
@@ -704,13 +445,11 @@ public class LearningController {
             String req = direction.equals("en2zh")
                     ? "将以下英文段落译为中文，保持原意，语言通顺自然。"
                     : "将以下中文段落译为英文，语法正确，表达地道。";
-            return Result.success(Map.of("sourceText", sourceText, "requirement", req));
+            if (!Boolean.TRUE.equals(resp.get("success")) || sourceText.isBlank()) throw new IllegalStateException("翻译材料生成失败");
+            return Result.success(expressions.issue(studentId, "TRANSLATION", Map.of("title", "翻译训练", "direction", direction, "sourceText", sourceText, "requirement", req), toLong(body.get("taskId"))));
         } catch (Exception e) {
             log.error("AI生成翻译题目失败: {}", e.getMessage());
-            String fallback = direction.equals("en2zh")
-                    ? "Education is not the filling of a pail, but the lighting of a fire."
-                    : "读书不仅能开阔视野，还能丰富我们的精神世界。";
-            return Result.success(Map.of("sourceText", fallback, "requirement", "请将原文翻译为目标语言。"));
+            return Result.error("翻译材料生成失败，请重试");
         }
     }
 
@@ -728,15 +467,6 @@ public class LearningController {
         } catch (Exception e) {
             log.warn("获取学生学情失败，使用通用难度: {}", e.getMessage());
             return null;
-        }
-    }
-
-    private void updateProfileAfterTask(LearningRecord record) {
-        try {
-            planReflectionService.updateFromTaskResult(
-                    record.getStudentId(), record.getTaskType(), record.getScore());
-        } catch (Exception e) {
-            log.warn("自由训练完成后学情更新失败（不影响提交）: {}", e.getMessage());
         }
     }
 

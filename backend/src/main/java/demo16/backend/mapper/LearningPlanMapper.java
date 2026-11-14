@@ -9,6 +9,10 @@ import java.util.List;
 @Mapper
 public interface LearningPlanMapper {
     LearningPlan selectPlanByStudentId(String studentId);
+    LearningPlan selectActiveForUpdate(String studentId);
+    LearningPlan selectOwnedForUpdate(@Param("planId") Long planId, @Param("studentId") String studentId);
+    int deactivateAllOwned(String studentId);
+    int updateContentOwned(LearningPlan plan);
 
     void insertPlan(LearningPlan plan);
 

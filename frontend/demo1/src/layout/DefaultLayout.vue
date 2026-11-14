@@ -43,7 +43,7 @@
                   :src="userStore.userInfo?.avatarUrl || ''"
                   :name="userStore.getNickname"
                 />
-                <span class="username">{{ userStore.getNickname }}</span>
+                <span class="username" :title="userStore.getNickname">{{ userStore.getNickname }}</span>
                 <el-icon><ArrowDown /></el-icon>
               </span>
               <template #dropdown>
@@ -120,16 +120,19 @@ const handleCommand = (command) => {
 <style scoped lang="scss">
 .layout {
   min-height: 100vh;
+  padding-top: 56px;
   background: var(--bg-page);
 }
 
-/* 导航栏 - 极简白色细条 sticky */
+/* 导航栏固定在视口顶部，布局预留等高空间。 */
 .navbar {
   background: var(--bg-page);
   border-bottom: 1px solid var(--border-light);
   height: 56px !important;
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 100;
 }
 
@@ -140,6 +143,7 @@ const handleCommand = (command) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   padding: 0 24px;
 }
 
@@ -147,8 +151,10 @@ const handleCommand = (command) => {
 .logo {
   cursor: pointer;
   display: flex;
+  flex-shrink: 0;
   align-items: baseline;
   gap: 6px;
+  white-space: nowrap;
   transition: var(--transition);
 
   &:hover {
@@ -177,7 +183,8 @@ const handleCommand = (command) => {
 /* 导航菜单 - 深色醒目大字号链接 */
 .nav-menu {
   display: flex;
-  gap: 36px;
+  flex-shrink: 0;
+  gap: clamp(12px, 1.6vw, 24px);
 }
 
 .mobile-menu-button {
@@ -194,6 +201,8 @@ const handleCommand = (command) => {
 }
 
 .nav-link {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: var(--fw-medium);
   color: var(--text-1);
@@ -262,6 +271,7 @@ const handleCommand = (command) => {
 
 .nav-right {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 20px;
 }
@@ -280,9 +290,18 @@ const handleCommand = (command) => {
   }
 
   .username {
+    min-width: 0;
+    max-width: 96px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: 14px;
     color: var(--text-1);
     font-weight: var(--fw-medium);
+  }
+
+  .el-icon {
+    flex-shrink: 0;
   }
 }
 
@@ -359,7 +378,7 @@ const handleCommand = (command) => {
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1100px) {
   .navbar,
   .navbar-inner {
     height: 56px !important;

@@ -33,32 +33,31 @@ public class VocabularyTool implements LearningTool{
 
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
-        log.info("准备背单词任务：{}", task.getId());
         String category = ExamTypeUtil.materialCategory(profile != null ? profile.getExamType() : null);
         int count = 10;
-
-        if (task.getTaskData() != null){
-            try{
-                Map<String , Object> data = JSON.parseObject(task.getTaskData(), Map.class);
-                if (data.get("category")!=null) category = data.get("category").toString();
-                if (data.get("count")!=null) count = Integer.parseInt(data.get("count").toString());
+        if (task.getTaskData() != null) {
+            try {
+                Map<String, Object> data = JSON.parseObject(task.getTaskData(), Map.class);
+                // 计划中的 category=vocab 表示任务分区，不能当作 word.category 查询。
+                if (data.get("category") != null) {
+                    String taskCategory = data.get("category").toString().trim();
+                    if (!taskCategory.isEmpty() && !"vocab".equalsIgnoreCase(taskCategory)) {
+                        category = ExamTypeUtil.materialCategory(taskCategory);
+                    }
+                }
+                if (data.get("count") != null) count = Integer.parseInt(data.get("count").toString());
             } catch (Exception e) {
-                log.warn("解析 taskData 失败:{}",e.getMessage());
+                log.warn("解析词汇 taskData 失败: {}", e.getMessage());
             }
         }
-
-        List<Word> words = wordMapper.selectRandomByCategory(category,count);
-
-        //构建查询结果
+        List<Word> words = wordMapper.selectRandomByCategory(category, Math.max(1, Math.min(count, 100)));
         TaskResultDTO result = new TaskResultDTO();
         result.setTaskId(task.getId());
         result.setTaskType(task.getTaskType());
         result.setTaskTitle(task.getTaskTitle());
-        result.setMaterial(words);
         result.setEstimatedMinutes(task.getEstimatedMinutes());
-        String mode = LearningTaskMode.resolve("VOCABULARY", task.getTaskTitle());
-        result.setInstruction(LearningTaskMode.instructions("VOCABULARY", mode)
-                + " 请完成以下单词训练，完成后进入测试环节");
+        result.setMaterial(words);
+        result.setInstruction("逐词标记认识或不认识，查看释义和例句后继续；自评用于间隔复习，不计能力分。");
         return result;
     }
 

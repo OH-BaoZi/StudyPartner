@@ -27,6 +27,7 @@ import java.util.Map;
 @Tag(name="学习计划管理", description = "学习计划crud")
 public class PlanController {
 
+    @Autowired private demo16.backend.service.learning.ExpressionSubmissionService expressions;
     @Autowired
     private PlanService planService;
     @Autowired
@@ -41,10 +42,7 @@ public class PlanController {
     /** 用户主动触发审核，返回真实保存结果。 */
     @PostMapping("/reflect")
     public Result reflect() {
-        boolean updated = planReflectionService.reestimateFromInteraction(currentUser.requiredStudentId());
-        return Result.success(Map.of("updated", updated,
-                "message", updated ? "学情审核通过，画像已更新；新计划仍需确认后保存。"
-                        : "本次未更新画像：学习证据不足或审核未通过，原画像已保留。"));
+        return Result.success(planReflectionService.reestimateDetailed(currentUser.requiredStudentId()));
     }
 
     //生成学习计划
@@ -136,33 +134,16 @@ public class PlanController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "taskName", required = false) String taskName,
             @RequestParam(value = "taskType", required = false) String taskType,
-            @RequestParam(value = "taskDetail", required = false) String taskDetail) {
+            @RequestParam(value = "taskDetail", required = false) String taskDetail,
+            @RequestParam(value = "practiceId", required = false) String practiceId,
+            @RequestParam(value = "taskId", required = false) Long taskId,
+            @RequestParam(value = "duration", required = false) Integer duration) {
         log.info("AI 识别作业提交：taskName={}, taskType={}, fileSize={}", taskName, taskType, file.getSize());
         if (file == null || file.isEmpty()) {
             return Result.error("请上传作业文件");
         }
-        Map<String, Object> result = aIService.verifyTaskSubmission(file, taskName, taskType, taskDetail);
-        if (Boolean.TRUE.equals(result.get("completed"))) {
-            String studentId = currentUser.requiredStudentId();
-            String normalizedType = taskType == null || taskType.isBlank()
-                    ? "WRITING" : taskType.trim().toUpperCase();
-            int score = result.get("score") instanceof Number number ? number.intValue() : 0;
-
-            LearningRecord record = new LearningRecord();
-            record.setStudentId(studentId);
-            record.setTaskType(normalizedType);
-            record.setContent(taskName == null || taskName.isBlank() ? "作业验收" : taskName);
-            record.setScore(Math.max(0, Math.min(100, score)));
-            record.setAiFeedback(result.get("feedback") == null ? null : result.get("feedback").toString());
-            learningRecordService.insert(record);
-
-            try {
-                planReflectionService.updateFromTaskResult(studentId, normalizedType, record.getScore());
-            } catch (Exception e) {
-                log.warn("作业验收后学情更新失败（不影响验收结果）: {}", e.getMessage());
-            }
-        }
-        return Result.success(result);
+        return Result.success(expressions.writing(currentUser.requiredStudentId(), practiceId, taskId,
+                taskType == null ? "WRITING" : taskType.toUpperCase(java.util.Locale.ROOT), file, duration));
     }
 
 

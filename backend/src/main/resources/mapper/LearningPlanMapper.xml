@@ -13,6 +13,19 @@
         LIMIT 1
     </select>
 
+    <select id="selectActiveForUpdate" resultType="demo16.backend.entity.LearningPlan">
+        SELECT * FROM learning_plan WHERE student_id=#{studentId} AND is_active=1 ORDER BY id DESC LIMIT 1 FOR UPDATE
+    </select>
+    <select id="selectOwnedForUpdate" resultType="demo16.backend.entity.LearningPlan">
+        SELECT * FROM learning_plan WHERE id=#{planId} AND student_id=#{studentId} FOR UPDATE
+    </select>
+    <update id="deactivateAllOwned">
+        UPDATE learning_plan SET is_active=0, updated_at=NOW() WHERE student_id=#{studentId} AND is_active=1
+    </update>
+    <update id="updateContentOwned">
+        UPDATE learning_plan SET plan_json=#{planJson}, plan_name=#{planName}, long_term_goal=#{longTermGoal},
+            milestones=#{milestones}, updated_at=NOW() WHERE id=#{id} AND student_id=#{studentId}
+    </update>
     <!-- 查询所有历史计划 -->
     <select id="selectHistoryPlan" resultType="demo16.backend.entity.LearningPlan">
         SELECT * FROM learning_plan
@@ -42,6 +55,7 @@
             student_id,
             plan_name,
             long_term_goal,
+            milestones,
             plan_json,
             start_date,
             end_date,
@@ -53,6 +67,7 @@
             #{studentId},
             #{planName},
             #{longTermGoal},
+            #{milestones},
             #{planJson},
             #{startDate},
             #{endDate},

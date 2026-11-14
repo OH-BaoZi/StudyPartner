@@ -20,7 +20,12 @@ public class StudentProfileServiceImpl implements StudentProfileService {
 
     @Override
     public StudentProfile getByStudentId(String studentId) {
-        return profileCacheService.getProfileWithCache(studentId);
+        return getLatestByStudentId(studentId);
+    }
+
+    @Override
+    public StudentProfile getLatestByStudentId(String studentId) {
+        return profileMapper.selectStudentProfileById(studentId);
     }
 
     @Override

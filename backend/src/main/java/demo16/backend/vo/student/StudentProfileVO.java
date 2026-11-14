@@ -25,6 +25,7 @@ public class StudentProfileVO {
     private String learningStyle;
     private Boolean active;
     private String diagnosedAt;
+    private String profileJson;
 
     public static StudentProfileVO from(StudentProfile source) {
         if (source == null) return null;
@@ -45,6 +46,7 @@ public class StudentProfileVO {
         target.weaknesses = source.getWeaknesses();
         target.strengths = source.getStrengths();
         target.learningStyle = source.getLearningStyle();
+        target.profileJson = source.getProfileJson();
         target.active = source.getIsActive();
         target.diagnosedAt = source.getDiagnosedAt() == null ? null : source.getDiagnosedAt().toString();
         return target;

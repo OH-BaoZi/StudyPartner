@@ -30,9 +30,6 @@ import java.util.stream.Collectors;
 @Service
 public class PlanReflectionServiceImpl implements PlanReflectionService {
 
-    /** 应用生命周期内已完成反思的计划，防止重复触发 */
-    private final Set<Long> reflectedPlans = Collections.synchronizedSet(new HashSet<>());
-
     @Autowired
     private PlanTaskMapper planTaskMapper;
     @Autowired
@@ -49,37 +46,55 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
     private LearningWorkflowStateService learningWorkflowStateService;
     @Autowired
     private LearningReflectionValidator reflectionValidator;
+    @Autowired private demo16.backend.mapper.OperationRequestMapper operationRequests;
+    @Autowired private demo16.backend.service.chat.OperationRequestService operations;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void checkAndReflect(Long planId, String studentId) {
         if (planId == null || studentId == null) return;
-
+        operationRequests.lockStudent(studentId);
         List<PlanTask> tasks = planTaskMapper.selectByPlanId(planId);
-        if (tasks.isEmpty() || reflectedPlans.contains(planId)) return;
-
-        boolean allCompleted = tasks.stream().allMatch(t -> "COMPLETED".equals(t.getStatus()));
-        if (!allCompleted) return;
-
-        log.info("学习计划 planId={} 已全部完成，触发自动重新诊断（反思）", planId);
+        if (tasks.isEmpty() || tasks.stream().anyMatch(t -> !studentId.equals(t.getStudentId()))) return;
+        if (tasks.stream().noneMatch(t -> "COMPLETED".equals(t.getStatus()))
+                || tasks.stream().anyMatch(t -> !Set.of("COMPLETED", "SKIPPED").contains(t.getStatus()))) return;
+        demo16.backend.entity.OperationRequest key = new demo16.backend.entity.OperationRequest();
+        key.setStudentId(studentId); key.setScope("PLAN_REFLECTION"); key.setRequestId(planId.toString());
+        var previous = operationRequests.select(key);
+        if (previous != null && "COMPLETED".equals(previous.getStatus())) return;
         try {
-            if (doReestimate(studentId, "计划完成")) {
-                reflectedPlans.add(planId);
-                learningWorkflowStateService.markAfterReflection(planId, studentId);
-            }
-        } catch (Exception e) {
-            log.error("计划反思失败 planId={}: {}", planId, e.getMessage(), e);
+            doReestimate(studentId, "计划完成");
+        } catch (ReflectionRejected e) {
+            log.info("计划反思保留原画像 planId={} reason={}", planId, e.code);
+            return;
         }
+        var claim = operations.claim(studentId, "PLAN_REFLECTION", planId.toString(), planId.toString(), false);
+        operations.complete(claim.request(), "{\"updated\":true}");
+        learningWorkflowStateService.markAfterReflection(planId, studentId);
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public boolean reestimateFromInteraction(String studentId) {
-        if (studentId == null || studentId.isBlank()) return false;
+        return reestimateDetailed(studentId).updated();
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional
+    public ReflectionResult reestimateDetailed(String studentId) {
+        if (studentId == null || studentId.isBlank()) return new ReflectionResult(false, "NO_STUDENT", "请先登录");
         try {
-            return doReestimate(studentId, "对话练习");
-        } catch (Exception e) {
-            log.warn("交互后学情重估失败 studentId={}: {}", studentId, e.getMessage());
-            return false;
+            operationRequests.lockStudent(studentId);
+            boolean updated = doReestimate(studentId, "学习审核");
+            return new ReflectionResult(updated, "UPDATED", "学情审核通过，画像已更新；新计划仍需确认后保存。");
+        } catch (ReflectionRejected e) {
+            return new ReflectionResult(false, e.code, e.getMessage());
         }
+    }
+
+    private static class ReflectionRejected extends RuntimeException {
+        final String code;
+        ReflectionRejected(String code, String message) { super(message); this.code=code; }
     }
 
     @Override
@@ -114,74 +129,50 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
     }
 
     private int blend(Integer current, int taskScore) {
-        if (current == null) return taskScore;
+        // 初始为 0 或尚无评分时，先用本次练习建立基线，再对后续练习做加权更新。
+        if (current == null || current == 0) return taskScore;
         return Math.max(0, Math.min(100, (int) Math.round(current * 0.75 + taskScore * 0.25)));
     }
 
     /** 共用重估流程：读取当前画像 + 学习记录 + 掌握度，交给 AI 重估后保存（缓存经 save 链路同步刷新） */
     private boolean doReestimate(String studentId, String scenario) {
         StudentProfile existing = diagnosisService.getStudentProfile(studentId);
-
         List<LearningRecord> evidence = learningRecordMapper.selectRecentByStudent(studentId, 30);
-        if (evidence == null || evidence.stream().noneMatch(r -> r.getScore() != null && r.getTotalCount() != null
-                && r.getTotalCount() > 0)) {
-            log.info("没有已批改学习证据，保留当前画像 studentId={}", studentId);
-            return false;
-        }
-        String prompt = buildPrompt(studentId, existing, scenario, evidence);
-        // 注意：此处运行在异步线程，单参 callChatAPI 解析不到请求上下文会自动跳过学情注入——
-        // 这是刻意为之：重估 prompt 本身已携带画像/学习记录/掌握度数据，再注入摘要既冗余又可能互相矛盾
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt);
-        if (aiResult == null || !Boolean.TRUE.equals(aiResult.get("success"))) {
-            log.warn("反思诊断 AI 调用失败，跳过学情更新");
-            return false;
-        }
-
-        JSONObject parsed;
-        try {
-            parsed = JSON.parseObject(((String) aiResult.get("content"))
-                    .replace("```json", "").replace("```", "").trim());
-        } catch (Exception e) {
-            log.warn("反思诊断结果解析失败: {}", e.getMessage());
-            return false;
-        }
-        if (!reflectionValidator.validateProfile(existing, parsed)) {
-            log.warn("学情反思结果未通过结构/变化幅度校验，拒绝覆盖当前画像");
-            return false;
-        }
-
-        // Second pass: an independent critic reviews evidence alignment before persistence.
-        String reviewPrompt = buildReviewPrompt(existing, parsed, scenario, evidence);
-        Map<String, Object> reviewResult = aiService.callChatAPI(studentId, "learning_reflection_review", reviewPrompt);
-        JSONObject review = parseJson(reviewResult);
-        if (review == null || !Boolean.TRUE.equals(review.getBoolean("approved"))) {
-            log.warn("学情反思批评 Agent 未通过，保留旧画像：{}", review == null ? "invalid_review" : review.getString("reason"));
-            return false;
-        }
-
-        StudentProfile profile = existing != null
-                ? JSON.parseObject(JSON.toJSONString(existing), StudentProfile.class) : new StudentProfile();
-        profile.setStudentId(studentId);
-        profile.setIsActive(true);
-
-        // AI 给出的维度才覆盖，其余保留旧值
+        if (evidence == null || evidence.stream().noneMatch(r -> r.getScore()!=null))
+            throw new ReflectionRejected("NO_EVIDENCE", "尚无有效批改证据，原画像已保留");
+        JSONObject metadata = existing!=null && existing.getProfileJson()!=null ? JSON.parseObject(existing.getProfileJson()) : new JSONObject();
+        long latestId = evidence.stream().map(LearningRecord::getId).filter(Objects::nonNull).mapToLong(Long::longValue).max().orElse(0);
+        if (latestId>0 && metadata.getLongValue("lastReflectionRecordId")>=latestId)
+            throw new ReflectionRejected("NO_NEW_EVIDENCE", "上次审核后暂无新练习，无需重复修改画像");
+        Map<String,Object> response = aiService.callChatAPI(buildPrompt(studentId, existing, scenario, evidence));
+        if (response==null || !Boolean.TRUE.equals(response.get("success")))
+            throw new ReflectionRejected("MODEL_UNAVAILABLE", "分析模型暂不可用，原画像已保留");
+        JSONObject parsed = parseJson(response);
+        if (parsed==null) throw new ReflectionRejected("INVALID_JSON", "模型返回格式无效，原画像已保留");
+        Set<String> measured = evidence.stream().filter(r -> r.getScore()!=null).map(r -> switch (Objects.toString(r.getTaskType(), "")) {
+            case "VOCABULARY" -> "vocabularyScore"; case "GRAMMAR" -> "grammarScore"; case "READING" -> "readingScore";
+            case "LISTENING" -> "listeningScore"; case "WRITING", "TRANSLATION" -> "writingScore"; case "SPEAKING" -> "speakingScore"; default -> "";
+        }).collect(Collectors.toSet());
+        for (String field : List.of("vocabularyScore", "grammarScore", "readingScore", "listeningScore", "writingScore", "speakingScore"))
+            if (parsed.get(field)!=null && !measured.contains(field)) throw new ReflectionRejected("UNSUPPORTED_DIMENSION", "候选画像修改了无练习依据的维度，已保留原画像");
+        if (!reflectionValidator.validateProfile(existing, parsed))
+            throw new ReflectionRejected("INVALID_PROFILE", "候选画像未通过结构或变化幅度校验，已保留原画像");
+        JSONObject review = parseJson(aiService.callChatAPI(studentId, "learning_reflection_review", buildReviewPrompt(existing, parsed, scenario, evidence)));
+        if (review==null || !Boolean.TRUE.equals(review.getBoolean("approved")))
+            throw new ReflectionRejected(review==null ? "CRITIC_UNAVAILABLE" : "CRITIC_REJECTED", review==null ? "独立审核服务暂不可用，已保留原画像" : "独立审核未通过，已保留原画像");
+        StudentProfile profile = existing==null ? new StudentProfile() : JSON.parseObject(JSON.toJSONString(existing), StudentProfile.class);
+        profile.setStudentId(studentId); profile.setIsActive(true);
         applyIfPresent(parsed, "vocabularyScore", profile::getVocabularyScore, profile::setVocabularyScore);
         applyIfPresent(parsed, "grammarScore", profile::getGrammarScore, profile::setGrammarScore);
         applyIfPresent(parsed, "readingScore", profile::getReadingScore, profile::setReadingScore);
         applyIfPresent(parsed, "listeningScore", profile::getListeningScore, profile::setListeningScore);
         applyIfPresent(parsed, "writingScore", profile::getWritingScore, profile::setWritingScore);
         applyIfPresent(parsed, "speakingScore", profile::getSpeakingScore, profile::setSpeakingScore);
-        if (parsed.get("weaknesses") != null) {
-            profile.setWeaknesses(JsonArrayNormalizer.normalize(parsed.get("weaknesses")));
-        }
-        if (parsed.get("strengths") != null) {
-            profile.setStrengths(JsonArrayNormalizer.normalize(parsed.get("strengths")));
-        }
-
-        // 刷新诊断时间戳：否则诊断历史快照会沿用上次时间，趋势图点位错位
-        profile.setDiagnosedAt(LocalDateTime.now());
-        diagnosisService.saveStudentProfile(profile, "REFLECTION");
-        log.info("学情重估完成（{}）studentId={}，学情已更新。总结：{}", scenario, studentId, parsed.getString("summary"));
+        if (parsed.get("weaknesses")!=null) profile.setWeaknesses(JsonArrayNormalizer.normalize(parsed.get("weaknesses")));
+        if (parsed.get("strengths")!=null) profile.setStrengths(JsonArrayNormalizer.normalize(parsed.get("strengths")));
+        metadata.put("lastReflectionRecordId", latestId); profile.setProfileJson(metadata.toJSONString());
+        profile.setDiagnosedAt(LocalDateTime.now()); diagnosisService.saveStudentProfile(profile, "REFLECTION");
+        log.info("学情审核已保存 scenario={} evidenceCount={}", scenario, evidence.size());
         return true;
     }
 
@@ -286,7 +277,7 @@ public class PlanReflectionServiceImpl implements PlanReflectionService {
         sb.append("3. summary 用一句话中文总结本次学习效果与建议\n");
         sb.append("4. 严格输出 JSON，不要任何额外文字\n\n");
         sb.append("【输出格式】\n");
-        sb.append("{\"vocabularyScore\":78,\"grammarScore\":65,\"readingScore\":70,\"listeningScore\":72,\"writingScore\":68,\"speakingScore\":66,\"weaknesses\":[\"虚拟语气\"],\"strengths\":[\"词汇量\"],\"summary\":\"...\"}\n");
+        sb.append("{\"grammarScore\":65,\"weaknesses\":[\"虚拟语气\"],\"summary\":\"...\"}。仅示例结构；无对应练习评分的维度必须省略，不得推断或补齐。\n");
         return sb.toString();
     }
 

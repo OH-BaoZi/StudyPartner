@@ -4,7 +4,7 @@
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">VOCABULARY</span>
         <h1>背单词训练</h1>
-        <p>{{ modeLabel }} · 高频词库 + 间隔重复，巩固词汇记忆</p>
+        <p>高频词库 + 间隔重复，巩固词汇记忆</p>
       </div>
 
       <div class="batch-info animate-fade-up" v-if="batchCount > 1">
@@ -14,7 +14,14 @@
         >
       </div>
 
-      <div class="word-card animate-fade-up" v-loading="loading">
+      <div v-if="loadError" class="load-error" role="alert">
+        <p>{{ loadError }}</p>
+        <button class="meeko-btn meeko-btn-ghost" @click="loadWords">重新加载</button>
+      </div>
+      <el-empty v-else-if="!loading && !allWords.length" description="暂无可训练词汇">
+        <button class="meeko-btn meeko-btn-ghost" @click="loadWords">重新加载</button>
+      </el-empty>
+      <div v-else class="word-card animate-fade-up" v-loading="loading">
         <div class="word-main">
           <h2 class="word">{{ currentWord.word }}</h2>
           <p class="phonetic">{{ currentWord.phonetic }}</p>
@@ -24,8 +31,8 @@
         <div v-if="!answered" class="guess-section">
           <p class="guess-hint">这个单词你认识吗？</p>
           <div class="guess-actions">
-            <button class="meeko-btn meeko-btn-ghost" @click="answerGuess(false)">不认识</button>
-            <button class="meeko-btn" @click="answerGuess(true)">认识 →</button>
+            <button class="meeko-btn meeko-btn-ghost" @click="answerGuess(false)" :disabled="loading || submitting">不认识</button>
+            <button class="meeko-btn" @click="answerGuess(true)" :disabled="loading || submitting">认识 →</button>
           </div>
         </div>
 
@@ -44,27 +51,30 @@
               {{ answeredCorrect ? '✓ 已标记：认识' : '✗ 已标记：不认识' }}
             </span>
           </div>
-          <button class="meeko-btn next-word-btn" @click="nextWord">
+          <button class="meeko-btn next-word-btn" @click="nextWord" :disabled="submitting">
             {{
-              currentBatchIndex < wordList.length - 1
-                ? '下一个 →'
-                : isLastBatch
-                  ? '完成训练 →'
-                  : '提交本组 →'
+              submitting
+                ? '保存中…'
+                : currentBatchIndex < wordList.length - 1
+                  ? '下一个 →'
+                  : isLastBatch
+                    ? '完成训练 →'
+                    : '下一组 →'
             }}
           </button>
         </div>
       </div>
 
-      <div class="progress-bar animate-fade-up">
+      <div v-if="allWords.length" class="progress-bar animate-fade-up">
         <span class="progress-text"
-          >{{ currentBatchWordIndex + 1 }} / {{ currentBatchWords.length }} (本组)</span
+          >{{ currentBatchIndex + 1 }} / {{ currentBatchWords.length }} (本组)</span
         >
         <div class="progress-track">
           <div class="progress-fill" :style="{ width: batchProgressPercent + '%' }"></div>
         </div>
       </div>
 
+      <p v-if="allWords.length" class="review-note">自评用于安排间隔复习，不计入能力评分。</p>
       <div class="back-link animate-fade-up">
         <a class="meeko-link" @click="$router.push('/learning/tasks')">← 返回学习中心</a>
       </div>
@@ -78,17 +88,18 @@ import { useRoute, useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
+import { useStudyTimer } from '@/composables/useStudyTimer'
 import { ElMessage } from 'element-plus'
-import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useStudentStore()
 const planStore = usePlanStore()
-const taskName = String(route.query.taskName || '背单词训练')
-const taskMode = resolveLearningMode('VOCABULARY', taskName)
-const modeLabel = learningModeLabel(taskMode)
 const loading = ref(false)
+const loadError = ref('')
+const submitting = ref(false)
+const requestId = crypto.randomUUID()
+const studyTime = useStudyTimer()
 const answered = ref(false)
 const answeredCorrect = ref(false)
 
@@ -104,8 +115,6 @@ const currentBatch = ref(0)
 const currentBatchIndex = ref(0)
 const batchKnownCount = ref(0)
 
-// 总统计（跨批次累计）
-const totalKnownCount = ref(0)
 const totalWordsCount = ref(0)
 
 // 计算属性
@@ -128,11 +137,6 @@ const wordList = computed(() => currentBatchWords.value)
 
 const currentWord = computed(() => {
   return wordList.value[currentBatchIndex.value] || {}
-})
-
-const currentBatchWordIndex = computed(() => {
-  // 在整个词表中的位置（用于进度显示）
-  return currentBatch.value * batchSize + currentBatchIndex.value
 })
 
 const batchProgressPercent = computed(() => {
@@ -166,9 +170,11 @@ const convertWord = (backendWord) => {
   }
 }
 
-onMounted(async () => {
+const loadWords = async () => {
+  if (loading.value) return
   const taskId = route.query.taskId
   loading.value = true
+  loadError.value = ''
   try {
     if (taskId) {
       // 有任务ID：从计划任务加载
@@ -176,11 +182,10 @@ onMounted(async () => {
         studentId: userStore.getUserId,
         taskId: Number(taskId)
       })
-      if (result?.material && Array.isArray(result.material) && result.material.length > 0) {
-        allWords.value = result.material.map(convertWord)
-      }
+      if (!Array.isArray(result?.material)) throw new Error('暂时无法加载任务词汇，请稍后重试')
+      allWords.value = result.material.map(convertWord)
     } else {
-      // 无任务ID：SM-2 复习队列（到期复习词优先 + 新词补位），分成 8 组每组 10 题
+      // 无任务ID：到期复习词优先，新词补位，每组10词。
       const words = await learningAPI.getReviewQueue('CET4', 50)
       if (Array.isArray(words) && words.length > 0) {
         allWords.value = words.map(convertWord)
@@ -188,42 +193,20 @@ onMounted(async () => {
     }
   } catch (error) {
     console.error('加载单词失败:', error)
+    loadError.value = error.message || '单词加载失败，请重试'
   } finally {
     loading.value = false
-    // 如果没有任何单词，兜底3条
-    if (!allWords.value.length) {
-      allWords.value = [
-        {
-          word: 'abandon',
-          phonetic: '/əˈbændən/',
-          meaning: 'v. 放弃；抛弃',
-          example: 'He abandoned his family.',
-          exampleTrans: '他抛弃了他的家人。'
-        },
-        {
-          word: 'benefit',
-          phonetic: '/ˈbenɪfɪt/',
-          meaning: 'n. 利益；好处 v. 受益',
-          example: 'Exercise benefits health.',
-          exampleTrans: '锻炼有益健康。'
-        },
-        {
-          word: 'context',
-          phonetic: '/ˈkɒntekst/',
-          meaning: 'n. 上下文；背景',
-          example: 'Understand from context.',
-          exampleTrans: '根据上下文理解。'
-        }
-      ]
-    }
     totalWordsCount.value = allWords.value.length
   }
-})
+}
 
-// SM-2 逐词结果累积：{wordId, quality, word, meaning}，每组提交时回写
+onMounted(loadWords)
+
+// 本轮逐词结果保留至最终提交成功，失败时使用同一请求标识重试。
 const reviewResults = []
 
 const answerGuess = (known) => {
+  if (answered.value || loading.value || submitting.value || !currentWord.value.id) return
   answeredCorrect.value = known
   answered.value = true
   if (known) batchKnownCount.value++
@@ -239,6 +222,7 @@ const answerGuess = (known) => {
 }
 
 const nextWord = async () => {
+  if (!answered.value || submitting.value) return
   if (currentBatchIndex.value < wordList.value.length - 1) {
     // 本批还有下一个
     currentBatchIndex.value++
@@ -246,7 +230,7 @@ const nextWord = async () => {
     answeredCorrect.value = false
   } else {
     // 本批已完成
-    totalKnownCount.value += batchKnownCount.value
+    // 所有批次保留逐词结果，完成后一次性提交，重试不会累加统计。
 
     if (isLastBatch.value) {
       // 最后一组：提交总结果
@@ -258,12 +242,11 @@ const nextWord = async () => {
   }
 }
 
-// 提交当前批次（冷存储，记录进度）
+// 切换到下一组；最终完成后统一保存。
 const submitBatch = async () => {
   ElMessage.success(
     `第 ${currentBatch.value + 1} 组完成，认识 ${batchKnownCount.value}/${batchSize} 词`
   )
-  await flushReviewResults()
   // 重置批内状态，进入下一批
   currentBatch.value++
   currentBatchIndex.value = 0
@@ -272,54 +255,32 @@ const submitBatch = async () => {
   answeredCorrect.value = false
 }
 
-// 把累积的逐词结果回写给后端（SM-2 调度 + 不认识的词进错题本），失败静默不阻塞训练
-const flushReviewResults = async (completed = false) => {
-  if (!reviewResults.length) return
-  const payload = reviewResults.splice(0, reviewResults.length)
-  try {
-    await learningAPI.submitReviewResult({
-      results: payload,
-      completed,
-      knownCount: totalKnownCount.value,
-      totalCount: totalWordsCount.value
-    })
-  } catch (e) {
-    console.error('复习结果回写失败:', e)
-  }
-}
+// 完成时一次性提交所有批次；失败保留原请求标识和作答以便安全重试。
+const flushReviewResults = (completed) => learningAPI.submitReviewResult({
+  requestId,
+  taskId: route.query.taskId ? Number(route.query.taskId) : undefined,
+  results: reviewResults.map(({ wordId, quality }) => ({ wordId, quality })),
+  completed, duration: studyTime.minutes()
+})
 
 // 全部完成
 const submitAll = async () => {
   const taskId = route.query.taskId
+  submitting.value = true
+  const knownCount = reviewResults.filter(item => item.quality >= 4).length
   try {
-    await flushReviewResults(!taskId)
-    if (taskId) {
-      const result = await learningAPI.submitTask({
-        studentId: userStore.getUserId,
-        taskId: Number(taskId),
-        duration: Math.ceil(totalWordsCount.value / 10) * 5,
-        correctCount: totalKnownCount.value,
-        totalCount: totalWordsCount.value
-      })
-      const points = result?.points || 0
-      if (points > 0) {
-        ElMessage.success(
-          `全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词，+${points} 积分`
-        )
-      } else {
-        ElMessage.success(
-          `全部完成！共 ${totalWordsCount.value} 词，认识 ${totalKnownCount.value} 词`
-        )
-      }
-    }
-    const slot = route.query.slot
-    const moduleId = route.query.moduleId
-    if (slot && moduleId) {
-      planStore.setItemComplete(slot, moduleId, true)
-    }
+    const result = await flushReviewResults(true)
+    const points = result?.points || 0
+    ElMessage.success(
+      `全部完成！共 ${totalWordsCount.value} 词，认识 ${knownCount} 词${points > 0 ? `，+${points} 积分` : ''}`
+    )
+    if (taskId) await planStore.loadTodayPlan(userStore.getUserId)
     router.push('/learning/tasks')
   } catch (error) {
     console.error('提交失败:', error)
+    ElMessage.error('保存失败，作答已保留，请再次点击完成训练重试')
+  } finally {
+    submitting.value = false
   }
 }
 </script>
@@ -383,6 +344,8 @@ const submitAll = async () => {
 }
 .word-main {
   margin-bottom: 40px;
+  max-width: 100%;
+  min-width: 0;
 }
 .word {
   font-size: 48px;
@@ -390,12 +353,14 @@ const submitAll = async () => {
   margin: 0 0 10px;
   font-weight: var(--fw-heavy);
   letter-spacing: var(--tracking-tight);
+  overflow-wrap: anywhere;
 }
 .phonetic {
   font-size: 18px;
   color: var(--text-3);
   margin: 0;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .guess-section {
@@ -505,5 +470,34 @@ const submitAll = async () => {
 .back-link {
   margin-top: 32px;
   text-align: center;
+}
+
+.load-error {
+  text-align: center;
+  p {
+    margin-bottom: 20px;
+    color: var(--text-2);
+  }
+}
+.review-note {
+  margin-top: 16px;
+  text-align: center;
+  font-size: var(--fs-small);
+  color: var(--text-3);
+}
+
+@media (max-width: 600px) {
+  .word-card {
+    padding: 32px 16px;
+  }
+  .word {
+    font-size: clamp(22px, 7vw, 36px);
+  }
+  .guess-actions .meeko-btn {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
 }
 </style>

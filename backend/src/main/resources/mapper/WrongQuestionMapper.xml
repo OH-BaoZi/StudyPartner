@@ -4,21 +4,42 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="demo16.backend.mapper.WrongQuestionMapper">
 
+    <!-- 仅关联已发布听力材料；历史题库错题须同时匹配题干，避免把单词 ID 当作题库 ID。 -->
+    <sql id="reviewSelect">
+        select w.*, m.title as material_title, m.audio_url,
+               m.content as listening_transcript
+        from wrong_question w
+        left join question_bank q on w.material_id is null
+            and w.source_question_id = q.id and w.stem = q.stem and q.is_published = 1
+            and w.source_type in ('TASK_SUBMIT', 'AGENT_EVAL')
+        left join learning_material m on m.id = coalesce(w.material_id, q.material_id)
+            and m.material_type = 'LISTENING' and m.is_published = 1
+    </sql>
+
     <select id="selectByStudentAndStem" resultType="demo16.backend.entity.WrongQuestion">
         select * from wrong_question
         where student_id = #{studentId}
           and stem = #{stem}
+          and (practice_type is null or practice_type != 'LISTENING')
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="selectListeningByMaterial" resultType="demo16.backend.entity.WrongQuestion">
+        select * from wrong_question
+        where student_id = #{studentId} and stem = #{stem} and practice_type = 'LISTENING'
+          and material_id &lt;=&gt; #{materialId} and options &lt;=&gt; #{options}
         order by id desc
         limit 1
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         insert into wrong_question (
-            student_id, source_type, source_question_id, stem, options,
+            student_id, source_type, source_question_id, practice_type, material_id, stem, options,
             user_answer, correct_answer, analysis, knowledge_id, knowledge_name,
             difficulty, status, wrong_count, last_practiced_at, due_at
         ) values (
-            #{studentId}, #{sourceType}, #{sourceQuestionId}, #{stem}, #{options},
+            #{studentId}, #{sourceType}, #{sourceQuestionId}, #{practiceType}, #{materialId}, #{stem}, #{options},
             #{userAnswer}, #{correctAnswer}, #{analysis}, #{knowledgeId}, #{knowledgeName},
             #{difficulty}, #{status}, #{wrongCount}, #{lastPracticedAt}, #{dueAt}
         )
@@ -41,29 +62,30 @@
     </update>
 
     <select id="selectByStudent" resultType="demo16.backend.entity.WrongQuestion">
-        select * from wrong_question
-        where student_id = #{studentId}
+        <include refid="reviewSelect"/>
+        where w.student_id = #{studentId}
         <if test="status != null and status != ''">
-            and status = #{status}
+            and w.status = #{status}
         </if>
         <if test="knowledgeId != null and knowledgeId != ''">
-            and knowledge_id = #{knowledgeId}
+            and w.knowledge_id = #{knowledgeId}
         </if>
-        order by created_at desc, id desc
+        order by w.created_at desc, w.id desc
         limit #{limit}
     </select>
 
     <select id="selectUnresolvedByKnowledge" resultType="demo16.backend.entity.WrongQuestion">
-        select * from wrong_question
-        where student_id = #{studentId}
-          and knowledge_id = #{knowledgeId}
-          and status = 'UNRESOLVED'
-        order by created_at desc, id desc
+        <include refid="reviewSelect"/>
+        where w.student_id = #{studentId}
+          and w.knowledge_id = #{knowledgeId}
+          and w.status = 'UNRESOLVED'
+        order by w.created_at desc, w.id desc
         limit #{limit}
     </select>
 
     <select id="selectByIdAndStudentId" resultType="demo16.backend.entity.WrongQuestion">
-        select * from wrong_question where id = #{id} and student_id = #{studentId}
+        <include refid="reviewSelect"/>
+        where w.id = #{id} and w.student_id = #{studentId}
     </select>
 
     <select id="countUnresolved" resultType="int">
@@ -79,12 +101,12 @@
     </select>
 
     <select id="selectDue" resultType="demo16.backend.entity.WrongQuestion">
-        select * from wrong_question
-        where student_id = #{studentId}
-          and status = 'UNRESOLVED'
-          and due_at is not null
-          and due_at &lt;= #{before}
-        order by due_at asc
+        <include refid="reviewSelect"/>
+        where w.student_id = #{studentId}
+          and w.status = 'UNRESOLVED'
+          and w.due_at is not null
+          and w.due_at &lt;= #{before}
+        order by w.due_at asc
         limit #{limit}
     </select>
 

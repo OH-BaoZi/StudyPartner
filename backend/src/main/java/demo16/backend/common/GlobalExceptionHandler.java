@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -29,6 +30,14 @@ import java.util.stream.Collectors;
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(PracticeGenerationException.class)
+    public org.springframework.http.ResponseEntity<Result<Void>> handlePracticeGeneration(PracticeGenerationException e) {
+        log.warn("练习生成暂不可用：{}", e.getMessage());
+        return org.springframework.http.ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(Result.error(503, e.getMessage()));
+    }
 
     @ExceptionHandler(RequestConflictException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
@@ -53,6 +62,14 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Void> handleNotFound(ResourceNotFoundException e) {
         return Result.notFound(e.getMessage());
+    }
+
+    /** 静态音频等文件缺失时返回 404，不能被兜底处理误报为服务故障。 */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public org.springframework.http.ResponseEntity<Result<Void>> handleMissingResource(NoResourceFoundException e) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .body(Result.notFound("资源不存在或已移除"));
     }
 
     @ExceptionHandler(TooManyRequestsException.class)

@@ -21,6 +21,7 @@ public class IncentiveServiceImpl implements IncentiveService {
     @Autowired private PointRecordMapper recordMapper;
     @Autowired private StudyGroupMapper groupMapper;
     @Autowired private StudyGroupMemberMapper memberMapper;
+    @Autowired private StudentMapper studentMapper;
 
     // ==================== 积分规则 ====================
     private static final int BASE_TASK_POINTS = 10;
@@ -79,6 +80,8 @@ public class IncentiveServiceImpl implements IncentiveService {
     @Override
     @Transactional
     public int dailyCheckin(String studentId) {
+        if (studentMapper.selectByIdForUpdate(studentId) == null) throw new ResourceNotFoundException("学生不存在");
+        if (recordMapper.countTodayCheckin(studentId) > 0) return 0;
         StudentPoints sp = getOrCreatePoints(studentId);
         int points = CHECKIN_POINTS + sp.getCurrentStreak() / 2; // 连续天数/2 加成
         sp.setTotalPoints(sp.getTotalPoints() + points);
@@ -135,7 +138,7 @@ public class IncentiveServiceImpl implements IncentiveService {
     @Override
     @Transactional
     public StudyGroup joinGroup(String studentId, String inviteCode) {
-        StudyGroup group = groupMapper.selectByInviteCode(inviteCode);
+        StudyGroup group = groupMapper.selectByInviteCodeForUpdate(inviteCode);
         if (group == null) throw new RuntimeException("邀请码无效或小组已解散");
         if (group.getCurrentMembers() >= group.getMaxMembers())
             throw new RuntimeException("小组已满员（" + group.getMaxMembers() + "人）");
@@ -159,7 +162,7 @@ public class IncentiveServiceImpl implements IncentiveService {
     @Override
     @Transactional
     public void leaveGroup(String studentId, Long groupId) {
-        StudyGroup group = groupMapper.selectById(groupId);
+        StudyGroup group = groupMapper.selectByIdForUpdate(groupId);
         if (group == null) return;
         int deleted = memberMapper.deleteByGroupAndStudent(groupId, studentId);
         if (deleted == 0) {
@@ -170,6 +173,7 @@ public class IncentiveServiceImpl implements IncentiveService {
         int remaining = memberMapper.countByGroupId(groupId);
         if (remaining == 0) {
             group.setIsActive(false);
+            groupMapper.deactivate(groupId);
         }
     }
 

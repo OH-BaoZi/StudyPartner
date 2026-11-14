@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 
 /** 数字与时间范围由服务端确定；模型只解读已提供的练习依据，不写入学习计划。 */
 @Service
+@lombok.extern.slf4j.Slf4j
 public class LearningReportService {
     private static final Map<String, String> TYPE_LABELS = new LinkedHashMap<>();
     static {
@@ -93,30 +94,35 @@ public class LearningReportService {
         if (scoped.isEmpty()) return report;
 
         // 缓存包含本期全部记录的内容指纹：新增练习或修改反馈后不会沿用旧报告。
-        String cacheKey = "learning:report:v1:" + studentId + ":" + period + ":"
+        String cacheKey = "learning:report:v2:" + studentId + ":" + period + ":"
                 + DigestUtils.md5DigestAsHex(JSON.toJSONBytes(List.of(scoped, history, report.getEndDate())));
         JSONObject cached = readAnalysis(cacheKey);
         try {
             if (cached != null && applyAnalysis(report, cached)) return report;
         } catch (RuntimeException ignored) { /* 过期或损坏的缓存按未命中处理。 */ }
         if (!analyze) return report;
-        try {
-            List<Map<String, Object>> messages = List.of(
-                    Map.of("role", "system", "content", analysisPrompt()),
-                    Map.of("role", "user", "content", JSON.toJSONString(Map.of(
-                            "period", period.name(), "statistics", report.getStatistics(), "evidence", report.getEvidence()))));
-            AiModelClient.AiModelResponse result = ai.chat(messages, null, null, 0.2, true);
-            if (result != null && result.success() && result.content() != null) {
-                JSONObject analysis = JSON.parseObject(result.content());
-                if (applyAnalysis(report, analysis)) {
-                    writeAnalysis(cacheKey, analysis);
-                    return report;
+        for (int attempt=0; attempt<2; attempt++) {
+            try {
+                List<Map<String,Object>> messages = List.of(
+                        Map.of("role", "system", "content", analysisPrompt()),
+                        Map.of("role", "user", "content", JSON.toJSONString(Map.of("period", period.name(),
+                                "statistics", report.getStatistics(), "evidence", report.getEvidence(),
+                                "previousValidation", Objects.toString(report.getAnalysisReason(), "NONE")))));
+                AiModelClient.AiModelResponse result = ai.chat(messages, null, null, 0.2, true);
+                if (result==null || !result.success() || result.content()==null) {
+                    report.setAnalysisReason("MODEL_UNAVAILABLE");
+                } else {
+                    String text = result.content().strip().replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
+                    JSONObject analysis = JSON.parseObject(text);
+                    if (applyAnalysis(report, analysis)) { writeAnalysis(cacheKey, analysis); return report; }
                 }
+            } catch (RuntimeException error) {
+                report.setAnalysisReason("INVALID_JSON");
+                log.warn("报告AI分析失败 period={} attempt={} reason={} type={}", period, attempt+1, report.getAnalysisReason(), error.getClass().getSimpleName());
             }
-        } catch (RuntimeException ignored) {
-            // 模型或格式失败时，保留已经完成的事实报告，不覆盖有效内容。
+            log.info("报告AI分析回退 period={} attempt={} reason={}", period, attempt+1, report.getAnalysisReason());
         }
-        report.setNotice("AI 深入分析暂时不可用，已保留基于真实记录的数据报告，可稍后重试。");
+        report.setNotice("AI 解读暂未通过可用性或依据校验，已保留基于真实记录的数据报告，可稍后重试。时长仅汇总已记录值，缺失时长不估算。");
         return report;
     }
 
@@ -240,16 +246,18 @@ public class LearningReportService {
     }
 
     private boolean applyAnalysis(LearningReportDTO report, JSONObject analysis) {
-        if (analysis == null) return false;
+        if (analysis == null) return reject(report, "INVALID_SCHEMA");
         Set<Long> available = report.getEvidence().stream().map(Evidence::getRecordId).collect(Collectors.toSet());
         Map<String, Section> additions = new HashMap<>();
         for (String key : List.of("problems", "nextSteps")) {
             JSONObject item = analysis.getJSONObject(key);
-            if (item == null || !(item.get("content") instanceof String content) || content.isBlank() || content.length() > 600
-                    || UNSUPPORTED_CLAIM.matcher(content).find() || !safety.sanitizeOutput(content).isAllowed()) return false;
-            if (item.getJSONArray("evidenceIds") == null) return false;
+            if (item == null || !(item.get("content") instanceof String content) || content.isBlank() || content.length()>600)
+                return reject(report, "INVALID_SCHEMA");
+            if (UNSUPPORTED_CLAIM.matcher(content).find()) return reject(report, "UNSUPPORTED_CLAIM");
+            if (!safety.sanitizeOutput(content).isAllowed()) return reject(report, "UNSAFE_CONTENT");
+            if (item.getJSONArray("evidenceIds")==null) return reject(report, "MISSING_EVIDENCE");
             List<Long> ids = item.getJSONArray("evidenceIds").toJavaList(Long.class);
-            if (ids.isEmpty() || !available.containsAll(ids)) return false;
+            if (ids.isEmpty() || !available.containsAll(ids)) return reject(report, "INVALID_EVIDENCE");
             additions.put(key, new Section(key, "", content, ids.stream().distinct().toList()));
         }
         report.getSections().forEach(section -> {
@@ -261,9 +269,12 @@ public class LearningReportService {
             }
         });
         report.setMode("AI");
+        report.setAnalysisReason(null);
         report.setNotice("AI 解读参考了下方列出的本期练习记录；建议尚未保存为学习计划。");
         return true;
     }
+
+    private boolean reject(LearningReportDTO report, String code) { report.setAnalysisReason(code); return false; }
 
     private String analysisPrompt() {
         return "你是英语学伴，使用中文为学生解读学习报告。仅以用户消息中的统计及练习依据为事实。"
@@ -273,7 +284,7 @@ public class LearningReportService {
                 + "没有证据的能力应说暂无足够依据；不臆测错因，不根据一次表现断言能力，不声称保存了计划。"
                 + "只输出JSON：{\"problems\":{\"content\":\"具体问题解读\",\"evidenceIds\":[实际recordId]},"
                 + "\"nextSteps\":{\"content\":\"具体复盘与练习步骤\",\"evidenceIds\":[实际recordId]}}。"
-                + "两个content各约八十至一百五十字，用自然分段，不用Markdown或数字编号。引用仅用提供的recordId。";
+                + "两个content各约八十至一百五十字，用自然分段，不用Markdown、阿拉伯数字或数量表述（如一次、两题）。步骤用先、再、最后表达。不要在content中写记录编号；引用仅放evidenceIds，用提供的recordId。";
     }
 
     private JSONObject readAnalysis(String key) {

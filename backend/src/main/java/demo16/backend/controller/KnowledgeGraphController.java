@@ -3,28 +3,22 @@ package demo16.backend.controller;
 import demo16.backend.common.Result;
 import demo16.backend.dto.*;
 import demo16.backend.entity.KnowledgeGraph;
-import demo16.backend.entity.StudentKnowledgeMastery;
 import demo16.backend.service.KnowledgeGraphService;
 import demo16.backend.service.KnowledgeMasteryService;
-import demo16.backend.service.AI.KnowledgeGraphAI;
 import demo16.backend.vo.knowledge.StudentMasteryVO;
 import demo16.backend.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/knowledge-graph")
 @RequiredArgsConstructor
 public class KnowledgeGraphController {
 
     private final KnowledgeGraphService kgService;
-
-    private final KnowledgeGraphAI knowledgeGraphAI;
 
     private final KnowledgeMasteryService masteryService;
     private final CurrentUser currentUser;
@@ -132,37 +126,4 @@ public class KnowledgeGraphController {
         return Result.success(kgService.deleteKnowledge(knowledgeId));
     }
 
-    // -------------------- AI 构建接口 --------------------
-
-    /** AI 从题库抽取知识点 */
-    @PostMapping("/ai/extract")
-    public Result<Map<String, Object>> aiExtract() {
-        currentUser.requireAdmin();
-        log.info("AI抽取知识点（题库）");
-        return Result.success(knowledgeGraphAI.extractFromQuestionBank());
-    }
-
-    /** AI 推断知识点关系（前驱/关联） */
-    @PostMapping("/ai/relations")
-    public Result<Map<String, Object>> aiRelations() {
-        currentUser.requireAdmin();
-        log.info("AI推断知识点关系");
-        return Result.success(knowledgeGraphAI.buildRelations());
-    }
-
-    /** 将题目关联到图谱节点 */
-    @PostMapping("/ai/link")
-    public Result<Map<String, Object>> aiLink() {
-        currentUser.requireAdmin();
-        log.info("题目关联知识图谱");
-        return Result.success(knowledgeGraphAI.linkQuestionsToGraph());
-    }
-
-    /** 一键全流程：抽取 -> 关系 -> 关联 */
-    @PostMapping("/ai/sync")
-    public Result<Map<String, Object>> aiSync() {
-        currentUser.requireAdmin();
-        log.info("知识图谱AI全流程同步");
-        return Result.success(knowledgeGraphAI.syncAll());
-    }
 }

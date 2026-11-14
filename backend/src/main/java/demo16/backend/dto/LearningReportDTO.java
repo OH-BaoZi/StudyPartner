@@ -14,6 +14,7 @@ public class LearningReportDTO {
     private String generatedAt;
     private String mode = "DATA";
     private String notice;
+    private String analysisReason;
     private String summary;
     private Statistics statistics;
     private List<Section> sections;

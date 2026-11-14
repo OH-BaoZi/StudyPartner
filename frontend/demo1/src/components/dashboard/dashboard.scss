@@ -192,22 +192,57 @@
   }
 }
 
+.weak-description {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
 .weak-list {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  span {
-    padding: 8px 10px;
-    border: 1px solid var(--border-light);
-    font-size: 13px;
-  }
+.weak-item {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  font-size: 13px;
+}
 
-  b {
-    margin-left: 6px;
-    color: #b45309;
-    font-variant-numeric: tabular-nums;
-  }
+.weak-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 10px;
+}
+
+.weak-name {
+  overflow-wrap: anywhere;
+}
+
+.weak-mastery {
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+
+  b { color: #b45309; }
+}
+
+.weak-evidence,
+.weak-sample-note {
+  margin: 8px 0 0;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .progress-value {

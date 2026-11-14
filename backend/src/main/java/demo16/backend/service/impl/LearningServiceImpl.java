@@ -19,7 +19,7 @@ import demo16.backend.service.LearningService;
 import demo16.backend.service.PlanReflectionService;
 import demo16.backend.service.LearningMemoryService;
 import demo16.backend.service.LearningWorkflowStateService;
-import demo16.backend.service.cache.ProfileCacheService;
+import demo16.backend.application.student.StudentProfileService;
 import com.alibaba.fastjson2.JSON;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +59,13 @@ public class LearningServiceImpl implements LearningService {
     @Autowired
     private LearningWorkflowStateService learningWorkflowStateService;
     @Autowired
-    private ProfileCacheService profileCacheService;
+    private StudentProfileService studentProfileService;
+    @Autowired private demo16.backend.service.learning.ExpressionSubmissionService expressions;
+    @Autowired
+    private demo16.backend.service.learning.FreePracticeService freePractices;
+    @Autowired
+    private demo16.backend.service.learning.VocabularySubmissionService vocabularySubmissions;
+    @Autowired private demo16.backend.service.chat.OperationRequestService operations;
 
     //设置默认分类
     private static final Map<String, String> SECTION_NAME = new HashMap<>();
@@ -164,20 +170,59 @@ public class LearningServiceImpl implements LearningService {
     public TaskResultDTO startTask(StartTaskDTO dto) {
         log.info("学生 {} 开始任务 {}", dto.getStudentId(), dto.getTaskId());
 
-        PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
+        var claim = operations.claim(dto.getStudentId(), "TASK_START", dto.getTaskId().toString(), dto.getTaskId().toString(), false);
+        PlanTask task = planTaskMapper.selectOwnedForUpdate(dto.getTaskId(), dto.getStudentId());
         if (task == null) throw new ResourceNotFoundException("任务不存在");
 
-        if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "IN_PROGRESS", null) == 0) {
-            throw new ResourceNotFoundException("任务不存在");
+        if ("COMPLETED".equals(task.getStatus())) throw new demo16.backend.common.RequestConflictException("任务已完成，请查看学习记录");
+        LearningPlan active = requireOwnedPlan(task.getPlanId(), dto.getStudentId());
+        if (!Boolean.TRUE.equals(active.getIsActive()) || "SKIPPED".equals(task.getStatus()))
+            throw new demo16.backend.common.RequestConflictException("计划已调整，请刷新学习中心");
+        if (claim.replayed()) {
+            TaskResultDTO saved = JSON.parseObject(claim.request().getResultJson(), TaskResultDTO.class);
+            if ("VOCABULARY".equals(task.getTaskType())) {
+                // 旧测验快照需重新发放单词；已有单词快照保持原词表并补齐发放账本。
+                if (saved.getMaterial() instanceof List<?> words && !words.isEmpty()) {
+                    issueVocabularyTask(task, saved);
+                    operations.complete(claim.request(), JSON.toJSONString(saved));
+                    return saved;
+                }
+            } else if (expressions.matchesTaskMode(task, saved)) return saved;
         }
 
         StudentProfile profile = null;
         try {
-            profile = profileCacheService.getProfileWithCache(task.getStudentId());
+            profile = studentProfileService.getLatestByStudentId(task.getStudentId());
         } catch (Exception e) {
             log.warn("获取学生学情失败，使用通用难度出题: {}", e.getMessage());
         }
-        return functionDispatcher.dispatchPrepare(task, profile);
+        if (java.util.Set.of("SPEAKING", "WRITING").contains(task.getTaskType())) {
+            TaskResultDTO expression = expressions.prepareTask(task, profile);
+            if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "IN_PROGRESS", null) != 1)
+                throw new IllegalStateException("任务状态保存失败");
+            operations.complete(claim.request(), JSON.toJSONString(expression));
+            return expression;
+        }
+        TaskResultDTO prepared = functionDispatcher.dispatchPrepare(task, profile);
+        if ("VOCABULARY".equals(task.getTaskType())) {
+            issueVocabularyTask(task, prepared);
+        } else if (java.util.Set.of("GRAMMAR", "LISTENING", "READING").contains(task.getTaskType())) {
+            Map<String, Object> issued = freePractices.issue(dto.getStudentId(), task.getTaskType(), prepared.getQuestions(), prepared.getMaterial() == null ? Map.of() : JSON.parseObject(JSON.toJSONString(prepared.getMaterial())), task.getId());
+            prepared.setPracticeId(issued.get("practiceId").toString());
+            prepared.setQuestions(JSON.<Map<String, Object>>parseArray(JSON.toJSONString(issued.get("questions")), (java.lang.reflect.Type) Map.class));
+        }
+
+        if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "IN_PROGRESS", null) == 0)
+            throw new ResourceNotFoundException("任务不存在");
+        operations.complete(claim.request(), JSON.toJSONString(prepared));
+        return prepared;
+    }
+
+    private void issueVocabularyTask(PlanTask task, TaskResultDTO prepared) {
+        List<Word> words = JSON.parseArray(JSON.toJSONString(prepared.getMaterial()), Word.class);
+        prepared.setMaterial(vocabularySubmissions.issueTask(task.getStudentId(), task.getId(), words));
+        prepared.setQuestions(null);
+        prepared.setPracticeId(null);
     }
 
     @Override
@@ -186,6 +231,8 @@ public class LearningServiceImpl implements LearningService {
 
         PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
         if (task == null) throw new ResourceNotFoundException("任务不存在");
+        if (java.util.Set.of("GRAMMAR", "LISTENING", "READING", "VOCABULARY", "WRITING", "TRANSLATION", "SPEAKING").contains(task.getTaskType()))
+            throw new IllegalArgumentException("请使用可信练习提交接口");
         if ("COMPLETED".equalsIgnoreCase(task.getStatus())) {
             LearningRecord existing = learningRecordMapper.selectLatestByTaskAndStudent(
                     dto.getTaskId(), dto.getStudentId());
@@ -243,33 +290,7 @@ public class LearningServiceImpl implements LearningService {
     @Override
     @Transactional
     public LearningRecord submitSpeech(SpeechSubmissionDTO dto) {
-        log.info("学生{} 提交口语{}", dto.getStudentId(), dto.getTaskId());
-        //如果提供了taskId，更新任务状态
-        if (dto.getTaskId() != null){
-            PlanTask task = planTaskMapper.selectByIdAndStudentId(dto.getTaskId(), dto.getStudentId());
-            if (task == null) throw new ResourceNotFoundException("任务不存在");
-            Integer score = dto.getTranscriptScore();
-            if (planTaskMapper.updateTaskStatusOwned(task.getId(), dto.getStudentId(), "COMPLETED", score) == 0) {
-                throw new ResourceNotFoundException("任务不存在");
-            }
-        }
-
-        LearningRecord record = new LearningRecord();
-        record.setStudentId(dto.getStudentId());
-        record.setTaskId(dto.getTaskId());
-        record.setTaskType("SPEAKING");
-        record.setContent(dto.getTranscript());
-        record.setScore(dto.getTranscriptScore());
-        record.setDuration(dto.getDurationSeconds() != null ? dto.getDurationSeconds() / 60 : 0);
-        record.setCorrectCount(null);
-        record.setTotalCount(null);
-        record.setAiFeedback(dto.getSuggestion());
-        learningRecordMapper.insertRecord(record);
-        recordTaskMemory(record);
-
-        updateProfileAfterTask(record);
-
-        return record;
+        throw new IllegalArgumentException("请通过服务端口语文本评价接口提交，客户端评分不作为学习依据");
     }
 
     private void updateProfileAfterTask(LearningRecord record) {

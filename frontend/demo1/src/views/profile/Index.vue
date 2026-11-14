@@ -121,6 +121,10 @@ const handleSave = async () => {
 }
 
 const handleChangePwd = async () => {
+  if (!pwdForm.newPassword || pwdForm.newPassword.length < 8 || new TextEncoder().encode(pwdForm.newPassword).length > 72) {
+    ElMessage.warning('密码至少8个字符，UTF-8长度不超过72字节')
+    return
+  }
   if (pwdForm.newPassword !== pwdForm.confirmPassword) {
     ElMessage.warning('两次密码不一致')
     return

@@ -40,6 +40,9 @@ public class WrongQuestionController {
     private CurrentUser currentUser;
     @Autowired
     private WrongQuestionPracticeService practiceService;
+    @Autowired private demo16.backend.service.learning.ListeningContentService listeningContent;
+    @Autowired private demo16.backend.service.learning.ObjectiveContentService objectiveContent;
+    @Autowired private demo16.backend.mapper.LearningMaterialMapper materials;
     @Autowired
     private demo16.backend.service.wrong.WrongQuestionDraftService draftService;
     @Autowired
@@ -144,16 +147,17 @@ public class WrongQuestionController {
         if (wq == null) {
             return Result.notFound("错题不存在");
         }
-        String prompt = buildSimilarPrompt(wq);
-        Map<String, Object> aiResponse = aiService.callChatAPI(studentId, "similar_question", prompt);
-        if (aiResponse == null || !Boolean.TRUE.equals(aiResponse.get("success"))) {
-            return Result.error("同类题生成失败，请稍后重试");
+        if ("LISTENING".equals(wq.getPracticeType())) {
+            if (wq.getMaterialId()==null) return Result.error("听力错题未关联材料，请重练原题");
+            var list = materials.selectBatchIds(List.of(wq.getMaterialId()));
+            if (list.isEmpty()) return Result.error("原听力材料不可用");
+            var prepared = listeningContent.prepare(list.get(0), "听力同类题练习");
+            var questions = JSON.<Map<String,Object>>parseArray(JSON.toJSONString(prepared.get("questions")), (java.lang.reflect.Type)Map.class);
+            var candidate = questions.stream().filter(q -> !wq.getStem().equals(q.get("stem"))).findFirst();
+            if (candidate.isEmpty()) return Result.error("此音频暂无可核对的同类题，请重练原题");
+            return Result.success(practiceService.issueSimilar(studentId, id, candidate.get()));
         }
-        Map<String, Object> question = toMap(JsonTolerance.tryParseObject(String.valueOf(aiResponse.get("content"))));
-        if (question == null || question.get("stem") == null || String.valueOf(question.get("stem")).isBlank()) {
-            return Result.error("同类题解析失败，请重试");
-        }
-        return Result.success(practiceService.issueSimilar(studentId, id, question));
+        return Result.success(practiceService.issueSimilar(studentId, id, objectiveContent.generateSimilar(studentId, wq)));
     }
 
     /** 仅题库有可信原题记录时允许原题判分。 */

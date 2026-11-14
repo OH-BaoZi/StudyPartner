@@ -23,11 +23,13 @@ class WrongQuestionPracticeServiceTest {
     WrongQuestionService wrongService = mock(WrongQuestionService.class);
     LearningRecordMapper records = mock(LearningRecordMapper.class);
     LearningMemoryService memories = mock(LearningMemoryService.class);
+    OperationRequestMapper requests = mock(OperationRequestMapper.class);
+    PlanReflectionService reflection = mock(PlanReflectionService.class);
     WrongQuestionPracticeService service;
     WrongQuestion wrong;
 
     @BeforeEach void setup() {
-        service = new WrongQuestionPracticeService(practices, wrongs, questions, mastery, wrongService, records, memories);
+        service = new WrongQuestionPracticeService(practices, wrongs, questions, mastery, wrongService, records, memories, mock(demo16.backend.service.learning.QuestionKnowledgeService.class), reflection, mock(KnowledgeGraphMapper.class), requests);
         wrong = new WrongQuestion();
         wrong.setId(7L); wrong.setStudentId("s1"); wrong.setStem("original"); wrong.setKnowledgeId("kg1");
         wrong.setKnowledgeName("虚拟语气"); wrong.setStatus("UNRESOLVED"); wrong.setWrongCount(1);
@@ -72,6 +74,24 @@ class WrongQuestionPracticeServiceTest {
         assertThrows(IllegalArgumentException.class,()->service.issueOriginal("s1",7L));
         verify(practices,never()).insert(any());
     }
+    @Test void generatedReadingOriginalKeepsItsPassageAndTrustedExplanation() {
+        wrong.setStem("The library opens on Monday.\n\nWhen does it open?");
+        wrong.setOptions("[\"A. Monday\",\"B. Friday\"]");
+        when(wrongs.selectByIdAndStudentId(7L,"s1")).thenReturn(wrong);
+        when(practices.insert(any())).thenReturn(1);
+        when(requests.selectIssuedPracticeSnapshots("s1",wrong.getStem())).thenReturn(List.of(JSON.toJSONString(Map.of("questions",List.of(Map.of(
+                "stem","When does it open?","repracticeStem",wrong.getStem(),"options",List.of("A. Monday","B. Friday"),
+                "answer","A","explanation","The source says Monday."))))));
+        var issued=service.issueOriginal("s1",7L);
+        assertEquals(wrong.getStem(),((Map<?,?>)issued.get("question")).get("stem"));
+        verify(practices).insert(argThat(p -> "A".equals(p.getCorrectAnswer()) && "The source says Monday.".equals(p.getAnalysis())));
+    }
+    @Test void repracticePreservesTheScoredDimensionForReportsAndReflection() {
+        ready(practice("SIMILAR"));writes();wrong.setPracticeType("VOCABULARY");
+        service.submit("s1",7L,answer("B"));
+        verify(records).insertRecord(argThat(r -> "VOCABULARY".equals(r.getTaskType())));
+        verify(reflection).updateFromTaskResult("s1","VOCABULARY",100);
+    }
     @Test void ignoresForgedCorrectAnswerAndDifficulty() {
         ready(practice("ORIGINAL"));
         when(wrongs.selectByIdAndStudentId(7L,"s1")).thenReturn(wrong);
@@ -113,7 +133,7 @@ class WrongQuestionPracticeServiceTest {
         ready(practice("SIMILAR"));when(wrongs.selectByIdAndStudentId(7L,"s1")).thenReturn(wrong);
         WrongQuestion child=new WrongQuestion();child.setId(8L);
         when(wrongService.recordWrong(eq("s1"),eq("RE_PRACTICE"),isNull(),eq("variant"),anyString(),
-                eq("A"),eq("B"),anyString(),eq("虚拟语气"),eq(3))).thenReturn(child);
+                eq("A"),eq("B"),anyString(),eq("虚拟语气"),eq(3),isNull(),isNull())).thenReturn(child);
         when(mastery.updateMasteryWithDelta("s1","kg1",0,1,3)).thenReturn(new MasteryDeltaDTO("kg1",null,50,40,false));
         when(records.insertRecord(any())).thenAnswer(call -> { ((demo16.backend.entity.LearningRecord) call.getArgument(0)).setId(101L); return 1; });when(practices.complete(any())).thenReturn(1);
         assertEquals(8L,service.submit("s1",7L,answer("A")).get("resultWrongQuestionId"));
@@ -149,7 +169,7 @@ class WrongQuestionPracticeServiceTest {
         when(wrongs.selectByIdAndStudentId(7L,"s1")).thenReturn(wrong);
         WrongQuestion child=new WrongQuestion();child.setId(8L);
         when(wrongService.recordWrong(anyString(),anyString(),isNull(),anyString(),anyString(),anyString(),
-                anyString(),anyString(),anyString(),anyInt())).thenReturn(child);
+                anyString(),anyString(),anyString(),anyInt(),isNull(),isNull())).thenReturn(child);
         when(mastery.updateMasteryWithDelta("s1","kg1",0,1,3)).thenReturn(new MasteryDeltaDTO("kg1",null,50,40,false));
         when(records.insertRecord(any())).thenAnswer(call -> { ((demo16.backend.entity.LearningRecord) call.getArgument(0)).setId(101L); return 1; });when(practices.complete(any())).thenReturn(1);
         assertEquals(false,service.submit("s1",7L,answer("had")).get("correct"));

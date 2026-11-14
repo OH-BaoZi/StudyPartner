@@ -75,7 +75,7 @@ class DiagnosisFailureSafetyTest {
         old.setStudentId("s1"); old.setGrammarScore(50); old.setListeningScore(72);
         old.setWeaknesses("[\"听力\"]"); old.setDailyMinutes(30);
         StudentProfileService profiles = mock(StudentProfileService.class);
-        when(profiles.getByStudentId("s1")).thenReturn(old);
+        when(profiles.getLatestByStudentId("s1")).thenReturn(old);
         DiagnosisHistoryService history = mock(DiagnosisHistoryService.class);
         StudentProfile result = service(ai, profiles, history).diagnoseByFile(request());
         assertEquals(65, result.getGrammarScore()); assertEquals(72, result.getListeningScore());

@@ -103,7 +103,7 @@ public class SpeakingTool implements LearningTool {
                 return content.trim();
             }
         }
-        return "Describe your favorite hobby and explain why you enjoy it. Include details about when you started, how often you do it, and what makes it special to you.";
+        throw new IllegalStateException("口语题目生成暂不可用，请保留当前内容后重试");
     }
 
     /**
@@ -111,6 +111,10 @@ public class SpeakingTool implements LearningTool {
      */
     public Map<String, Object> generateTopicWithProfile(String taskTitle, StudentProfile profile) {
         String mode = LearningTaskMode.resolve("SPEAKING", taskTitle);
+        if ("READ_ALOUD".equals(mode)) {
+            PlanTask task = new PlanTask(); task.setTaskTitle(taskTitle);
+            return Map.of("topic", generateReadingPassage(task, profile), "translation", "请朗读并核对转写文本，评价只依据文本。", "mode", mode);
+        }
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名专业的英语口语考官。请根据学生学情和任务要求生成一个英语口语话题，并给出准确的中文翻译。\n\n");
 
@@ -146,8 +150,6 @@ public class SpeakingTool implements LearningTool {
         prompt.append("{\"topic\":\"Describe a memorable trip you have taken. Explain why it was memorable.\",\"translation\":\"描述一次你难忘的旅行，并解释它为什么令你难忘。\"}\n");
         prompt.append("{\"topic\":\"What are the advantages and disadvantages of studying online?\",\"translation\":\"在线学习有哪些优点和缺点？\"}\n");
 
-        String fallbackTopic = "Describe your favorite hobby and explain why you enjoy it. Include details about when you started, how often you do it, and what makes it special to you.";
-        String fallbackTranslation = "描述你最喜欢的爱好，并解释你为什么喜欢它。请说明你是什么时候开始的、多久做一次，以及它为什么对你很特别。";
         try {
             Map<String, Object> resp = aiService.callChatAPI(prompt.toString());
             if (resp != null && Boolean.TRUE.equals(resp.get("success"))) {
@@ -160,11 +162,7 @@ public class SpeakingTool implements LearningTool {
         } catch (Exception e) {
             log.warn("AI 生成口语话题失败: {}", e.getMessage());
         }
-        Map<String, Object> fallback = new HashMap<>();
-        fallback.put("topic", fallbackTopic);
-        fallback.put("translation", fallbackTranslation);
-        fallback.put("mode", mode);
-        return fallback;
+        throw new IllegalStateException("口语题目生成暂不可用，请保留当前内容后重试");
     }
 
     private Map<String, Object> parseTopicWithTranslation(String content, String mode) {
@@ -239,7 +237,7 @@ public class SpeakingTool implements LearningTool {
         prompt.append("【学生水平】").append(ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null)).append("\n\n");
         prompt.append("【要求】\n");
         prompt.append("1. 短文长度和词汇难度必须严格匹配上述学生水平，小学阶段使用简单句和基础词汇，不要出现四六级难度表达\n");
-        prompt.append("2. 内容连贯有意义（可以是故事片段、观点论述、场景描述等）\n");
+        prompt.append("2. 内容连贯有意义，必须是完整短文，至少八十个英文单词和三个完整句子，不能返回提问、练习要求或话题提示\n");
         prompt.append("3. 包含多种语音现象（连读、重音、语调变化）\n");
         prompt.append("4. 只返回短文文本，不要任何额外说明或标题\n");
 
@@ -247,12 +245,13 @@ public class SpeakingTool implements LearningTool {
             Map<String, Object> resp = aiService.callChatAPI(prompt.toString());
             if (resp != null && Boolean.TRUE.equals(resp.get("success"))) {
                 String content = resp.get("content").toString().trim();
-                if (!content.isEmpty()) return content;
+                if (content.split("\\s+").length >= 80 && content.split("[.!?]+").length >= 3
+                        && !content.contains("?") && !content.contains("？")) return content;
             }
         } catch (Exception e) {
             log.warn("AI 生成朗读短文失败: {}", e.getMessage());
         }
-        return "Technology has changed the way we live and work. From smartphones to artificial intelligence, new innovations appear every day. Many people believe that these changes make life easier, while others worry about their impact on jobs and privacy. However, one thing is clear: we must learn to adapt to this rapidly changing world. By staying curious and open-minded, we can make the most of what technology has to offer.";
+        throw new IllegalStateException("朗读短文生成未通过完整性检查，请重新生成");
     }
 
     private Map<String, Object> evaluateByAI(PlanTask task, String transcript) {

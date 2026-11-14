@@ -42,6 +42,8 @@ class WrongQuestionServiceTest {
     @BeforeEach
     void setUp() {
         service = new WrongQuestionService(wrongQuestionMapper, kgMapper);
+        org.mockito.Mockito.lenient().when(wrongQuestionMapper.insert(any())).thenReturn(1);
+        org.mockito.Mockito.lenient().when(wrongQuestionMapper.update(any())).thenReturn(1);
     }
 
     private KnowledgeGraph node(String id, String name) {
@@ -144,5 +146,38 @@ class WrongQuestionServiceTest {
         List<WrongQuestion> list = service.dueList("s1", 5);
         assertEquals(1, list.size());
         assertEquals(9L, list.get(0).getId());
+    }
+
+    @Test
+    void listeningKeepsMaterialAndDoesNotMergeDifferentRecordingsWithSameStem() {
+        String options = "[\"A. first\",\"B. second\"]";
+        WrongQuestion saved = service.recordWrong("s1", WrongQuestion.SOURCE_TASK_SUBMIT, null,
+                "What does the man mean?", options, "A", "B", null, null, 3,
+                "LISTENING", 31L);
+
+        assertEquals("LISTENING", saved.getPracticeType());
+        assertEquals(31L, saved.getMaterialId());
+        verify(wrongQuestionMapper).selectListeningByMaterial("s1", "What does the man mean?", options, 31L);
+        verify(wrongQuestionMapper, org.mockito.Mockito.never()).selectByStudentAndStem(anyString(), anyString());
+        verify(wrongQuestionMapper).insert(saved);
+    }
+
+    @Test
+    void listeningRepeatKeepsMaterialAndRefreshesSameMistake() {
+        WrongQuestion existing = new WrongQuestion();
+        existing.setId(7L);
+        existing.setStudentId("s1");
+        existing.setPracticeType("LISTENING");
+        existing.setMaterialId(31L);
+        existing.setWrongCount(1);
+        when(wrongQuestionMapper.selectListeningByMaterial("s1", "same stem", "[]", 31L)).thenReturn(existing);
+
+        WrongQuestion saved = service.recordWrong("s1", WrongQuestion.SOURCE_TASK_SUBMIT, null,
+                "same stem", "[]", "A", "B", null, null, 3, "LISTENING", 31L);
+
+        assertEquals(2, saved.getWrongCount());
+        assertEquals(31L, saved.getMaterialId());
+        verify(wrongQuestionMapper).update(existing);
+        verify(wrongQuestionMapper, org.mockito.Mockito.never()).insert(any());
     }
 }

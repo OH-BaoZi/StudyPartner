@@ -120,7 +120,10 @@ const router = createRouter({
 // 已有未登录提示的入口页允许访客停留，由页面按钮打开登录弹窗。
 // 其余功能页仍需登录，登录后按 redirect 参数回跳。
 const PUBLIC_PREFIXES = ['/diagnosis', '/auth']
-const GUEST_PREVIEW_ROUTES = new Set(['Diagnosis', 'Chat', 'PlanOverview', 'LearningTasks', 'Points', 'Group'])
+const GUEST_PREVIEW_ROUTES = new Set([
+  'Diagnosis', 'Chat', 'PlanOverview', 'LearningTasks', 'WrongQuestions',
+  'KnowledgeGraph', 'LearningReport', 'Points', 'Group'
+])
 
 router.beforeEach((to) => {
   if (to.name === 'NotFound' || to.path === '/' || GUEST_PREVIEW_ROUTES.has(to.name) || PUBLIC_PREFIXES.some((p) => to.path.startsWith(p))) {

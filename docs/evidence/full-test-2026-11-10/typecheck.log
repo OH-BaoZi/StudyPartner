@@ -1,8 +1,0 @@
-
-> demo1@0.0.0 typecheck
-> tsc --noEmit && npm run typecheck:vue
-
-
-> demo1@0.0.0 typecheck:vue
-> node scripts/typecheck-vue.cjs --noEmit -p tsconfig.vue.json
-

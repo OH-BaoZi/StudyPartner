@@ -32,6 +32,7 @@ public class StudentServiceImpl implements StudentService {
     @Override
     @Transactional
     public Student register(StudentRegisterDTO dto) {
+        demo16.backend.security.PasswordPolicy.validate(dto.getPassword());
         // 检查用户名是否已存在
         if (existsByUsername(dto.getUsername())) {
             throw new RuntimeException("用户名已存在");
@@ -51,7 +52,7 @@ public class StudentServiceImpl implements StudentService {
         Student student = new Student();
         student.setId(UUID.randomUUID().toString().replace("-", "")); 
         student.setUsername(dto.getUsername());
-        // 密码加密（使用MD5，生产环境建议使用BCrypt）
+        // BCrypt 密码哈希
         student.setPassword(passwordEncoder.encode(dto.getPassword()));
         student.setNickname(dto.getNickname() != null ? dto.getNickname() : dto.getUsername());
         student.setEmail(dto.getEmail());
@@ -150,6 +151,7 @@ public class StudentServiceImpl implements StudentService {
     @Override
     @Transactional
     public void changePassword(String id, ChangePasswordDTO dto) {
+        demo16.backend.security.PasswordPolicy.validate(dto.getNewPassword());
         // 查询学生
         Student student = getById(id);
 
@@ -169,7 +171,7 @@ public class StudentServiceImpl implements StudentService {
     @Transactional
     public void delete(String id) {
         // 检查学生是否存在
-        getById(id);
+        if (studentMapper.selectByIdForUpdate(id) == null) throw new IllegalArgumentException("学生不存在");
 
         // 删除学生
         studentMapper.deleteById(id);

@@ -12,6 +12,8 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
 
     @Autowired
     private JwtUtil jwtUtil;
+    @Autowired
+    private demo16.backend.mapper.StudentMapper studentMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -45,8 +47,15 @@ public class JwtAuthenticationInterceptor implements HandlerInterceptor {
 
         //token有效 把学生id放入req中供后续使用
         String studentId = jwtUtil.getStudentIdFromToken(token);
+        var student = studentMapper.selectById(studentId);
+        if (student == null || !Integer.valueOf(1).equals(student.getStatus())) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"code\":401,\"message\":\"账号已失效，请重新登录\",\"data\":null}");
+            return false;
+        }
         request.setAttribute("studentId", studentId);
-        request.setAttribute("role", jwtUtil.getRoleFromToken(token));
+        request.setAttribute("role", student.getRole());
 
         return true;
     }

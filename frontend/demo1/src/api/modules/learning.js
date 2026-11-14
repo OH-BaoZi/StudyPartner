@@ -1,8 +1,12 @@
 import request from '../request'
 
 export const learningAPI = {
+  generateVocabularyQuestions: data => request.post('/api/learning/vocabulary/generate-questions', data),
+  submitFreeVocabulary: data => request.post('/api/learning/vocabulary/submit-free', data),
+  getTodayTasks: () => request.get('/api/learning/tasks/today'),
   // 获取计划总览
-  getActivePlanOverview: (studentId) => request.get(`/api/learning/plan/${studentId}`),
+  /** @returns {Promise<import('@/types/ability').AbilityPlanProgress | null>} */
+  getActivePlanOverview: (studentId, config = {}) => request.get(`/api/learning/plan/${studentId}`, config),
 
   // 获取分区列表
   getPlanSections: (planId) => request.get(`/api/learning/plan/${planId}/sections`),
@@ -13,8 +17,11 @@ export const learningAPI = {
   // 获取任务详情
   getTaskDetail: (taskId) => request.get(`/api/learning/task/${taskId}`),
 
+  // 已完成任务只读回看；未完成时返回 null。
+  getTaskResult: (taskId) => request.get(`/api/learning/task/${taskId}/result`, { skipErrorMessage: true }),
+
   // 开始任务
-  startTask: (data) => request.post('/api/learning/start', data),
+  startTask: (data, config) => request.post('/api/learning/start', data, config),
 
   // 提交任务
   submitTask: (data) => request.post('/api/learning/submit', data),
@@ -38,8 +45,10 @@ export const learningAPI = {
   submitReviewResult: (data) => request.post('/api/learning/vocabulary/review-result', data),
 
   // 获取学习记录
-  getRecords: (studentId, limit) =>
+  /** @returns {Promise<import('@/types/ability').AbilityLearningRecord[]>} */
+  getRecords: (studentId, limit, config = {}) =>
     request.get(`/api/learning/records/${studentId}`, {
+      ...config,
       params: { limit }
     }),
 
@@ -63,6 +72,9 @@ export const learningAPI = {
   generateListeningQuestions: (data) =>
     request.post('/api/learning/listening/generate-questions', data),
 
+  // 显式重练已完成的听力任务，重置完成状态并发放新一轮练习。
+  restartListeningTask: (data) => request.post('/api/learning/listening/restart', data),
+
   // AI 评估听力答案
   evaluateListeningAnswers: (data) =>
     request.post('/api/learning/listening/evaluate-answers', data),
@@ -78,8 +90,8 @@ export const learningAPI = {
   submitFreeGrammar: (data) => request.post('/api/learning/grammar/submit-free', data),
 
   // AI 生成阅读题目（自由模式）
-  generateReadingQuestions: (data) =>
-    request.post('/api/learning/reading/generate-questions', data),
+  generateReadingQuestions: (data, config) =>
+    request.post('/api/learning/reading/generate-questions', data, config),
 
   // 自由模式阅读提交
   submitFreeReading: (data) => request.post('/api/learning/reading/submit-free', data),
@@ -102,9 +114,9 @@ export const learningAPI = {
   // -------------------- AI 写作题目生成 --------------------
 
   // AI 生成写作题目（结合学情 + 考试类型）
-  generateWritingTopic: (studentId, taskName) =>
+  generateWritingTopic: (studentId, taskName, previousDetail) =>
     request.get('/api/learning/writing/generate-topic', {
-      params: { studentId, taskName }
+      params: { studentId, taskName, previousDetail }
     }),
 
   // -------------------- 学习统计 --------------------

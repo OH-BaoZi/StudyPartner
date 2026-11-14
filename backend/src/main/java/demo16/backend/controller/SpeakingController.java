@@ -11,7 +11,7 @@ public class SpeakingController {
     public SpeakingController(LearningController delegate) { this.delegate = delegate; }
     @GetMapping("/speaking/topic")
     public Result topic(@RequestParam(required = false) String studentId,
-                        @RequestParam(required = false) String taskId) { return delegate.generateSpeakingTopic(studentId, taskId); }
+                        @RequestParam(required = false) String taskName) { return delegate.generateSpeakingTopic(studentId, taskName); }
     @PostMapping("/speaking/evaluate")
     public Result evaluate(@RequestBody Map<String, Object> body) { return delegate.evaluateSpeaking(body); }
     @PostMapping("/speaking/submit")

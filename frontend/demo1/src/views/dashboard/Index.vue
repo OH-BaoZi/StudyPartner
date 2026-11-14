@@ -27,7 +27,7 @@
           </section>
 
           <LearningProgress :weak-points="weakPoints" :recent-progress="recentProgress" :mastery-state="dataState.mastery"
-            :progress-state="dataState.progress" @navigate="$router.push($event)" />
+            :assessed-count="assessedCount" :progress-state="dataState.progress" @navigate="$router.push($event)" />
         </div>
       </div>
     </section>
@@ -196,6 +196,7 @@ import { usePlanStore } from '@/stores/modules/plan'
 import { wrongQuestionsAPI } from '@/api/modules/wrongQuestions'
 import { kgAPI } from '@/api/modules/knowledgeGraph'
 import { learningAPI } from '@/api/modules/learning'
+import { summarizeKnowledgeMastery } from '@/utils/dashboardMastery'
 
 const router = useRouter()
 const userStore = useStudentStore()
@@ -208,8 +209,8 @@ const dueSummary = ref(null)
 const unresolvedWrong = ref(0)
 const avgMastery = ref(null)
 const learningStats = ref(null)
-const masteryList = ref([])
-const knowledgeNames = ref(new Map())
+const weakPoints = ref(/** @type {import('@/types/learning').WeakPoint[]} */ ([]))
+const assessedCount = ref(0)
 const dataState = ref({
   tasks: 'loading',
   review: 'loading',
@@ -245,17 +246,6 @@ const todayTasks = computed(() =>
     )
     .filter((item) => !planStore.isItemCompleted(item.slotId, item.moduleId))
     .slice(0, 4)
-)
-
-const weakPoints = computed(() =>
-  [...masteryList.value]
-    .filter((item) => item?.masteryLevel != null)
-    .sort((a, b) => a.masteryLevel - b.masteryLevel)
-    .slice(0, 3)
-    .map((item) => ({
-      ...item,
-      name: knowledgeNames.value.get(item.knowledgeId) || item.knowledgeId
-    }))
 )
 
 const recentProgress = computed(() => {
@@ -358,14 +348,13 @@ const loadDashboardData = async () => {
     }),
     loadPart('mastery', async () => {
       const [nodes, list] = await Promise.all([kgAPI.getAll(), kgAPI.getMastery(studentId)])
-      knowledgeNames.value = new Map(
-        (Array.isArray(nodes) ? nodes : []).map((node) => [node.knowledgeId || node.id, node.name])
+      const summary = summarizeKnowledgeMastery(
+        Array.isArray(list) ? list : [],
+        Array.isArray(nodes) ? nodes : []
       )
-      masteryList.value = Array.isArray(list) ? list : []
-      const levels = masteryList.value.map((item) => item.masteryLevel).filter((value) => value != null)
-      avgMastery.value = levels.length
-        ? Math.round(levels.reduce((sum, value) => sum + value, 0) / levels.length)
-        : null
+      weakPoints.value = summary.weakPoints
+      assessedCount.value = summary.assessedCount
+      avgMastery.value = summary.averageMastery
     }),
     loadPart('incentive', async () => {
       await incentiveStore.fetchPoints(studentId)

@@ -242,6 +242,11 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  // 回答增量、状态和辅助信息变化不接管用户的阅读位置。
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
   padding: 32px 24px;
   position: relative;
   background: transparent;
@@ -304,8 +309,7 @@
     }
   }
 
-  .agent-live-hint,
-  .agent-mini-hint {
+  .agent-live-hint {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -341,10 +345,23 @@
   }
 
   &.assistant {
+    .msg-content {
+      max-width: calc(100% - 40px);
+    }
+
     .msg-bubble {
+      width: 100%;
+      padding: 22px 24px;
       background: var(--bg-card);
       color: var(--text-1);
-      border: 1px solid var(--border-light);
+      border: 1px solid #dce3ed;
+      border-left: 3px solid #2b6de5;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+      font-size: 16px;
+      line-height: 1.85;
+      // 正文随内容自然展开，不使用截断或内部纵向滚动。
+      max-height: none;
+      overflow: visible;
     }
   }
 }
@@ -444,107 +461,6 @@
   color: #8a8f99;
 }
 
-/* ===== RAG 引用来源展示 ===== */
-/* 让"回答依据了什么资料"可见：编号与正文 [n] 对应，卡片可展开摘录或跳转来源 */
-.citations {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  border: 1px solid var(--border-light);
-  background: var(--bg-page);
-  padding: 8px 10px;
-  border-radius: 6px;
-}
-
-.citations-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #8a8f99;
-  letter-spacing: 0.3px;
-}
-
-.citations-count {
-  background: rgba(43, 109, 229, 0.1);
-  color: #2b6de5;
-  border-radius: 8px;
-  padding: 0 6px;
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.citation-card {
-  border-top: 1px dashed var(--border-light);
-  padding-top: 6px;
-  font-size: 12px;
-  color: #646a73;
-
-  &:first-of-type {
-    border-top: none;
-    padding-top: 0;
-  }
-
-  &.linked {
-    cursor: pointer;
-
-    .citation-title:hover {
-      color: #2b6de5;
-    }
-  }
-}
-
-.citation-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.citation-index {
-  color: #2b6de5;
-  font-weight: var(--fw-bold);
-  flex-shrink: 0;
-}
-
-.citation-title {
-  color: var(--text-1);
-  font-weight: 500;
-}
-
-.citation-tag {
-  font-size: 10px;
-  color: #8a8f99;
-  border: 1px solid var(--border-light);
-  border-radius: 4px;
-  padding: 0 4px;
-  flex-shrink: 0;
-}
-
-.citation-toggle {
-  margin-left: auto;
-  font-size: 11px;
-  color: #2b6de5;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.citation-source {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #8a8f99;
-}
-
-.citation-snippet {
-  margin-top: 4px;
-  font-size: 11px;
-  color: #646a73;
-  line-height: 1.6;
-  background: #f7f8fa;
-  padding: 6px 8px;
-  border-radius: 4px;
-}
-
 /* 正文中的引用徽标：与来源卡片编号对应 */
 .cite-badge {
   display: inline-flex;
@@ -575,9 +491,17 @@
 /* ===== Markdown 渲染（assistant 回答） ===== */
 .markdown-body {
   white-space: normal; /* 覆盖 msg-bubble 的 pre-wrap，避免 HTML 源码换行产生多余空行 */
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
 
   p {
-    margin: 0 0 8px;
+    margin: 0 0 14px;
     &:last-child {
       margin-bottom: 0;
     }
@@ -586,7 +510,7 @@
   h2,
   h3,
   h4 {
-    margin: 10px 0 6px;
+    margin: 24px 0 12px;
     font-weight: var(--fw-bold);
     line-height: 1.4;
     &:first-child {
@@ -594,21 +518,23 @@
     }
   }
   h1 {
-    font-size: 16px;
+    font-size: 23px;
   }
   h2 {
-    font-size: 15px;
+    font-size: 20px;
   }
-  h3,
+  h3 {
+    font-size: 18px;
+  }
   h4 {
-    font-size: 14px;
+    font-size: 16px;
   }
   ul,
   ol {
-    margin: 4px 0 8px;
-    padding-left: 20px;
+    margin: 8px 0 16px;
+    padding-left: 24px;
     li {
-      margin: 2px 0;
+      margin: 6px 0;
     }
   }
   a {
@@ -618,33 +544,36 @@
   }
   strong {
     font-weight: var(--fw-bold);
+    color: var(--text-1);
   }
   code {
     padding: 1px 5px;
     border-radius: 4px;
     background: rgba(43, 109, 229, 0.08);
     color: #2b4a8f;
-    font-size: 12px;
+    font-size: 0.9em;
     font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   }
   pre {
-    margin: 6px 0 8px;
-    padding: 10px 12px;
+    margin: 12px 0 16px;
+    padding: 14px 16px;
     border-radius: 6px;
     background: #1f2430;
     overflow-x: auto;
+    white-space: pre-wrap;
     code {
       background: transparent;
       color: #e6e9f0;
       padding: 0;
-      font-size: 12px;
+      font-size: 0.9em;
+      overflow-wrap: anywhere;
     }
   }
   blockquote {
-    margin: 6px 0;
-    padding: 4px 10px;
+    margin: 12px 0 16px;
+    padding: 12px 16px;
     border-left: 3px solid rgba(43, 109, 229, 0.35);
-    color: var(--text-3);
+    color: var(--text-2);
     background: var(--bg-soft);
   }
   table {
@@ -653,14 +582,15 @@
     max-width: 100%;
     overflow-x: auto;
     border-collapse: collapse;
-    margin: 6px 0 8px;
-    font-size: 12px;
+    margin: 12px 0 16px;
+    font-size: 14px;
     th,
     td {
       border: 1px solid var(--border-light);
-      padding: 4px 8px;
+      padding: 8px 12px;
       text-align: left;
-      white-space: nowrap;
+      white-space: normal;
+      min-width: 100px;
     }
     th {
       background: var(--bg-soft);
@@ -670,7 +600,11 @@
   hr {
     border: none;
     border-top: 1px solid var(--border-light);
-    margin: 8px 0;
+    margin: 20px 0;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
   }
 }
 
@@ -1040,6 +974,33 @@
 
 .answer-timings { font-size: 11px; color: var(--text-3); margin: 8px 0; }
 
+.answer-details {
+  border-top: 1px solid var(--border-light);
+  padding-top: 10px;
+  color: var(--text-3);
+  font-size: 12px;
+
+  > summary {
+    cursor: pointer;
+    line-height: 1.8;
+    &:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+  }
+}
+
+.answer-details-count {
+  margin-left: 8px;
+  font-size: 11px;
+}
+
+.answer-details-content {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
 @media (max-width: 767px) {
   .chat-container,
   .chat-container.history-collapsed {
@@ -1096,6 +1057,16 @@
 
   .msg-content {
     max-width: calc(100% - 36px);
+  }
+
+  .message.assistant {
+    .msg-content {
+      max-width: calc(100% - 36px);
+    }
+    .msg-bubble {
+      padding: 16px 14px;
+      font-size: 15px;
+    }
   }
 
   .chat-input {

@@ -5,7 +5,7 @@ import Report from '../Report.vue'
 
 const api = vi.hoisted(() => ({ getReport: vi.fn(), analyzeReport: vi.fn() }))
 vi.mock('@/api/modules/learning', () => ({ learningAPI: api }))
-vi.mock('@/stores/modules/student', () => ({ useStudentStore: () => ({ getUserId: 'synthetic-student' }) }))
+vi.mock('@/stores/modules/student', () => ({ useStudentStore: () => ({ isLoggedIn: true, getUserId: 'synthetic-student' }) }))
 
 let app, host
 const settle = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); await nextTick() }

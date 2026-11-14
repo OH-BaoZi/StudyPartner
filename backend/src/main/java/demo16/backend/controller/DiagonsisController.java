@@ -33,6 +33,7 @@ public class DiagonsisController {
 
     @Autowired
     private CurrentUser currentUser;
+    @Autowired private demo16.backend.service.learning.DiagnosisSessionService sessions;
 
     //查询学生当前学情（用于学习计划页等展示，未诊断时 data 为 null）
     @GetMapping("/profile/{studentId}")
@@ -104,7 +105,12 @@ public class DiagonsisController {
     public Result generateListening(@RequestBody Map<String, String> body) {
         try {
             String examType = body.getOrDefault("examType", "CET4");
+            String student = currentUser.requiredStudentId();
+            sessions.read(student, body.get("testId"));
             ListeningTestDTO result = diagnosisService.generateListeningTest(examType);
+            Map<String, Object> stored = sessions.attach(student, body.get("testId"), "listening", new java.util.LinkedHashMap<>(com.alibaba.fastjson2.JSON.parseObject(com.alibaba.fastjson2.JSON.toJSONString(result))));
+            result = com.alibaba.fastjson2.JSON.parseObject(com.alibaba.fastjson2.JSON.toJSONString(stored), ListeningTestDTO.class);
+            result.setQuestions(demo16.backend.service.learning.DiagnosisSessionService.visible(result.getQuestions()));
             return Result.success(result);
         } catch (Exception e) {
             log.error("生成听力题目失败: {}", e.getMessage(), e);
@@ -117,7 +123,11 @@ public class DiagonsisController {
     public Result generateSpeaking(@RequestBody Map<String, String> body) {
         try {
             String examType = body.getOrDefault("examType", "CET4");
+            String student = currentUser.requiredStudentId();
+            sessions.read(student, body.get("testId"));
             SpeakingTestDTO result = diagnosisService.generateSpeakingTest(examType);
+            Map<String, Object> stored = sessions.attach(student, body.get("testId"), "speaking", Map.of("prompts", result.getPrompts()));
+            result = com.alibaba.fastjson2.JSON.parseObject(com.alibaba.fastjson2.JSON.toJSONString(stored), SpeakingTestDTO.class);
             return Result.success(result);
         } catch (Exception e) {
             log.error("生成口语题目失败: {}", e.getMessage(), e);

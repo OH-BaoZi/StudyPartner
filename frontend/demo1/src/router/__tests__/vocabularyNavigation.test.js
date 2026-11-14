@@ -30,11 +30,12 @@ beforeEach(() => {
   setActivePinia(pinia)
   requests.get.mockImplementation(async (url) => {
     if (url === '/api/plan/today/synthetic') return plan
+    if (url === '/api/learning/tasks/today') return { tasks: [{ id: 91, taskType: 'VOCABULARY', taskTitle: taskName, estimatedMinutes: 20, status: 'PENDING', taskData: JSON.stringify({ time: '08:00' }) }] }
     if (url === '/api/learning/vocabulary/review-queue') return words
     if (url.includes('due-summary')) return { dueWords: 2, dueWrongQuestions: 0 }
     return []
   })
-  requests.post.mockResolvedValue({})
+  requests.post.mockResolvedValue({ taskId: 91, taskType: 'VOCABULARY', material: words })
   vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('matchMedia', vi.fn(() => ({
     matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn()
@@ -79,13 +80,14 @@ describe('vocabulary navigation with the real router and page', () => {
     await vi.waitFor(() => {
       expect(router.currentRoute.value.name).toBe('Vocabulary')
       expect(host.querySelector('.word')?.textContent).toBe('resilient')
+      expect(host.querySelectorAll('.guess-actions button')).toHaveLength(2)
+      expect(host.querySelector('select')).toBeNull()
     })
-    expect(requests.get).toHaveBeenCalledWith('/api/learning/vocabulary/review-queue', {
-      params: { category: 'CET4', size: 50 }
-    })
+    if (hasTask) expect(requests.post).toHaveBeenCalledWith('/api/learning/start', expect.objectContaining({ taskId: 91 }), undefined)
+    else expect(requests.get).toHaveBeenCalledWith('/api/learning/vocabulary/review-queue', { params: { category: 'CET4', size: 50 } })
     expect(router.currentRoute.value.query).toEqual(hasTask
-      ? { slot: 'slot-1', moduleId: 'v1', taskName, duration: '20' }
+      ? { taskId: '91', slot: 'slot-1', moduleId: 'task-91', taskName, duration: '20' }
       : {})
-    expect(requests.post).not.toHaveBeenCalled()
+    if (!hasTask) expect(requests.post).not.toHaveBeenCalled()
   })
 })

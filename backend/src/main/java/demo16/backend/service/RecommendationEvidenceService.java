@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import demo16.backend.entity.*;
 import demo16.backend.mapper.*;
-import demo16.backend.service.cache.ProfileCacheService;
+import demo16.backend.application.student.StudentProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.time.OffsetDateTime;
@@ -14,14 +14,14 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class RecommendationEvidenceService {
-    private final ProfileCacheService profiles;
+    private final StudentProfileService profiles;
     private final LearningRecordMapper records;
     private final StudentKnowledgeMasteryMapper masteries;
     private final KnowledgeGraphMapper knowledge;
 
     public void attach(LearningPlan plan, LearningPlan previous, boolean manual) {
         JSONObject data = JSON.parseObject(plan.getPlanJson());
-        StudentProfile profile = profiles.getProfileWithCache(plan.getStudentId());
+        StudentProfile profile = profiles.getLatestByStudentId(plan.getStudentId());
         List<Map<String, Object>> facts = new ArrayList<>();
         if (profile != null) {
             String[] types = {"VOCABULARY", "GRAMMAR", "READING", "LISTENING", "WRITING", "SPEAKING"};
@@ -88,7 +88,7 @@ public class RecommendationEvidenceService {
             case "grammar", "语法" -> "GRAMMAR";
             case "read", "reading", "阅读" -> "READING";
             case "listen", "listening", "听力" -> "LISTENING";
-            case "write", "writing", "写作" -> "WRITING";
+            case "write", "writing", "translation", "写作", "翻译" -> "WRITING";
             case "speak", "speaking", "口语" -> "SPEAKING";
             default -> type.toUpperCase(Locale.ROOT);
         };

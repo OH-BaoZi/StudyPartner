@@ -52,6 +52,7 @@
         SELECT * FROM student_profile
         WHERE student_id = #{studentId}
         AND is_active = 1
+        ORDER BY diagnosed_at DESC, id DESC
         LIMIT 1
     </select>
 

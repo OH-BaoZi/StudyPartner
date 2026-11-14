@@ -47,6 +47,7 @@
     "node": "^22.18.0 || >=24.12.0"
   },
   "overrides": {
+    "minimatch": "^11.0.1",
     "vue": "rc",
     "@vue/compiler-core": "rc",
     "@vue/compiler-dom": "rc",

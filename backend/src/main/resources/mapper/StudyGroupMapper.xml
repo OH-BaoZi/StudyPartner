@@ -6,6 +6,15 @@
         SELECT * FROM study_group WHERE id = #{id}
     </select>
 
+    <select id="selectByIdForUpdate" resultType="demo16.backend.entity.StudyGroup">
+        SELECT * FROM study_group WHERE id=#{id} FOR UPDATE
+    </select>
+    <select id="selectByInviteCodeForUpdate" resultType="demo16.backend.entity.StudyGroup">
+        SELECT * FROM study_group WHERE invite_code=#{inviteCode} AND is_active=1 FOR UPDATE
+    </select>
+    <update id="deactivate">
+        UPDATE study_group SET is_active=0 WHERE id=#{id}
+    </update>
     <select id="selectByInviteCode" resultType="demo16.backend.entity.StudyGroup">
         SELECT * FROM study_group WHERE invite_code = #{inviteCode} AND is_active = 1
     </select>

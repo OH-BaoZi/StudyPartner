@@ -3,6 +3,7 @@ package demo16.backend.ai.client;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.time.Duration;
 
 /** 统一的模型访问抽象。业务层不直接依赖 WebClient 或具体模型厂商。 */
 public interface AiModelClient {
@@ -13,6 +14,14 @@ public interface AiModelClient {
 
     AiModelResponse chatStreaming(List<Map<String, Object>> messages,
                                   Consumer<String> tokenConsumer);
+
+    /** 业务专用等待上限；不改变普通聊天和 Agent 的默认超时。 */
+    default AiModelResponse chat(List<Map<String, Object>> messages,
+                                 List<Map<String, Object>> tools,
+                                 String toolChoice,
+                                 Duration timeout) {
+        return chat(messages, tools, toolChoice);
+    }
 
     default AiModelResponse chat(List<Map<String, Object>> messages,
                                  List<Map<String, Object>> tools,

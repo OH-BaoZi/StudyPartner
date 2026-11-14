@@ -2,26 +2,15 @@
 <div class="message" :class="msg.role">
   <div class="msg-role">{{ msg.role === 'user' ? '我' : 'AI' }}</div>
   <div class="msg-content">
-    <!-- Agent 决策过程：展示 AI 为回答这个问题调用了哪些能力 -->
-    <ChatToolTrace :steps="msg.agentTrace" />
-
-    <!-- 记忆注入提示：展示本次实际结合的学情（与后端注入内容同源） -->
-    <div v-if="msg.memoryInjected" class="memory-hint">
-      {{ msg.contextSummary || '已结合你的学情画像作答' }}
-    </div>
-
     <div v-if="msg.phase" class="agent-live-hint">
       <span class="agent-live-dot"></span>
       <span>{{ msg.phase }}</span>
     </div>
     <div
-      v-if="msg.agentUsed && msg.agentTrace && msg.agentTrace.length"
-      class="agent-mini-hint"
+      v-if="msg.role === 'user' || msg.content"
+      class="msg-bubble"
+      :class="{ 'answer-body': msg.role === 'assistant', streaming: msg.state === 'streaming' }"
     >
-      <span>✦</span>
-      <span>本次回答已调用 {{ msg.agentTrace.length }} 项学习能力</span>
-    </div>
-    <div class="msg-bubble" :class="{ streaming: msg.state === 'streaming' }">
       <!-- 用户消息保持纯文本渲染，避免把输入当 HTML 执行 -->
       <template v-if="msg.role === 'user'">{{ msg.content }}</template>
       <div v-else class="markdown-body" v-html="renderAssistantContent(msg)"></div>
@@ -70,12 +59,28 @@
       </div>
     </div>
 
-    <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
-    <details v-if="msg.timings" class="answer-timings">
-      <summary>本次响应耗时{{ msg.replayed ? '（已恢复结果）' : '' }}</summary>
-      <p>模型 {{ msg.timings.modelCalls }} 次 · 工具 {{ msg.timings.toolMs }}ms ·
-        首个正文 {{ msg.timings.firstVisibleTokenMs >= 0 ? msg.timings.firstVisibleTokenMs + 'ms' : '未发送正文' }} · 完成 {{ msg.timings.totalMs }}ms</p>
+    <!-- 正文完整展开，辅助依据放在回答之后按需查看。 -->
+    <details
+      v-if="msg.role === 'assistant' && (msg.memoryInjected || msg.agentTrace?.length || msg.timings)"
+      class="answer-details"
+    >
+      <summary>
+        学习依据与过程
+        <span v-if="msg.agentTrace?.length" class="answer-details-count">{{ msg.agentTrace.length }} 项学习操作</span>
+      </summary>
+      <div class="answer-details-content">
+        <div v-if="msg.memoryInjected" class="memory-hint">
+          {{ msg.contextSummary || '已结合你的学情画像作答' }}
+        </div>
+        <ChatToolTrace :steps="msg.agentTrace" />
+        <details v-if="msg.timings" class="answer-timings">
+          <summary>本次响应耗时{{ msg.replayed ? '（已恢复结果）' : '' }}</summary>
+          <p>模型 {{ msg.timings.modelCalls }} 次 · 工具 {{ msg.timings.toolMs }}ms ·
+            首个正文 {{ msg.timings.firstVisibleTokenMs >= 0 ? msg.timings.firstVisibleTokenMs + 'ms' : '未发送正文' }} · 完成 {{ msg.timings.totalMs }}ms</p>
+        </details>
+      </div>
     </details>
+    <!-- RAG 引用来源：回答依据了资料库里的哪些材料，可追溯 -->
     <ChatCitations :citations="msg.citations" :content="msg.content" />
     <div v-if="msg.files && msg.files.length" class="msg-files">
       <div v-for="(file, idx) in msg.files" :key="idx" class="file-chip">

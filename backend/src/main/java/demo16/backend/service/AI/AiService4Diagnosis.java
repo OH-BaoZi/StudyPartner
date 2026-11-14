@@ -41,10 +41,11 @@ public class AiService4Diagnosis {
         prompt.append("用户输入：").append(Input).append("\n");
         prompt.append("【任务】根据当前状态，从用户输入中提取相关信息，严格按JSON返回。\n");
         prompt.append("【规则】\n");
-        prompt.append("如果用户明确表示不知道、不清楚、没有概念或不想提供，相关数值字段必须填0；不要填null。\n");
+        prompt.append("六项能力分数中，用户未提及或明确表示不知道、不清楚、没有概念、不想提供的维度必须填null或省略，不得填0，也不得为补齐六维推测分数。只有用户明确给出该项0分时才填0。再次诊断时，未提及的能力不做修改。\n");
+        prompt.append("除六项能力分数外，其他数值字段在用户明确表示不知道、不清楚、没有概念或不想提供时填0。\n");
         prompt.append("尽量理解用户口语化表达，如[六级] => CET6，[四级] => CET4，[小学] => PRIMARY，[初中/中考] => JUNIOR，[高中/高考] => SENIOR\n");
         prompt.append("数字类型用int，日期以YYYY-MM-DD\n");
-        prompt.append("如果用户给出整体平均分或试卷平均分（如「平均60分」「试卷平均考70分」「整体大概65」），必须把 averageScore 填为该分值，并同时把该分值填入 vocabularyScore/grammarScore/readingScore/listeningScore/writingScore/speakingScore 六个分项\n\n");
+        prompt.append("如果用户明确给出整体平均分或试卷平均分（如「平均60分」「试卷平均考70分」「整体大概65」），把 averageScore 填为该分值，服务端用它补齐本次未提供的分项，用户明确给出的分项分数优先。不得将某一项能力的分数当作整体平均分\n\n");
         prompt.append("【返回JSON】\n");
         prompt.append("{\n");
         prompt.append("  \"success\": true|false,\n");
@@ -82,10 +83,6 @@ public class AiService4Diagnosis {
             case ASK_TARGET_SCORE -> putZeroIfMissing(extracted, "targetScore");
             case ASK_CURRENT_LEVEL -> {
                 putZeroIfMissing(extracted, "vocabularyCount");
-                for (String key : List.of("vocabularyScore", "grammarScore", "readingScore",
-                        "listeningScore", "writingScore", "speakingScore")) {
-                    putZeroIfMissing(extracted, key);
-                }
             }
             case ASK_DAILY_TIME -> {
                 putZeroIfMissing(extracted, "dailyMinutes");
@@ -140,7 +137,7 @@ public class AiService4Diagnosis {
             case ASK_DEADLINE:
                 return "您计划什么时候参加考试？（如：2026-12-01 或 3个月后）";
             case ASK_CURRENT_LEVEL:
-                return "现在请告诉我您当前的英语水平，可以从这几个方面描述：\n- 词汇量大概多少？\n- 听力/阅读/写作/口语/语法，各项大概什么水平？(0-100分)\n（不知道可以只说您最有把握的几项）";
+                return "现在请告诉我您当前的英语水平，可以从这几个方面描述：\n- 词汇量大概多少？\n- 听力/阅读/写作/口语/语法，各项大概什么水平？(0-100分)\n（不知道可以只说您最有把握的几项；再次诊断时，未提及的能力不做修改）";
             case ASK_WEAKNESSES:
                 return "您觉得自己最薄弱的方面是什么？\n（可多选：听力、口语、阅读、写作、语法、词汇）";
             case ASK_DAILY_TIME:
@@ -168,7 +165,7 @@ public class AiService4Diagnosis {
         if (collected.get("weaknesses") != null) sb.append("- 薄弱项：").append(collected.get("weaknesses")).append("\n");
         if (collected.get("dailyMinutes") != null) sb.append("- 每日学习：").append(collected.get("dailyMinutes")).append("分钟\n");
         if (collected.get("weeklyDays") != null) sb.append("- 每周学习：").append(collected.get("weeklyDays")).append("天\n");
-        sb.append("\n确认无误请回复「确认」或「OK」，需要修改请直接告诉我。");
+        sb.append("\n再次诊断时，未提及的能力不做修改。\n确认无误请回复「确认」或「OK」，需要修改请直接告诉我。");
         return sb.toString();
     }
 

@@ -1,0 +1,184 @@
+/* ===== RAG 引用来源展示 ===== */
+/* 对话内保留轻量入口，完整材料在右侧抽屉中按需查看。 */
+.citations {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.citations-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid var(--border-light);
+  background: var(--bg-card);
+  color: var(--text-2);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+
+  > svg {
+    flex-shrink: 0;
+    color: #2b6de5;
+  }
+
+  &:hover {
+    border-color: #2b6de5;
+    background: var(--bg-soft);
+  }
+}
+
+.citations-trigger-label {
+  color: #2b6de5;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.citations-trigger,
+.citation-toggle,
+.citation-title {
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+}
+
+.citations-drawer {
+  background: var(--bg-card);
+
+  .el-drawer__header {
+    margin-bottom: 0;
+    padding: 20px;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  .el-drawer__body {
+    padding: 20px;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.citations-hint {
+  margin: 0 0 16px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.citations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.citations-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: var(--fw-bold);
+    color: var(--text-1);
+  }
+}
+
+.citations-count {
+  background: rgba(43, 109, 229, 0.1);
+  color: #2b6de5;
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.citation-card {
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-page);
+  padding: 14px;
+  font-size: 13px;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.citation-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.citation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.citation-index {
+  color: #2b6de5;
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+.citation-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-1);
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+a.citation-title {
+  text-decoration: underline;
+  text-decoration-color: var(--border-light);
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: #2b6de5;
+  }
+}
+
+.citation-tag {
+  font-size: 11px;
+  color: var(--text-3);
+  border: 1px solid var(--border-light);
+  border-radius: 4px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.citation-toggle {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font: inherit;
+  font-size: 11px;
+  color: #2b6de5;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.citation-source {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.citation-snippet {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  background: var(--bg-soft);
+  padding: 10px 12px;
+  border-radius: 4px;
+}

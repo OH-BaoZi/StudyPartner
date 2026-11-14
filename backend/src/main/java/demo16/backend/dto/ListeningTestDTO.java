@@ -9,4 +9,7 @@ public class ListeningTestDTO {
     private String audioUrl;
     private String audioTitle;
     private List<Map<String, Object>> questions;
+    private Long materialId;
+    private String mode;
+    private String message;
 }

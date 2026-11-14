@@ -11,15 +11,19 @@
       <div class="writing-grid">
         <section class="task-panel animate-fade-up">
           <span class="meeko-eyebrow">TASK</span>
-          <h2 class="section-h2">{{ currentTask.title }}</h2>
-          <p class="task-detail">{{ currentTask.detail }}</p>
-          <div class="task-req">
-            <span class="meeko-eyebrow">REQUIREMENTS</span>
-            <ul>
-              <li v-for="(r, i) in currentTask.requirements" :key="i">{{ r }}</li>
-            </ul>
-          </div>
-          <button class="meeko-btn regen-btn" :disabled="topicLoading" @click="generateTopic">
+          <TaskGenerating v-if="topicLoading" title="AI 正在生成作文题目" compact />
+          <template v-else>
+            <h2 class="section-h2">{{ currentTask.title }}</h2>
+            <p class="task-detail">{{ currentTask.detail }}</p>
+            <div class="task-req">
+              <span class="meeko-eyebrow">REQUIREMENTS</span>
+              <ul>
+                <li v-for="(r, i) in currentTask.requirements" :key="i">{{ r }}</li>
+              </ul>
+            </div>
+          </template>
+          <p v-if="topicNotice" class="topic-notice" role="status" aria-live="polite">{{ topicNotice }}</p>
+          <button class="meeko-btn regen-btn" :disabled="topicLoading || submitting || (!!route.query.taskId && hasTopic)" @click="generateTopic">
             {{ topicLoading ? 'AI 出题中...' : '↻ 换一题' }}
           </button>
         </section>
@@ -50,7 +54,7 @@
 
           <button
             class="meeko-btn submit-btn"
-            :disabled="submitting || (!essayText && !uploadFile)"
+            :disabled="submitting || topicLoading || !hasTopic || !practiceId || (!essayText && !uploadFile)"
             @click="submitEssay"
           >
             {{ submitting ? 'AI 评估中...' : '提交 AI 评估 →' }}
@@ -85,8 +89,8 @@
         </div>
 
         <div class="result-actions">
-          <button v-if="result.completed" class="meeko-btn" @click="confirmDone">确认完成 →</button>
-          <button class="meeko-link redo-btn" @click="resetSubmission">重新提交</button>
+          <button v-if="result.completed && result.recordSaved" class="meeko-btn" @click="confirmDone">确认完成 →</button>
+          <button v-if="!route.query.taskId || !result.completed || !result.recordSaved" class="meeko-link redo-btn" @click="resetSubmission">重新提交</button>
         </div>
       </section>
     </div>
@@ -96,12 +100,16 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useStudyTimer } from '@/composables/useStudyTimer'
 import { ElMessage } from 'element-plus'
 import { usePlanStore } from '@/stores/modules/plan'
 import { planAPI } from '@/api/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
+import TaskGenerating from '@/components/learning/TaskGenerating.vue'
 import { useStudentStore } from '@/stores/modules/student'
+import { resolveLearningMode } from '@/utils/learningTaskMode'
 
+const studyTime = useStudyTimer()
 const route = useRoute()
 const router = useRouter()
 const planStore = usePlanStore()
@@ -118,24 +126,25 @@ const currentTask = ref({
   detail: '正在结合你的学情与考试类型生成作文题目，请稍候。',
   requirements: []
 })
-const topicLoading = ref(true)
+const topicLoading = ref(false)
+const hasTopic = ref(false)
+const topicNotice = ref('')
+const practiceId = ref('')
 const taskMode = ref('FULL_ESSAY')
 
-const resolveMode = (name) => {
-  const value = name || ''
-  if (value.includes('句式') || value.includes('升级')) return 'SENTENCE_UPGRADE'
-  if (value.includes('范文') || value.includes('精读')) return 'MODEL_READING'
-  if (value.includes('小作文') || value.includes('Task 1') || value.includes('图表')) return 'SMALL_ESSAY'
-  return 'FULL_ESSAY'
-}
+const resolveMode = name => resolveLearningMode('WRITING', name)
 
 const inputPlaceholder = computed(() => {
   if (taskMode.value === 'SENTENCE_UPGRADE') return '逐条改写题目中的句子，保留原意并提升表达'
   if (taskMode.value === 'MODEL_READING') return '填写范文结构、好句摘录和问题分析，不需要另写作文'
+  if (taskMode.value === 'PARAGRAPH') return '只写一个完整英文段落，包含主题句和支撑例子'
   return '在此输入你的作文,或上传 doc/pdf/txt 文件'
 })
 
 const localTaskForMode = (mode) => {
+  if (mode === 'PARAGRAPH') {
+    return { title: '议论文段落训练', detail: '题目暂未获取成功，请重新获取服务端题目后提交。', requirements: ['一个完整英文段落，包含主题句、理由与例子'] }
+  }
   if (mode === 'SENTENCE_UPGRADE') {
     return {
       title: route.query.taskName || '句式升级训练',
@@ -150,7 +159,16 @@ const localTaskForMode = (mode) => {
       requirements: ['标出开头、主体和结尾结构', '摘录 3 个值得学习的句式', '用中文说明文章的组织方式']
     }
   }
-  if (mode === 'SMALL_ESSAY') return { ...defaultTask }
+  if (mode === 'SMALL_ESSAY') {
+    if ((route.query.taskName || '').includes('邀请')) {
+      return {
+        title: route.query.taskName,
+        detail: '请给一位外国朋友写一封简短的英语邀请函，邀请对方参加学校英语角，说明活动时间、地点和内容，并请对方回复。',
+        requirements: ['完成 80-150 词', '说明邀请目的、活动安排和回复方式', '使用连接词和至少 2 种句式', '注意书信格式、语气和标点']
+      }
+    }
+    return { ...defaultTask }
+  }
   return {
     title: route.query.taskName || '英语写作训练',
     detail: '请完成一篇 150-250 词的英语议论文或说明文,明确观点并提供理由。',
@@ -159,7 +177,10 @@ const localTaskForMode = (mode) => {
 }
 
 const isInvalidTopicForMode = (data, mode) => {
-  if (!data || !data.title || !data.detail) return true
+  if (!data || typeof data.title !== 'string' || !data.title.trim() || typeof data.detail !== 'string' || !data.detail.trim()) return true
+  if (!Array.isArray(data.requirements) || !data.requirements.length || data.requirements.some(item => typeof item !== 'string' || !item.trim())) return true
+  if (data.mode && data.mode !== mode) return true
+  if (mode === 'PARAGRAPH') return ['三段式', '150-250', '整篇'].some(word => `${data.detail} ${data.requirements.join(' ')}`.includes(word))
   if (mode !== 'SENTENCE_UPGRADE') return false
   const text = `${data.title} ${data.detail} ${(data.requirements || []).join(' ')}`.toLowerCase()
   return ['写一篇', '作文', '短文', 'essay', 'paragraph', 'write a', '字数', '词数', 'words'].some((word) => text.includes(word))
@@ -167,26 +188,60 @@ const isInvalidTopicForMode = (data, mode) => {
 
 // AI 生成写作题目（结合学情 + 考试类型）
 const generateTopic = async () => {
+  if (topicLoading.value || submitting.value) return
+  const hadTopic = hasTopic.value
   topicLoading.value = true
+  topicNotice.value = ''
   try {
     taskMode.value = resolveMode(route.query.taskName)
-    const data = await learningAPI.generateWritingTopic(
-      studentStore.getUserId || undefined,
-      route.query.taskName || ''
-    )
+    let data
+    if (route.query.taskId) {
+      const issued = await learningAPI.startTask({ taskId: Number(route.query.taskId) })
+      taskMode.value = resolveMode(issued.taskTitle || route.query.taskName)
+      data = { ...issued.material, practiceId: issued.practiceId }
+    } else {
+      data = await learningAPI.generateWritingTopic(studentStore.getUserId || undefined, route.query.taskName || '', hadTopic ? currentTask.value.detail.slice(0, 500) : undefined)
+    }
     if (data && data.success && data.title && !isInvalidTopicForMode(data, taskMode.value)) {
+      if (hadTopic && data.source === 'LOCAL_TEMPLATE') {
+        topicNotice.value = 'AI 出题暂不可用，未生成新题，已保留当前题目，请重试。'
+        return
+      }
+      const normalize = text => text.replace(/\s+/g, ' ').trim().toLowerCase()
+      if (hadTopic && normalize(data.detail) === normalize(currentTask.value.detail)) {
+        topicNotice.value = 'AI 返回了相同题目，已保留当前题目，请再次点击“换一题”。'
+        return
+      }
       // The mode is defined by the plan/task name. Never let an LLM response downgrade it.
       currentTask.value = {
         title: data.title,
         detail: data.detail || '',
         requirements: Array.isArray(data.requirements) ? data.requirements : []
       }
+      practiceId.value = data.practiceId
+      hasTopic.value = true
+      result.value = null
+      if (data.source === 'LOCAL_TEMPLATE') {
+        topicNotice.value = data.message || 'AI 出题暂不可用，当前显示本地备用题，可点击“换一题”重试。'
+      }
     } else {
-      currentTask.value = localTaskForMode(taskMode.value)
+      if (hadTopic) {
+        topicNotice.value = `${data?.message || 'AI 未返回可用的新题目'}，已保留当前题目，请重试。`
+      } else {
+        currentTask.value = localTaskForMode(taskMode.value)
+        hasTopic.value = true
+        topicNotice.value = 'AI 未返回可用题目，当前显示本地备用题，可点击“换一题”重试。'
+      }
     }
   } catch (e) {
     console.error('AI 出题失败:', e)
-    currentTask.value = localTaskForMode(taskMode.value)
+    if (hadTopic) {
+      topicNotice.value = '换题失败，已保留当前题目，请重试。'
+    } else {
+      currentTask.value = localTaskForMode(taskMode.value)
+      hasTopic.value = true
+      topicNotice.value = 'AI 出题失败，当前显示本地备用题，可点击“换一题”重试。'
+    }
   } finally {
     topicLoading.value = false
   }
@@ -207,6 +262,7 @@ const onFileRemove = () => {
 }
 
 const submitEssay = async () => {
+  if (submitting.value || topicLoading.value || !hasTopic.value) return
   if (!essayText.value && !uploadFile.value) {
     ElMessage.warning('请输入作文或上传文件')
     return
@@ -219,6 +275,9 @@ const submitEssay = async () => {
       formData.append('file', uploadFile.value)
       formData.append('taskName', currentTask.value.title)
       formData.append('taskType', 'WRITING')
+      formData.append('practiceId', practiceId.value)
+      formData.append('duration', studyTime.minutes())
+      if (route.query.taskId) formData.append('taskId', route.query.taskId)
       formData.append(
         'taskDetail',
         `任务模式：${taskMode.value}。${currentTask.value.detail} ` +
@@ -233,6 +292,9 @@ const submitEssay = async () => {
       formData.append('file', file)
       formData.append('taskName', currentTask.value.title)
       formData.append('taskType', 'WRITING')
+      formData.append('practiceId', practiceId.value)
+      formData.append('duration', studyTime.minutes())
+      if (route.query.taskId) formData.append('taskId', route.query.taskId)
       formData.append(
         'taskDetail',
         `任务模式：${taskMode.value}。${currentTask.value.detail} ` +
@@ -256,6 +318,7 @@ const resetSubmission = () => {
 }
 
 const confirmDone = () => {
+  if (!result.value?.recordSaved || !result.value?.completed) return
   const slot = route.query.slot
   const moduleId = route.query.moduleId
   if (slot && moduleId) {
@@ -376,6 +439,12 @@ const confirmDone = () => {
 }
 .regen-btn {
   margin-top: 16px;
+}
+.topic-notice {
+  margin: 16px 0 0;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 .result-panel {

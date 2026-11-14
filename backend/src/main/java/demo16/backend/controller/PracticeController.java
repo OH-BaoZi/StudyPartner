@@ -1,6 +1,8 @@
 package demo16.backend.controller;
 
 import demo16.backend.common.Result;
+import demo16.backend.dto.FreePracticeSubmitDTO;
+import demo16.backend.dto.VocabularyReviewDTO;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
@@ -20,20 +22,25 @@ public class PracticeController {
 
     /** 词训练结果回写：SM-2 调度 + 不认识的词进错题本 */
     @PostMapping("/vocabulary/review-result")
-    public Result reviewResult(@RequestBody Map<String, Object> body) { return delegate.submitVocabularyReviewResult(body); }
+    public Result reviewResult(@RequestBody VocabularyReviewDTO body) { return delegate.submitVocabularyReviewResult(body); }
+    @PostMapping("/vocabulary/generate-questions")
+    public Result vocabularyQuestions(@RequestBody Map<String,Object> body) { return delegate.generateVocabularyQuestions(body); }
+    @PostMapping("/vocabulary/submit-free")
+    public Result vocabularySubmit(@RequestBody FreePracticeSubmitDTO body) { return delegate.submitVocabularyQuestions(body); }
     @GetMapping("/writing/generate-topic")
     public Result writing(@RequestParam(required = false) String studentId,
-                          @RequestParam(required = false) String taskName) {
-        return delegate.generateWritingTopic(studentId, taskName);
+                          @RequestParam(required = false) String taskName,
+                          @RequestParam(required = false) String previousDetail) {
+        return delegate.generateWritingTopic(studentId, taskName, previousDetail);
     }
     @PostMapping("/grammar/generate-questions")
     public Result grammar(@RequestBody Map<String, Object> body) { return delegate.generateGrammarQuestions(body); }
     @PostMapping("/grammar/submit-free")
-    public Result grammarSubmit(@RequestBody Map<String, Object> body) { return delegate.submitFreeGrammar(body); }
+    public Result grammarSubmit(@RequestBody FreePracticeSubmitDTO body) { return delegate.submitFreeGrammar(body); }
     @PostMapping("/reading/generate-questions")
     public Result reading(@RequestBody Map<String, Object> body) { return delegate.generateReadingQuestions(body); }
     @PostMapping("/reading/submit-free")
-    public Result readingSubmit(@RequestBody Map<String, Object> body) { return delegate.submitFreeReading(body); }
+    public Result readingSubmit(@RequestBody FreePracticeSubmitDTO body) { return delegate.submitFreeReading(body); }
     @PostMapping("/translation/generate-source")
     public Result translation(@RequestBody Map<String, Object> body) { return delegate.generateTranslationSource(body); }
 }

@@ -70,13 +70,13 @@ public class KnowledgeMasteryServiceImpl implements KnowledgeMasteryService {
             m.setCorrectCount(safeCorrect);
             m.setMasteryLevel(nextLevel);
             m.setLastPracticedAt(LocalDateTime.now());
-            masteryMapper.insert(m);
+            if (masteryMapper.insert(m)!=1) throw new IllegalStateException("知识点掌握度保存失败");
         } else {
             m.setAttemptCount(nz(m.getAttemptCount()) + safeTotal);
             m.setCorrectCount(nz(m.getCorrectCount()) + safeCorrect);
             m.setMasteryLevel(nextLevel);
             m.setLastPracticedAt(LocalDateTime.now());
-            masteryMapper.update(m);
+            if (masteryMapper.update(m)!=1) throw new IllegalStateException("知识点掌握度更新失败");
         }
         boolean correctThisRound = safeCorrect * 2 > safeTotal;
         return new MasteryDeltaDTO(knowledgeId, null, before, nextLevel, correctThisRound);

@@ -8,6 +8,7 @@ import java.util.Map;
 public class SpeakingSubmitDTO {
     private String studentId;
     private String examType;
+    private String testId;
     private List<SpeakingAnswer> answers;
 
     @Data

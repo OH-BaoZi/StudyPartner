@@ -40,7 +40,10 @@ public class WordReviewService {
      */
     public StudentWordReview recordResult(String studentId, Long wordId, int quality) {
         if (studentId == null || studentId.isBlank() || wordId == null) {
-            return null;
+            throw new IllegalArgumentException("学生或词汇编号无效");
+        }
+        if (quality < 0 || quality > 5 || wordMapper.selectById(wordId) == null) {
+            throw new IllegalArgumentException("词汇不存在或复习质量无效");
         }
         int q = Math.max(0, Math.min(5, quality));
         LocalDateTime now = LocalDateTime.now();

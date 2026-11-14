@@ -20,7 +20,7 @@
         <p v-if="evidence.removedTasks?.length">移除：{{ evidence.removedTasks.join('、') }}</p>
       </template>
     </template>
-    <p v-else>这份旧计划没有保存推荐依据快照，可重新确认生成以使用最新学情。</p>
+    <p v-else>此任务暂无已保存的推荐依据快照。可重新生成并保存计划，记录生成时的学情。</p>
   </details>
 </template>
 

@@ -25,12 +25,30 @@ public class WrongQuestionPracticeService {
     private final WrongQuestionService wrongService;
     private final LearningRecordMapper recordMapper;
     private final LearningMemoryService memoryService;
+    private final demo16.backend.service.learning.QuestionKnowledgeService knowledge;
+    private final demo16.backend.service.PlanReflectionService reflection;
+    private final KnowledgeGraphMapper graph;
+    private final OperationRequestMapper requests;
 
     @Transactional
     public Map<String, Object> issueOriginal(String studentId, Long wrongId) {
         WrongQuestion wrong = requireWrong(studentId, wrongId);
         QuestionBank question = wrong.getSourceQuestionId() == null ? null
                 : questionMapper.selectCorrect(wrong.getSourceQuestionId());
+        // AI 训练也可重练：只从当前用户服务端发题账本恢复，不使用错题表中的可编辑答案。
+        if (question == null) {
+            for (String snapshot : requests.selectIssuedPracticeSnapshots(studentId, wrong.getStem())) {
+                var issued = JSON.parseObject(snapshot);
+                if (issued.getJSONArray("questions") == null) continue;
+                for (var q : issued.getJSONArray("questions").toJavaList(com.alibaba.fastjson2.JSONObject.class)) {
+                    if ((Objects.equals(wrong.getStem(), q.getString("stem")) || Objects.equals(wrong.getStem(), q.getString("repracticeStem")))
+                            && Objects.equals(wrong.getOptions() == null ? List.of() : JSON.parseArray(wrong.getOptions()), q.getJSONArray("options"))) {
+                        q.put("stem", wrong.getStem());
+                        return issue(studentId, wrong, q, "ORIGINAL", null);
+                    }
+                }
+            }
+        }
         // 手动/OCR/历史模型给出的答案不能升级成可信标准答案。
         if (question == null || !Boolean.TRUE.equals(question.getIsPublished())
                 || !Objects.equals(question.getStem(), wrong.getStem())) {
@@ -42,6 +60,7 @@ public class WrongQuestionPracticeService {
         draft.put("answer", question.getCorrectAnswer());
         draft.put("analysis", question.getAnalysis());
         draft.put("difficulty", question.getDifficulty());
+        draft.put("knowledgePoint", question.getKnowledgePoint());
         return issue(studentId, wrong, draft, "ORIGINAL", question.getId());
     }
 
@@ -63,12 +82,12 @@ public class WrongQuestionPracticeService {
                 || answer == null || answer.isBlank() || answer.length() > 2000) {
             throw new IllegalArgumentException("题目缺少有效题干或标准答案，请重新生成");
         }
-        if (!(rawOptions instanceof List<?> options) || options.size() > 4
+        if (!(rawOptions instanceof List<?> options) || options.size() > 26
                 || options.stream().anyMatch(o -> !(o instanceof String) || ((String) o).isBlank())) {
             throw new IllegalArgumentException("题目选项无效，请重新生成");
         }
         if (!options.isEmpty()) {
-            if (options.size() < 2 || !answer.trim().matches("(?i)[A-D]")
+            if (options.size() < 2 || !answer.trim().matches("(?i)[A-Z]")
                     || answer.trim().toUpperCase(Locale.ROOT).charAt(0) - 'A' >= options.size()) {
                 throw new IllegalArgumentException("选择题答案无效，请重新生成");
             }
@@ -90,9 +109,13 @@ public class WrongQuestionPracticeService {
         practice.setStem(stem.trim());
         practice.setOptions(JSON.toJSONString(options));
         practice.setCorrectAnswer(answer.trim());
-        practice.setAnalysis(text(draft.get("analysis")));
+        practice.setAnalysis(text(draft.get("analysis")) != null ? text(draft.get("analysis")) : text(draft.get("explanation")));
         practice.setKnowledgeId(wrong.getKnowledgeId());
         practice.setKnowledgeName(wrong.getKnowledgeName());
+        if (practice.getKnowledgeId() == null) {
+            var node = knowledge.resolve(Objects.toString(draft.get("knowledgePoint"), wrong.getKnowledgeName()), wrong.getPracticeType());
+            if (node != null) { practice.setKnowledgeId(node.getKnowledgeId()); practice.setKnowledgeName(node.getKnowledgeName()); }
+        }
         practice.setDifficulty(difficulty);
         practice.setExpiresAt(LocalDateTime.now().plusHours(24));
         if (practiceMapper.insert(practice) != 1) throw new IllegalStateException("练习保存失败");
@@ -130,7 +153,7 @@ public class WrongQuestionPracticeService {
         WrongQuestion wrong = requireWrong(studentId, wrongId);
         boolean choice = !JSON.parseArray(practice.getOptions()).isEmpty();
         String actual = dto.getUserAnswer().trim();
-        if (choice && !actual.matches("(?i)[A-D]")) throw new IllegalArgumentException("请选择一个有效选项");
+        if (choice && (!actual.matches("(?i)[A-Z]") || actual.toUpperCase(Locale.ROOT).charAt(0)-'A' >= JSON.parseArray(practice.getOptions()).size())) throw new IllegalArgumentException("请选择一个有效选项");
         // 不再使用 contains：部分单词、空串、多个选项不得被判为正确。
         boolean correct = normalize(actual).equals(normalize(practice.getCorrectAnswer()));
         Long resultWrongId = null;
@@ -149,7 +172,7 @@ public class WrongQuestionPracticeService {
         } else if (!correct) {
             WrongQuestion child = wrongService.recordWrong(studentId, "RE_PRACTICE", null,
                     practice.getStem(), practice.getOptions(), actual, practice.getCorrectAnswer(),
-                    practice.getAnalysis(), practice.getKnowledgeName(), practice.getDifficulty());
+                    practice.getAnalysis(), practice.getKnowledgeName(), practice.getDifficulty(), wrong.getPracticeType(), wrong.getMaterialId());
             if (child == null || child.getId() == null) throw new IllegalStateException("同类错题保存失败");
             resultWrongId = child.getId();
         }
@@ -174,7 +197,14 @@ public class WrongQuestionPracticeService {
         result.put("replayed", false);
         LearningRecord record = new LearningRecord();
         record.setStudentId(studentId);
-        record.setTaskType("PRACTICE");
+        String type = wrong.getPracticeType();
+        if (type == null && practice.getKnowledgeId() != null) {
+            var node = graph.selectByKnowledgeId(practice.getKnowledgeId());
+            if (node != null) type = Set.of("GRAMMAR", "VOCABULARY").contains(node.getKnowledgeType()) ? node.getKnowledgeType()
+                    : node.getKnowledgeName().contains("听力") ? "LISTENING" : node.getKnowledgeName().contains("阅读") || node.getKnowledgeName().contains("选词填空") ? "READING" : null;
+        }
+        if (!Set.of("GRAMMAR", "VOCABULARY", "READING", "LISTENING").contains(Objects.toString(type, ""))) type = null;
+        record.setTaskType(type == null ? "PRACTICE" : type);
         record.setContent(JSON.toJSONString(Map.of("practiceId", practice.getId(), "wrongQuestionId", wrongId,
                 "kind", practice.getKind(), "stem", practice.getStem())));
         record.setScore(correct ? 100 : 0);
@@ -184,6 +214,7 @@ public class WrongQuestionPracticeService {
                 ? List.of() : List.of(practice.getKnowledgeName())));
         record.setAiFeedback(practice.getAnalysis());
         if (recordMapper.insertRecord(record) != 1) throw new IllegalStateException("学习记录保存失败");
+        if (type != null) reflection.updateFromTaskResult(studentId, type, correct ? 100 : 0);
         result.put("learningRecordId", record.getId());
         result.put("recommendationEvidence", Map.of("status", "AVAILABLE",
                 "summary", deltas.isEmpty()

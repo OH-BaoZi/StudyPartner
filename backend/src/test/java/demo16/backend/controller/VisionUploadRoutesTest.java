@@ -139,6 +139,17 @@ class VisionUploadRoutesTest {
         ReflectionTestUtils.setField(plan, "currentUser", user);
         ReflectionTestUtils.setField(plan, "learningRecordService", records);
         ReflectionTestUtils.setField(plan, "planReflectionService", reflection);
+        var operationService=mock(demo16.backend.service.chat.OperationRequestService.class);
+        var requestMapper=mock(demo16.backend.mapper.OperationRequestMapper.class);
+        var completion=mock(demo16.backend.service.learning.TaskCompletionService.class);
+        var expressions=new demo16.backend.service.learning.ExpressionSubmissionService(operationService,requestMapper,records,completion,reflection,ai,mock(demo16.backend.function.SpeakingTool.class));
+        ReflectionTestUtils.setField(plan,"expressions",expressions);
+        var issued=new demo16.backend.entity.OperationRequest(); issued.setStatus("COMPLETED");
+        issued.setResultJson("{\"expiresAt\":9999999999999,\"content\":{\"title\":\"可信写作题\",\"detail\":\"根据可见题目作答\"}}");
+        when(requestMapper.select(any())).thenReturn(issued);
+        when(operationService.claim(anyString(),anyString(),anyString(),anyString(),eq(false)))
+                .thenReturn(new demo16.backend.service.chat.OperationRequestService.Claim(new demo16.backend.entity.OperationRequest(),false));
+        when(records.insert(any())).thenReturn(1);
         mvc = MockMvcBuilders.standaloneSetup(wrong, diagnosisController, chatController, plan)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
@@ -235,9 +246,8 @@ class VisionUploadRoutesTest {
         var file = failure.equals("fake-image")
                 ? new MockMultipartFile("file", "fake.png", "image/png", "not PNG".getBytes()) : image("png");
         JSONObject response = upload("/api/plan/verify-submission", file);
-        assertEquals(200, response.getIntValue("code"));
-        assertFalse(response.getJSONObject("data").getBooleanValue("completed"));
-        assertEquals(0, response.getJSONObject("data").getIntValue("score"));
+        assertNotEquals(200, response.getIntValue("code"));
+        assertNull(response.get("data"));
         assertEquals(failure.equals("fake-image") ? 0 : 1, visionCalls.get());
         verifyNoInteractions(records, reflection, profiles, diagnoses, chats, textModel, business);
     }
@@ -245,6 +255,7 @@ class VisionUploadRoutesTest {
     private JSONObject upload(String path, MockMultipartFile file) throws Exception {
         return JSON.parseObject(mvc.perform(multipart(path).file(file)
                 .param("studentId", "FORGED_OTHER_STUDENT").param("sessionId", "upload-session")
+                .param("practiceId","11111111-1111-1111-1111-111111111111")
                 .param("description", "请根据图片内容分析").param("examType", "CET4"))
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
     }

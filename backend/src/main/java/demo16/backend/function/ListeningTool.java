@@ -23,7 +23,10 @@ public class ListeningTool implements LearningTool {
     @Autowired
     private AIService aiService;
 
+    @Autowired private demo16.backend.service.learning.ListeningContentService listeningContent;
+
     @Override
+    @SuppressWarnings("unchecked")
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("准备听力任务: {}", task.getId());
 
@@ -34,10 +37,12 @@ public class ListeningTool implements LearningTool {
         result.setEstimatedMinutes(task.getEstimatedMinutes());
         result.setInstruction("请听取音频后完成题目，AI会根据你的答案给出详细反馈");
 
-        // 使用 AI 生成听力题目
-        List<Map<String, Object>> questions = generateQuestionsByAI(task, profile);
-        result.setQuestions(questions);
-        result.setMaterial("AI已根据任务生成听力题目，共 " + (questions != null ? questions.size() : 0) + " 题");
+        var material = listeningContent.choose(profile == null ? "CET4" : profile.getExamType());
+        var prepared = listeningContent.prepare(material, task.getTaskTitle());
+        result.setQuestions((List<Map<String, Object>>) prepared.get("questions"));
+        Map<String, Object> view = new LinkedHashMap<>(prepared); view.remove("questions");
+        result.setMaterial(view);
+        result.setInstruction(Objects.toString(prepared.get("message"), "听取本材料后完成题目，提交后查看原文依据和解析"));
 
         return result;
     }
@@ -78,36 +83,7 @@ public class ListeningTool implements LearningTool {
     }
 
     public List<Map<String, Object>> generateQuestionsForMaterial(String title, String category, String examType, String taskName) {
-        String mode = LearningTaskMode.resolve("LISTENING", taskName);
-        StringBuilder prompt = new StringBuilder();
-        prompt.append("你是一名专业的英语听力出题专家。请根据以下信息生成8道听力选择题。\n\n");
-        prompt.append("【材料信息】\n");
-        prompt.append("- 标题：").append(title != null ? title : "英语听力练习").append("\n");
-        prompt.append("- 类别：").append(category != null ? category : "CET4").append("\n\n");
-        prompt.append("- 学生水平：").append(ExamTypeUtil.displayName(examType)).append("\n");
-        prompt.append("- 任务名称：").append(taskName).append("\n");
-        prompt.append("- 任务模式：").append(mode).append("（强制执行）\n");
-        prompt.append(LearningTaskMode.instructions("LISTENING", mode)).append("\n");
-        prompt.append("【要求】\n");
-        prompt.append("1. 每道题4个选项（A/B/C/D），标注正确答案\n");
-        prompt.append("2. 题型：主旨题、细节题、推断题、态度题各2道\n");
-        prompt.append("3. 难度必须严格匹配学生水平，禁止直接使用四六级难度题目\n");
-        prompt.append("4. 输出严格JSON数组，不要任何额外文字\n\n");
-        prompt.append("【输出格式】\n");
-        prompt.append("[\n");
-        prompt.append("  {\"questionId\": 1, \"stem\": \"...\", \"options\": [\"A. xxx\", \"B. xxx\", \"C. xxx\", \"D. xxx\"], \"answer\": \"A\"},\n");
-        prompt.append("  ...\n");
-        prompt.append("]\n");
-
-        Map<String, Object> aiResult = aiService.callChatAPI(prompt.toString());
-        if (Boolean.TRUE.equals(aiResult.get("success"))) {
-            String content = (String) aiResult.get("content");
-            List<Map<String, Object>> questions = parseQuestions(content);
-            if (!questions.isEmpty()) {
-                return questions;
-            }
-        }
-        return getFallbackQuestions();
+        throw new IllegalArgumentException("听力题目必须使用材料编号和可核对的原文生成");
     }
 
     /**

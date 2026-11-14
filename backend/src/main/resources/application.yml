@@ -123,6 +123,11 @@ ai:
     # 开启模型内部思考，前端只接收最终答案，不展示思维链
     thinking-enabled: true
 
+  reading:
+    # 阅读全文生成和独立核题每次最多等 120 秒；两轮尝试共用 240 秒预算。
+    call-timeout-seconds: ${READING_AI_CALL_TIMEOUT_SECONDS:120}
+    generation-budget-seconds: ${READING_AI_GENERATION_BUDGET_SECONDS:240}
+
   # 图片识题与诊断 OCR；deepseek-flash 当前对应 DeepSeek-V4.1-Flash-1017。
   # VISION_API_KEY 未设置时复用 DeepSeek 密钥；切换供应商需同时配置地址、模型和对应密钥。
   vision:

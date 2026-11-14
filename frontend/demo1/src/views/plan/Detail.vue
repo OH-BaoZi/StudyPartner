@@ -10,7 +10,12 @@
         </div>
       </template>
 
-      <div v-if="plan" class="detail-content">
+      <el-skeleton v-if="loading" :rows="6" animated />
+      <el-result v-else-if="error" icon="warning" :title="error">
+        <template #extra><el-button @click="loadPlan">重新加载</el-button></template>
+      </el-result>
+      <el-empty v-else-if="!plan" description="学习计划不存在" />
+      <div v-else class="detail-content">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="计划名称">{{ plan.planName }}</el-descriptions-item>
           <el-descriptions-item label="状态">
@@ -18,7 +23,7 @@
               {{ plan.isActive ? '进行中' : '已停用' }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="长期目标">{{ plan.longTermGoal }}</el-descriptions-item>
+          <el-descriptions-item label="长期目标">{{ plan.longTermGoal || planData.longTermGoal || '暂未设置' }}</el-descriptions-item>
           <el-descriptions-item label="开始日期">{{ plan.startDate }}</el-descriptions-item>
           <el-descriptions-item label="结束日期">{{ plan.endDate }}</el-descriptions-item>
           <el-descriptions-item label="当前进度">
@@ -43,36 +48,50 @@
           </el-timeline>
         </div>
       </div>
-      <el-skeleton v-else :rows="6" animated />
     </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { planAPI } from '@/api/modules/plan'
 import { ArrowLeft } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const plan = ref(null)
+const loading = ref(false)
+const error = ref('')
+let loadSequence = 0
+const planData = computed(() => {
+  try { return JSON.parse(plan.value?.planJson || '{}') } catch { return {} }
+})
 
 const milestones = computed(() => {
-  if (!plan.value?.milestones) return []
   try {
-    return JSON.parse(plan.value.milestones)
+    const value = plan.value?.milestones || planData.value.milestones || []
+    const result = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(result) ? result : []
   } catch {
     return []
   }
 })
 
-onMounted(async () => {
+const loadPlan = async () => {
+  const sequence = ++loadSequence
+  loading.value = true
+  error.value = ''
+  plan.value = null
   try {
-    plan.value = await planAPI.getPlansDetail(route.params.id)
-  } catch (error) {
-    console.error('加载计划详情失败:', error)
+    const data = await planAPI.getPlansDetail(route.params.id)
+    if (sequence === loadSequence) plan.value = data
+  } catch (cause) {
+    if (sequence === loadSequence) error.value = cause?.response?.status === 404 ? '学习计划不存在或无法访问' : '加载计划失败，请重试'
+  } finally {
+    if (sequence === loadSequence) loading.value = false
   }
-})
+}
+watch(() => route.params.id, loadPlan, { immediate: true })
 </script>
 
 <style scoped>

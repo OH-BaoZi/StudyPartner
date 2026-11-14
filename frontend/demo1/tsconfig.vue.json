@@ -17,6 +17,7 @@
     "src/views/dashboard/Index.vue",
     "src/views/plan/Overview.vue",
     "src/views/learning/Tasks.vue",
+    "src/views/learning/KnowledgeGraph.vue",
     "src/views/learning/Report.vue",
     "src/views/learning/WrongQuestions.vue",
     "src/stores/modules/chat.js",

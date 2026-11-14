@@ -11,6 +11,7 @@ import java.util.Map;
 public interface PlanTaskMapper {
 
     int insertTask(PlanTask task);
+    int updateDefinitionOwned(PlanTask task);
 
     int batchInsertTasks(@Param("tasks") List<PlanTask> tasks);
 
@@ -21,6 +22,7 @@ public interface PlanTaskMapper {
     PlanTask selectById(@Param("id") Long id);
 
     PlanTask selectByIdAndStudentId(@Param("id") Long id, @Param("studentId") String studentId);
+    PlanTask selectOwnedForUpdate(@Param("id") Long id, @Param("studentId") String studentId);
 
     int updateTaskStatus(@Param("id") Long id,
                          @Param("status") String status,
@@ -28,6 +30,8 @@ public interface PlanTaskMapper {
 
     int updateTaskStatusOwned(@Param("id") Long id, @Param("studentId") String studentId,
                               @Param("status") String status, @Param("score") Integer score);
+
+    int restartListeningTaskOwned(@Param("id") Long id, @Param("studentId") String studentId);
 
     List<PlanTask> selectByPlanId(@Param("planId") Long planId);
 

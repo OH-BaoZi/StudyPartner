@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.*;
 public class LearningPlanController {
     private final LearningController delegate;
     public LearningPlanController(LearningController delegate) { this.delegate = delegate; }
+    @GetMapping("/tasks/today")
+    public Result todayTasks() { return delegate.todayTasks(); }
     @GetMapping("/plan/{studentId}")
     public Result getPlanOverview(@PathVariable String studentId) { return delegate.getPlanOverview(studentId); }
     @GetMapping("/plan/{planId}/sections")

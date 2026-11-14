@@ -148,9 +148,12 @@ public class DiagnosisFlowServiceImpl implements DiagnosisFlowService {
     @Transactional
     public StudentProfile completeDiagnosis(String studentId, String sessionId) {
         DiagnosisSession session = sessionMapper.selectBySessionId(sessionId);
-        if (session == null) throw new RuntimeException("诊断会话不存在");
+        if (session == null || !Objects.equals(studentId, session.getStudentId())) {
+            throw new IllegalArgumentException("诊断会话不存在或无权访问");
+        }
 
         Map<String, Object> collected = parseCollectedData(session.getCollectedData());
+        StudentProfile existing = diagnosisService.getStudentProfile(studentId);
 
         // 构建 StudentProfile
         StudentProfile profile = new StudentProfile();
@@ -159,12 +162,19 @@ public class DiagnosisFlowServiceImpl implements DiagnosisFlowService {
         profile.setTargetScore(toInt(collected.get("targetScore")));
         profile.setDeadline(toLocalDate(collected.get("deadline")));
         profile.setVocabularyCount(toInt(collected.get("vocabularyCount")));
-        profile.setVocabularyScore(toInt(collected.get("vocabularyScore")));
-        profile.setGrammarScore(toInt(collected.get("grammarScore")));
-        profile.setReadingScore(toInt(collected.get("readingScore")));
-        profile.setListeningScore(toInt(collected.get("listeningScore")));
-        profile.setWritingScore(toInt(collected.get("writingScore")));
-        profile.setSpeakingScore(toInt(collected.get("speakingScore")));
+        // 再次对话诊断只覆盖本次提供的能力分数；首次缺失项沿用 0 分起点。
+        profile.setVocabularyScore(abilityScore(collected.get("vocabularyScore"),
+                existing == null ? Integer.valueOf(0) : existing.getVocabularyScore()));
+        profile.setGrammarScore(abilityScore(collected.get("grammarScore"),
+                existing == null ? Integer.valueOf(0) : existing.getGrammarScore()));
+        profile.setReadingScore(abilityScore(collected.get("readingScore"),
+                existing == null ? Integer.valueOf(0) : existing.getReadingScore()));
+        profile.setListeningScore(abilityScore(collected.get("listeningScore"),
+                existing == null ? Integer.valueOf(0) : existing.getListeningScore()));
+        profile.setWritingScore(abilityScore(collected.get("writingScore"),
+                existing == null ? Integer.valueOf(0) : existing.getWritingScore()));
+        profile.setSpeakingScore(abilityScore(collected.get("speakingScore"),
+                existing == null ? Integer.valueOf(0) : existing.getSpeakingScore()));
         profile.setDailyMinutes(toInt(collected.getOrDefault("dailyMinutes", 30)));
         profile.setWeeklyDays(toInt(collected.getOrDefault("weeklyDays", 5)));
         Object weaknesses = collected.get("weaknesses");
@@ -184,7 +194,12 @@ public class DiagnosisFlowServiceImpl implements DiagnosisFlowService {
 
     private DiagnosisSession loadOrCreateSession(String studentId, String sessionId) {
         DiagnosisSession session = sessionMapper.selectBySessionId(sessionId);
-        if (session != null) return session;
+        if (session != null) {
+            if (!Objects.equals(studentId, session.getStudentId())) {
+                throw new IllegalArgumentException("诊断会话不存在或无权访问");
+            }
+            return session;
+        }
 
         session = new DiagnosisSession();
         session.setStudentId(studentId);
@@ -271,6 +286,11 @@ public class DiagnosisFlowServiceImpl implements DiagnosisFlowService {
         resp.setContent(content);
         resp.setDiagnosisFlow(flow);
         return resp;
+    }
+
+    private Integer abilityScore(Object value, Integer previous) {
+        Integer score = toInt(value);
+        return score == null ? previous : score;
     }
 
     private Integer toInt(Object o) {

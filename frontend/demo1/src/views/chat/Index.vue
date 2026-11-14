@@ -253,7 +253,6 @@ const handleSend = async () => {
   chatStore.addMessage(userMsg)
   userInput.value = ''
   selectedFiles.value = []
-  scrollToBottom()
 
   // 文件上传保持非流式通道
   if (files.length) {
@@ -281,7 +280,6 @@ const handleSend = async () => {
         errorInfo: { message: (/** @type {import('@/types/learning').ApiError} */ (error))?.message || '文件发送失败，请稍后再试。' }
       })
     } finally {
-      scrollToBottom()
       await chatStore.loadSessions(userStore.getUserId)
     }
     return
@@ -299,13 +297,13 @@ const handleSend = async () => {
     requestId: crypto.randomUUID(),
     retryContent: content
   })
-  scrollToBottom()
   await runAssistantTurn(content, assistant)
 }
 
 /**
  * 运行一轮流式回答。占位消息的状态流转全部经由 update patch 写回，
  * 错误分级与重试由 useChatStream 负责，这里只消费回调更新 UI。
+ * 增量和终态均不滚动消息区，阅读位置由用户控制。
  */
 const runAssistantTurn = async (content, assistant) => {
   const update = (patch) => chatStore.updateMessage(assistant.id, patch)
@@ -321,12 +319,10 @@ const runAssistantTurn = async (content, assistant) => {
       handlers: {
         onPhase: (phase) => {
           update({ phase })
-          scrollToBottom()
         },
         onToken: (token) => {
           accumulated += token
           update({ content: accumulated, state: 'streaming', phase: '' })
-          scrollToBottom()
         },
         onState: (state) => {
           if (state?.type === 'retrying') {
@@ -338,7 +334,6 @@ const runAssistantTurn = async (content, assistant) => {
             accumulated = ''
             update({ phase: '正在切换备用回答通道…' })
           }
-          scrollToBottom()
         },
         onDone: (response) => {
           currentSessionId.value = response?.sessionId || currentSessionId.value
@@ -371,7 +366,6 @@ const runAssistantTurn = async (content, assistant) => {
       })
     }
   } finally {
-    scrollToBottom()
     await chatStore.loadSessions(userStore.getUserId)
   }
 }
@@ -390,7 +384,6 @@ const retryMessage = async (msg) => {
     requestId: msg.requestId,
     retryContent: msg.retryContent
   })
-  scrollToBottom()
   await runAssistantTurn(msg.retryContent, assistant)
 }
 

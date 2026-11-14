@@ -10,6 +10,7 @@ import { ref, onBeforeUnmount } from 'vue'
 interface SpeechOptions {
   lang?: string
   rate?: number
+  allowTextFallback?: boolean
 }
 
 /** 把 markdown/引用标记剥离成适合朗读的纯文本 */
@@ -30,6 +31,7 @@ export function useSpeech(options: SpeechOptions = {}) {
   const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
   /** 正在朗读的消息标识（消息 id），用于按钮状态切换 */
   const speakingKey = ref<string | number | null>(null)
+  const voiceWarning = ref('')
 
   const stopSpeaking = () => {
     if (!ttsSupported) return
@@ -43,10 +45,11 @@ export function useSpeech(options: SpeechOptions = {}) {
     const utterance = new SpeechSynthesisUtterance(stripForSpeech(text))
     utterance.lang = lang
     utterance.rate = rate
-    // 优先挑中文语音；voices 列表可能异步加载，拿不到就用浏览器默认
+    const language = lang.toLowerCase().split('-')[0]
     const voice = (window as any).speechSynthesis
       .getVoices()
-      .find((v: SpeechSynthesisVoice) => v.lang && v.lang.toLowerCase().startsWith('zh'))
+      .find((v: SpeechSynthesisVoice) => v.lang?.toLowerCase().startsWith(language))
+    voiceWarning.value = voice ? '' : `系统未提供${language === 'en' ? '英语' : lang}音色，朗读效果取决于浏览器语音设置`
     if (voice) utterance.voice = voice
     utterance.onend = () => {
       speakingKey.value = null
@@ -71,16 +74,22 @@ export function useSpeech(options: SpeechOptions = {}) {
   const SpeechRecognitionCtor = w.SpeechRecognition || w.webkitSpeechRecognition
   const sttSupported = !!SpeechRecognitionCtor
   const listening = ref(false)
+  const speechError = ref('')
   let recognition: any = null
+  let timeout: ReturnType<typeof setTimeout> | null = null
+  const clearTimer = () => {
+    if (timeout) clearTimeout(timeout)
+    timeout = null
+  }
 
   const stopListening = () => {
+    clearTimer()
     if (recognition) {
       try {
         recognition.stop()
       } catch {
         // 已停止，无需处理
       }
-      recognition = null
     }
     listening.value = false
   }
@@ -90,43 +99,86 @@ export function useSpeech(options: SpeechOptions = {}) {
    * 出错走 onError（权限拒绝/网络失败等），结束自动回到空闲态。
    */
   const startListening = (onResult: (text: string) => void, onError?: (message: string) => void) => {
-    if (!SpeechRecognitionCtor) return
-    stopListening()
-    recognition = new SpeechRecognitionCtor()
-    recognition.lang = lang
-    recognition.interimResults = false
-    recognition.continuous = false
-    recognition.onresult = (event: any) => {
+    const previous = recognition
+    recognition = null
+    previous?.abort()
+    clearTimer()
+    speechError.value = ''
+    const fail = (message: string) => {
+      if (speechError.value) return
+      speechError.value = message + (options.allowTextFallback === false
+        ? '，请检查语音服务后重新录音'
+        : '，可在下方输入或修改文字后继续')
+      onError?.(speechError.value)
+    }
+    if (!SpeechRecognitionCtor) {
+      fail('此浏览器不支持语音转写')
+      return
+    }
+    const current = new SpeechRecognitionCtor()
+    recognition = current
+    current.lang = lang
+    current.interimResults = false
+    current.continuous = false
+    let received = false
+    current.onresult = (event: any) => {
+      if (recognition !== current) return
       let finalText = ''
-      for (let i = 0; i < event.results.length; i++) {
+      for (let i = event.resultIndex || 0; i < event.results.length; i++) {
         const result = event.results[i]
         const alternative = result?.[0]
         if (!alternative?.transcript) continue
         if (result.isFinal) finalText += alternative.transcript
       }
-      if (finalText.trim()) onResult(finalText.trim())
+      if (finalText.trim()) {
+        received = true
+        onResult(finalText.trim())
+      }
     }
-    recognition.onerror = (event: any) => {
-      onError?.(
-        event.error === 'not-allowed' || event.error === 'service-not-allowed'
-          ? '麦克风权限被拒绝，请在浏览器地址栏允许使用麦克风'
-          : '语音识别暂时不可用，请稍后再试'
-      )
-    }
-    recognition.onend = () => {
+    current.onerror = (event: any) => {
+      if (recognition !== current) return
+      const messages: Record<string, string> = {
+        'not-allowed': '麦克风权限被拒绝，请在地址栏允许麦克风',
+        'service-not-allowed': '浏览器语音服务不可用',
+        network: '语音服务连接失败',
+        'no-speech': '未识别到语音',
+        'audio-capture': '未找到可用麦克风',
+        aborted: '语音转写已停止'
+      }
+      fail(messages[event.error] || '语音转写失败')
+      clearTimer()
       listening.value = false
+    }
+    current.onend = () => {
+      if (recognition !== current) return
+      clearTimer()
+      listening.value = false
+      recognition = null
+      if (!received) fail('本次转写没有返回文字')
     }
     try {
-      recognition.start()
+      current.start()
       listening.value = true
+      timeout = setTimeout(() => {
+        if (recognition !== current) return
+        if (!received) fail('语音转写等待超时')
+        clearTimer()
+        try { current.stop() } catch { /* 浏览器可能已结束会话 */ }
+        listening.value = false
+      }, 60000)
     } catch {
       listening.value = false
+      recognition = null
+      fail('无法启动语音转写')
     }
   }
 
   onBeforeUnmount(() => {
     stopSpeaking()
-    stopListening()
+    clearTimer()
+    const current = recognition
+    recognition = null
+    current?.abort()
   })
 
   return {
@@ -134,6 +186,8 @@ export function useSpeech(options: SpeechOptions = {}) {
     sttSupported,
     speakingKey,
     listening,
+    speechError,
+    voiceWarning,
     toggleSpeak,
     stopSpeaking,
     startListening,

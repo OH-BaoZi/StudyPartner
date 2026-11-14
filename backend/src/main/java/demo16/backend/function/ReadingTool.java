@@ -7,7 +7,6 @@ import demo16.backend.dto.TaskResultDTO;
 import demo16.backend.entity.LearningMaterial;
 import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
-import demo16.backend.mapper.LearningMaterialMapper;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.util.LearningTaskMode;
 import lombok.extern.slf4j.Slf4j;
@@ -25,37 +24,23 @@ import java.util.Map;
 public class ReadingTool implements LearningTool {
 
     @Autowired
-    private LearningMaterialMapper materialMapper;
-    @Autowired
     private AIService aiService;
 
     @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
 
+    @Autowired private demo16.backend.service.learning.ObjectiveContentService objectiveContent;
+
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("准备阅读任务: {}", task.getId());
 
-        String materialType = "GRAMMAR".equals(task.getTaskType()) ? "GRAMMAR" : "READING";
-        List<LearningMaterial> materials = materialMapper.selectByTypeAndDifficulty(materialType, 3, 1);
-        LearningMaterial material = materials.isEmpty() ? null : materials.get(0);
-
-        if (material != null) {
-            materialMapper.incrementUsageCount(material.getId());
-        }
-
-        List<Map<String, Object>> questions = generateQuestions(material, task.getTaskTitle(), profile);
-
-        // 如果 AI 生成了阅读材料（无数据库材料时），构建 material 信息
-        if (material == null) {
-            Map<String, Object> aiMaterial = new HashMap<>();
-            aiMaterial.put("title", task.getTaskTitle());
-            aiMaterial.put("content", "AI 根据任务主题生成的阅读材料");
-            aiMaterial.put("type", "READING");
-            material = new LearningMaterial();
-            material.setTitle(task.getTaskTitle());
-            material.setContent("AI 根据任务主题生成的阅读材料");
-        }
+        // 新任务由 AI 创作全文；提供固定原文会把生成限制为只出题，反复复用热门资料。
+        var generated = objectiveContent.generate("READING", task.getTaskTitle(), profile, null);
+        List<Map<String, Object>> questions = JSON.<Map<String,Object>>parseArray(generated.getJSONArray("questions").toJSONString(), (Type)Map.class);
+        LearningMaterial material = new LearningMaterial(); material.setTitle(task.getTaskTitle());
+        material.setContent(generated.getString("passage")); material.setMaterialType("READING");
+        material.setSource(generated.getString("sourceMode"));
 
         TaskResultDTO result = new TaskResultDTO();
         result.setTaskId(task.getId());

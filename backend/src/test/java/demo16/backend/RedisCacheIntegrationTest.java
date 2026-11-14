@@ -29,8 +29,9 @@ class RedisCacheIntegrationTest {
         try {
             cache.updateCache(student, profile);
             assertInstanceOf(StudentProfile.class, redis.get(key), "不能用静默回退 MySQL 冒充 Redis 可用");
-            StudentProfile restored = cache.getProfileWithCache(student);
+            StudentProfile restored = (StudentProfile) redis.get(key);
             assertEquals(student, restored.getStudentId()); assertEquals(67, restored.getGrammarScore());
+            assertNull(cache.getProfileWithCache(student), "缓存中的历史画像不得替代数据库当前画像");
             cache.evicProfileCache(student);
             assertNull(redis.get(key));
         } finally {

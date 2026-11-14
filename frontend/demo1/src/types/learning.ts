@@ -108,6 +108,9 @@ export interface RecommendationEvidence {
   practiceId?: string
 }
 export interface PlanTask {
+  taskId?: number
+  taskType?: string
+  status?: string
   moduleId: string
   category: string
   name: string
@@ -116,8 +119,21 @@ export interface PlanTask {
   recommendationEvidence?: RecommendationEvidence
 }
 export interface TimeSlot { id: string; label: string; items: PlanTask[] }
-export interface LearningPlan { id: number; planName: string; planJson: string; progress: number }
+export interface LearningPlan { id: number; studentId?: string; planName: string; planJson: string; progress: number; startDate?: string; endDate?: string; updatedAt?: string }
 export interface DashboardTask extends PlanTask { key: string; time: string }
-export interface WeakPoint { knowledgeId: string; name: string; masteryLevel: number }
+export interface KnowledgeMastery {
+  knowledgeId: string
+  masteryLevel: number | null
+  attemptCount: number | null
+  correctCount: number | null
+}
+export interface WeakPoint {
+  knowledgeId: string
+  name: string
+  masteryLevel: number
+  attemptCount: number
+  correctCount: number | null
+  isPreliminary: boolean
+}
 export interface DueSummary { dueWords: number; dueWrongQuestions: number }
 export interface RecentProgress { value: string; label: string }

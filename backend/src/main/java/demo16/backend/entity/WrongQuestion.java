@@ -32,6 +32,13 @@ public class WrongQuestion {
     private String sourceType;
     /** 关联题库题目（可空，AI 生成的题没有） */
     private Long sourceQuestionId;
+    /** 练习类型及原材料，听力回顾只使用服务端保存的关联。 */
+    private String practiceType;
+    private Long materialId;
+    /** 查询时从已发布的听力材料读取，不写回错题表。 */
+    private String materialTitle;
+    private String audioUrl;
+    private String listeningTranscript;
     private String stem;
     /** JSON 字符串 */
     private String options;

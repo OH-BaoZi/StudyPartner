@@ -2,6 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { getToken, removeToken } from '@/utils/auth'
 import router from '@/router'
+import { isLearningMutation, notifyLearningUpdated } from '@/utils/learningUpdates'
 
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -25,6 +26,7 @@ request.interceptors.response.use(
   (response) => {
     const { code, message, data } = response.data
     if (code === 200) {
+      if (isLearningMutation(response.config.url, response.config.method)) notifyLearningUpdated()
       return data
     } else if (code === 401) {
       removeToken()

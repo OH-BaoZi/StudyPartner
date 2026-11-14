@@ -20,8 +20,13 @@
         <section class="profile-section animate-fade-up" v-if="profileLoaded">
           <div class="profile-head">
             <span class="meeko-eyebrow">STUDENT PROFILE</span>
-            <a v-if="profile" class="meeko-link refresh-link" @click="loadProfile">刷新</a>
+            <div class="profile-actions">
+              <router-link class="meeko-link" to="/knowledge-graph">六维能力图谱 →</router-link>
+              <button type="button" class="meeko-link refresh-link" :disabled="learningProfile.loading" @click="loadProfile">{{ learningProfile.loading ? '同步中…' : '刷新' }}</button>
+            </div>
           </div>
+
+          <p v-if="learningProfile.states.profile === 'error'" class="profile-error" role="alert">最新学情同步失败，请点击刷新重试。</p>
 
           <div v-if="profile" class="profile-card">
             <div class="profile-info-row">
@@ -38,7 +43,7 @@
                 <span class="info-value">{{ profile.deadline || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">上次诊断</span>
+                <span class="info-label">最近评估</span>
                 <span class="info-value">{{ formatDiagnosedAt }}</span>
               </div>
             </div>
@@ -51,14 +56,6 @@
                     <span class="score-value" :style="{ color: d.color }">{{
                       d.score == null ? '-' : d.score
                     }}</span>
-                    <!-- 较上一次诊断快照的变化徽章 -->
-                    <span
-                      v-if="d.delta != null"
-                      class="score-delta"
-                      :class="d.delta > 0 ? 'up' : 'down'"
-                      :title="'较上次诊断 ' + (d.delta > 0 ? '+' : '') + d.delta + ' 分'"
-                      >{{ d.delta > 0 ? '↑' : '↓' }}{{ Math.abs(d.delta) }}</span
-                    >
                   </span>
                 </div>
                 <div class="score-bar">
@@ -82,7 +79,7 @@
             </div>
           </div>
 
-          <div v-else class="profile-empty">
+          <div v-else-if="learningProfile.states.profile === 'ready'" class="profile-empty">
             <p>尚未进行学情诊断，AI 将无法根据学情生成个性化计划</p>
             <router-link class="meeko-btn" to="/diagnosis">去学情诊断 →</router-link>
           </div>
@@ -141,6 +138,13 @@
                 <span class="ai-icon">✨</span>
                 <span>{{ aiGenerating ? 'AI 生成中...' : '智能根据学情生成' }}</span>
               </a>
+            </div>
+
+            <p class="allocation-hint">今日覆盖六维，优势项减量，薄弱项多一项加练；各项时长和任务数按学情分配。</p>
+            <div v-if="totalTasks" class="today-coverage" aria-label="今日六维训练安排">
+              <span v-for="dimension in todayCoverage" :key="dimension.key" :class="{ missing: !dimension.count }">
+                {{ dimension.label }} {{ dimension.count }}项 · {{ dimension.duration }}分钟
+              </span>
             </div>
 
             <!-- AI 生成状态速罩 -->
@@ -207,12 +211,11 @@
 
 <script setup>
 // @ts-check
-/** @typedef {import('@/types/learning').StudentProfile} StudentProfile */
 import { ref, computed, onMounted } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { useAuth } from '@/composables/useAuth'
-import { diagnosisAPI } from '@/api/modules/diagnosis'
+import { useLearningProfile } from '@/composables/useLearningProfile'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import RecommendationEvidence from '@/components/learning/RecommendationEvidence.vue'
 
@@ -220,12 +223,14 @@ const userStore = useStudentStore()
 const planStore = usePlanStore()
 const { openLogin } = useAuth()
 const generating = ref(false)
+const preparingAI = ref(false)
 const confirmingPlan = ref(false)
 const timelineRef = ref(null)
 
 // ==================== 学情档案 ====================
-const profile = ref(/** @type {StudentProfile | null} */ (null))
-const profileLoaded = ref(false)
+const learningProfile = useLearningProfile()
+const profile = computed(() => learningProfile.profile)
+const profileLoaded = computed(() => !!profile.value || ['ready', 'error'].includes(learningProfile.states.profile))
 
 const EXAM_TYPE_LABELS = {
   PRIMARY: '小学英语',
@@ -258,63 +263,8 @@ const formatDiagnosedAt = computed(() => {
   }
 })
 
-// 上一份诊断快照（时间序倒数第二份），用于计算六维"较上次"变化
-const prevSnapshot = ref(/** @type {StudentProfile | null} */ (null))
-
-const deltaOf = (current, before) => {
-  if (current == null || before == null) return null
-  const d = Math.round(Number(current) - Number(before))
-  return Number.isFinite(d) && d !== 0 ? d : null
-}
-
-const dimensions = computed(() => {
-  const p = /** @type {Partial<StudentProfile>} */ (profile.value || {})
-  const prev = /** @type {Partial<StudentProfile>} */ (prevSnapshot.value || {})
-  return [
-    {
-      key: 'vocab',
-      label: '词汇',
-      score: p.vocabularyScore,
-      color: '#0e9384',
-      delta: deltaOf(p.vocabularyScore, prev.vocabularyScore)
-    },
-    {
-      key: 'grammar',
-      label: '语法',
-      score: p.grammarScore,
-      color: '#d90429',
-      delta: deltaOf(p.grammarScore, prev.grammarScore)
-    },
-    {
-      key: 'reading',
-      label: '阅读',
-      score: p.readingScore,
-      color: '#2557e0',
-      delta: deltaOf(p.readingScore, prev.readingScore)
-    },
-    {
-      key: 'listening',
-      label: '听力',
-      score: p.listeningScore,
-      color: '#f07a00',
-      delta: deltaOf(p.listeningScore, prev.listeningScore)
-    },
-    {
-      key: 'writing',
-      label: '写作',
-      score: p.writingScore,
-      color: '#8338ec',
-      delta: deltaOf(p.writingScore, prev.writingScore)
-    },
-    {
-      key: 'speaking',
-      label: '口语',
-      score: p.speakingScore,
-      color: '#db2777',
-      delta: deltaOf(p.speakingScore, prev.speakingScore)
-    }
-  ]
-})
+// 业务页面只展示最新画像；历史对比统一在学习报告中查看。
+const dimensions = computed(() => learningProfile.abilities)
 
 const parseJsonArray = (str) => {
   if (!str) return []
@@ -327,27 +277,25 @@ const parseJsonArray = (str) => {
 const weaknessList = computed(() => parseJsonArray(profile.value?.weaknesses))
 const strengthList = computed(() => parseJsonArray(profile.value?.strengths))
 
-const loadProfile = async () => {
-  try {
-    const [data, history] = await Promise.all([
-      diagnosisAPI.getProfile(userStore.getUserId),
-      diagnosisAPI.getHistory(userStore.getUserId, 2).catch(() => [])
-    ])
-    profile.value = data || null
-    // history 按时间倒序：[最新, 上一份]，取上一份做差值基准
-    prevSnapshot.value = Array.isArray(history) && history.length >= 2 ? history[1] : null
-  } catch (e) {
-    console.error('加载学情失败:', e)
-    profile.value = null
-    prevSnapshot.value = null
-  } finally {
-    profileLoaded.value = true
-  }
-}
+const loadProfile = () => learningProfile.refresh()
 
 // 从 store 获取响应式状态
 const timeSlots = computed(() => planStore.timeSlots)
-const aiGenerating = computed(() => planStore.aiGenerating)
+const todayCoverage = computed(() => learningProfile.abilities.map(dimension => {
+  const tasks = timeSlots.value.flatMap(slot => slot.items)
+    .filter(task => dimension.taskTypes.some(type => task.category === typeToCategory[type]))
+  return {
+    key: dimension.key,
+    label: dimension.label,
+    count: tasks.length,
+    duration: tasks.reduce((sum, task) => sum + task.duration, 0)
+  }
+}))
+const typeToCategory = {
+  VOCABULARY: 'vocab', GRAMMAR: 'grammar', READING: 'read',
+  LISTENING: 'listen', WRITING: 'write', TRANSLATION: 'write', SPEAKING: 'speak'
+}
+const aiGenerating = computed(() => preparingAI.value || planStore.aiGenerating)
 const planSaved = computed(() => planStore.planSaved)
 const totalTasks = computed(() => planStore.totalTasks)
 const totalDuration = computed(() => planStore.totalDuration)
@@ -503,7 +451,6 @@ const removeItem = (slotId, idx) => {
 onMounted(async () => {
   if (!userStore.isLoggedIn) return
   await planStore.loadTodayPlan(userStore.getUserId)
-  loadProfile()
 })
 
 // AI智能生成学习计划
@@ -514,11 +461,16 @@ const handleAIGenerate = async () => {
     await ElMessageBox.confirm('将根据最新学情生成并保存新计划，替换当前生效计划。是否继续？', '确认生成学习计划', { confirmButtonText: '生成并保存', cancelButtonText: '取消' })
   } catch { return } finally { confirmingPlan.value = false }
   try {
+    preparingAI.value = true
+    await learningProfile.refresh()
+    if (learningProfile.states.profile === 'error') throw new Error('最新学情同步失败，请刷新后再生成计划')
     await planStore.generateByAI(userStore.getUserId, profile.value?.examType)
     ElMessage.success('新计划已保存并生效，可查看任务依据与调整记录')
   } catch (error) {
     console.error(error)
     ElMessage.error(error instanceof Error ? error.message : '生成失败,请先进行学情诊断')
+  } finally {
+    preparingAI.value = false
   }
 }
 
@@ -547,6 +499,25 @@ const handleGenerate = async () => {
 </script>
 
 <style scoped lang="scss">
+.allocation-hint {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.today-coverage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+
+  .missing {
+    color: var(--text-secondary);
+  }
+}
+
 .plan-overview {
   padding: 80px 24px;
   background: var(--bg-page);
@@ -584,6 +555,24 @@ const handleGenerate = async () => {
 // ==================== 学情档案 ====================
 .profile-section {
   margin-bottom: 32px;
+}
+
+.profile-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+}
+.profile-actions button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+}
+.profile-error {
+  color: #c62d42;
+  font-size: 13px;
+  line-height: 1.8;
 }
 
 .profile-head {
@@ -663,28 +652,10 @@ const handleGenerate = async () => {
   font-variant-numeric: tabular-nums;
 }
 
-/* 较上次诊断的变化徽章 */
 .score-meta {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-}
-
-.score-delta {
-  font-size: 11px;
-  font-weight: var(--fw-bold);
-  font-variant-numeric: tabular-nums;
-  padding: 0 5px;
-  border-radius: 8px;
-
-  &.up {
-    color: #177a4c;
-    background: rgba(34, 160, 107, 0.12);
-  }
-  &.down {
-    color: #c53537;
-    background: rgba(229, 72, 77, 0.1);
-  }
 }
 
 .score-bar {

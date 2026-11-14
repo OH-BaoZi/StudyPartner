@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="demo16.backend.mapper.OperationRequestMapper">
+  <select id="selectIssuedPracticeSnapshots" resultType="java.lang.String">
+    SELECT result_json FROM operation_request
+    WHERE student_id=#{studentId} AND scope LIKE 'FREE_ISSUE:%' AND status='COMPLETED'
+      AND (JSON_SEARCH(JSON_EXTRACT(result_json,'$.questions[*].stem'),'one',#{stem}) IS NOT NULL
+        OR JSON_SEARCH(JSON_EXTRACT(result_json,'$.questions[*].repracticeStem'),'one',#{stem}) IS NOT NULL)
+    ORDER BY created_at DESC LIMIT 100
+  </select>
   <select id="lockStudent" resultType="java.lang.String">
     SELECT id FROM student WHERE id=#{studentId} FOR UPDATE
   </select>
@@ -11,6 +18,10 @@
   <select id="lock" resultType="demo16.backend.entity.OperationRequest">
     SELECT student_id,scope,request_id,fingerprint,status,result_json FROM operation_request
     WHERE student_id=#{studentId} AND scope=#{scope} AND request_id=#{requestId} FOR UPDATE
+  </select>
+  <select id="select" resultType="demo16.backend.entity.OperationRequest">
+    SELECT student_id,scope,request_id,fingerprint,status,result_json FROM operation_request
+    WHERE student_id=#{studentId} AND scope=#{scope} AND request_id=#{requestId}
   </select>
   <update id="update">
     UPDATE operation_request SET status=#{status},result_json=#{resultJson},updated_at=CURRENT_TIMESTAMP

@@ -18,6 +18,11 @@ public interface PlanReflectionService {
      * @return true 表示重估完成并已保存；false 表示跳过或失败（调用方仅记日志，不影响对话）
      */
     boolean reestimateFromInteraction(String studentId);
+    record ReflectionResult(boolean updated, String reasonCode, String message) {}
+    default ReflectionResult reestimateDetailed(String studentId) {
+        boolean updated = reestimateFromInteraction(studentId);
+        return new ReflectionResult(updated, updated ? "UPDATED" : "REVIEW_REJECTED", updated ? "学情审核通过，画像已更新" : "审核未通过，已保留原画像");
+    }
 
     /**
      * A completed learning task updates its matching ability dimension immediately and

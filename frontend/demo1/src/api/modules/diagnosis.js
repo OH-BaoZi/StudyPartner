@@ -11,11 +11,12 @@ export const diagnosisAPI = {
   submitTest: (data) => request.post('/api/diagonsis/submit', data),
 
   // 获取学生当前学情
-  getProfile: (studentId) => request.get(`/api/diagonsis/profile/${studentId}`),
+  getProfile: (studentId, config = {}) => request.get(`/api/diagonsis/profile/${studentId}`, config),
 
   // 获取学情诊断历史
-  getHistory: (studentId, limit = 20) =>
+  getHistory: (studentId, limit = 20, config = {}) =>
     request.get(`/api/diagonsis/history/${studentId}`, {
+      ...config,
       params: { limit }
     }),
 

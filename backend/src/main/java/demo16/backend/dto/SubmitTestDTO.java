@@ -32,8 +32,19 @@ public class SubmitTestDTO {
     @Schema(description = "听力测试答案")
     private List<Map<String, Object>> listeningAnswers;
 
-    @Schema(description = "口语测试结果")
+    @Schema(description = "口语录音识别文本，随整份测试提交后统一评价")
+    private List<SpeakingAnswerItem> speakingAnswers;
+
+    @Schema(description = "旧版口语评价引用，兼容已有客户端")
     private List<Map<String, Object>> speakingResults;
+
+    @Data
+    @NoArgsConstructor
+    @Schema(description = "口语识别作答，不包含客户端分数或题目标准文本")
+    public static class SpeakingAnswerItem {
+        private Integer promptId;
+        private String recognizedText;
+    }
 
     @Data
     @AllArgsConstructor

@@ -1,85 +1,122 @@
-# StudyHelper（AI 伴学助手）
+# 伴学助手（StudyHelper）
 
-面向大学英语四六级备考的个性化 AI 学伴，连接学情诊断、计划、引导式答疑、可信练习、错题、知识点掌握度和下一轮学习建议。
+面向大学英语四六级备考的个性化 AI 学伴，连接学情诊断、学习计划、引导式答疑、练习批改、错题复习与学情反馈。
 
-2026-11-11 核对。当前版本包含 P0/P1/P2 改进及 DeepSeek Flash 迁移，各轮执行结果分别见 [P0 验收](docs/p0-acceptance.md)、[P1 验收](docs/p1-acceptance.md)、[P2 验收](docs/p2-acceptance.md)及 [DeepSeek 迁移验收](docs/deepseek-vision-2026-11-10.md)。真实学生试用尚未组织，当前 0 人；没有学习效果或实际付费证据。
+- **Gitee 仓库**：[StudyHelper](https://gitee.com/iwillfevery1/StudyHelper)
+- **本次交付分支**：`submission/local-final`（克隆时请明确选择此分支）
+- **完整环境说明**：[环境配置.md](环境配置.md)
+- **配置模板**：[后端](backend/.env.example) · [前端](frontend/demo1/.env.example)
+- 文档核对日期：2026-11-14，功能说明以当前分支源码为准。
 
-本轮跨阶段回归、真实模型与学习闭环结果见 [当前项目完整测试](docs/full-test-2026-11-10.md)；视觉限流和当前浏览器验收失败均保留记录。
+## 项目介绍
 
-## 功能与边界
-
-- 诊断与计划：展示真实画像、学习记录和推荐依据快照；生成建议、用户确认和实际保存计划分别反馈。自述诊断不等同标准化测试。
-- 资料答疑：Function Calling 调用实际工具，展示操作摘要、引用、摘录与检索模式；不展示隐藏推理。
-- 可信练习：重练采用服务端题目、答案、有效期和归属，覆盖篡改、越权及重复提交。通用 Agent `evaluate_answer` 只提供 AI 参考反馈，不写错题、掌握度或学习记录；正式记录使用可信练习提交。
-- 多模态：图片先校验再识别成可编辑草稿，未知字段保留未知；确认 OCR 文字不等于确认可信答案。Web Speech 提供浏览器转写和朗读，文字始终可用，文本评价不含声学发音评分。
-- 学习反馈：错因、记录、掌握度、画像反思及下一轮安排分开。一次数值变化不能证明考试成绩提高。
-
-以下为 **P0 历史版本、合成账号**的运行截图，早于 P1/P2 页面拆分，不证明当前桌面/手机界面已验收：
-
-![P0 历史引用画面](docs/evidence/p0-2026-11-09/chat-citation.png)
-
-## 技术与目录
-
-后端 Java 17、Spring Boot 3.3.1、MyBatis XML、MySQL、Redis、JWT。Web 前端采用 Vue Composition API、Vite、Pinia、Vue Router、Element Plus。当前主线只有 `frontend/demo1/`，旧小程序与 PPT 目录不在工作副本中。
+备考者往往缺少明确的学习方向、针对性的答疑和可追溯的练习反馈。本项目围绕以下流程提供 Web 学习工作台：
 
 ```text
-backend/src/main/java/demo16/backend/
-  controller/       身份、请求与 REST/SSE 响应
-  application/      应用服务
-  service/          计划、画像、学习、错题与 RAG
-  agent/            Function Calling、工具及运行上下文
-  ai/               模型访问、上下文与显式评测用量采集
-  mapper/           MyBatis 接口，配合 resources/mapper XML
-frontend/demo1/     Vue Web 应用
-tools/trial/        离线匿名试用记录工具
-docs/               验收说明与脱敏合成样本证据
+学情诊断 → 个性化计划 → 引导式答疑与练习 → 服务端批改
+    ↑                                          ↓
+下一轮安排 ← 反思审核 ← 错题、知识点掌握度与画像更新
 ```
 
-默认注册 9 个业务工具，本轮关闭计划写工具时导出 8 个；注册数和可用数不同。计划写工具须服务端开关与用户真实确认同时满足。身份由服务端解析，不接受模型覆盖。诊断工具与指标接口还需要诊断开关及管理员身份。
+| 模块 | 主要能力 |
+| --- | --- |
+| 学情诊断 | 对话与材料辅助诊断、六维能力画像；自述诊断不等同标准化考试 |
+| 学习计划 | 根据学情生成安排，展示任务与推荐依据，支持查看和调整 |
+| AI 学伴 | Function Calling 工具编排、SSE 流式输出、资料引用、取消生成 |
+| 专项练习 | 词汇、语法、阅读、听力、口语、写作和翻译入口及反馈 |
+| 错题复习 | 错题归档、服务端可信重练、同类题练习、听力材料关联 |
+| 学情可视化 | 能力图谱、知识点掌握度、学习报告和学习记录同步 |
+| 多模态辅助 | 图片识题草稿、浏览器语音转写与朗读；无语音时保留文字交互 |
 
-聊天、Agent、图片识题和诊断 OCR 默认统一使用 `deepseek-flash`，当前对应 DeepSeek-V4.1-Flash-1017；视觉请求默认复用 DeepSeek 密钥并关闭思考模式。历史 P2 记录使用的请求别名为 `deepseek-v4-flash`，保留原始记录。2026-11-10 至 11-11 的迁移验证覆盖五条图片入口、文字 REST 和 SSE，结果及范围见 [DeepSeek 视觉迁移](docs/deepseek-vision-2026-11-10.md)。模型名可由环境配置，材料须按实际响应和运行日期更新。
+答疑强调引导思考，判分和解析依具体练习场景提供。图片识别结果需要核对，不能直接作为可信判分依据；基于转写文本的口语反馈不代表声学发音评分。画像与掌握度变化不代表考试成绩已经提高。
 
-RAG 默认 `VECTOR_STORE=local`，支持真实 Embedding 与关键词检索。Embedding 不可用则明确降级关键词；热门推荐与回答引用分开。Milvus 为可选依赖，无需为了本地使用启动或删除已有集合。
+## 技术架构
 
-## 环境与配置
+```mermaid
+flowchart TD
+    Web[Vue Web：页面 / Pinia / Router] -->|JWT · REST / SSE| API[Spring Boot Controller]
+    API --> Business[应用服务：诊断 / 计划 / 练习 / 反馈]
+    API --> Agent[AgentOrchestrator：Function Calling]
+    Agent --> Tools[业务工具与服务端权限校验]
+    Business --> Persistence[MyBatis 接口与 XML]
+    Tools --> Persistence
+    Persistence --> DB[(MySQL)]
+    Business --> Cache[(Redis)]
+    Agent --> Model[DeepSeek：对话与生成]
+    Tools --> RAG[RAG：Embedding / 关键词检索]
+    RAG --> Vector[本地向量库 / 可选 Milvus]
+    API --> Vision[视觉模型：可编辑识题草稿]
+```
 
-- JDK 17、MySQL 8+、Redis 6+，Maven Wrapper。
-- Node `^22.18.0 || >=24.12.0`，使用 npm 与现有锁文件；保留 Vue rc 及 overrides。
-- 配置模板为 [后端模板](backend/.env.example) 和 [前端模板](frontend/demo1/.env.example)，已有配置不要覆盖。
-- 后端不会自动读取 `.env`；通过 shell、IDE 或实际启动方式注入。JWT 密钥至少 32 字节，密码与模型密钥只放本机环境。
-- Redis 的主机、端口、密码和库分别由 `REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`、`REDIS_DATABASE` 接入 [application.yml](backend/src/main/resources/application.yml)。
-- 视觉配置为 `VISION_PROVIDER`、`VISION_API_URL`、`VISION_MODEL`、`VISION_TIMEOUT_SECONDS`、`VISION_THINKING_ENABLED`；`VISION_API_KEY` 未设置时复用 `ai.deepseek.api-key`，不要导出空值覆盖。旧 `GLM_API_URL`、`GLM_VISION_MODEL`、`ZHIPU_API_KEY` 不再控制默认视觉链路；手动切回智谱须同时设置供应商、地址、模型和对应密钥，详见后端模板。
+| 层次 | 技术 |
+| --- | --- |
+| Web 前端 | Vue Composition API（当前依赖使用 `rc`）、Vite、Vue Router、Pinia、Element Plus |
+| 后端 | Java 17 目标版本、Spring Boot **3.5.16**、MyBatis XML、Bean Validation |
+| 数据与身份 | MySQL 8+、Redis 6+、JWT 与服务端资源归属校验 |
+| AI 与检索 | DeepSeek（默认模型名 `deepseek-flash`）、Function Calling、SSE、Embedding、本地向量库 / Milvus |
+| 内容处理 | DOMPurify + Marked、Apache POI、PDFBox、浏览器 Web Speech |
+| 验证工具 | JUnit、Mockito、Vitest、ESLint、TypeScript、vue-tsc |
 
-YAML 默认 Embedding 维度 384；本机 P0 真实向量样本采用 Ollama `qllama/bge-small-zh-v1.5`、512 维。Ollama 的变量是 `EMBEDDING_API_URL=http://localhost:11434`、`EMBEDDING_PATH=/api/embed`，并配合实际 `EMBEDDING_MODEL`、`EMBEDDING_DIMENSION` 和非空 `EMBEDDING_API_KEY`。维度、索引和缓存需一起核对，不能直接截断向量或为排查删除数据。
+依赖以 [pom.xml](backend/pom.xml)、[package.json](frontend/demo1/package.json) 和 npm 锁文件为准。默认 `VECTOR_STORE=local`；语义检索仍需有效 Embedding，无法使用时如实降级为关键词检索。Agent 写工具需要服务端开关及用户真实确认。
 
-完整业务需要已配置的数据库结构。P0/P1 增量 SQL 位于 `backend/sql/`，目前只在隔离库验证；主库没有自动升级。不要重新执行初始化或演示种子覆盖已有数据。
+## 目录结构
 
-## 启动
+```text
+StudyHelper/
+├── README.md
+├── 环境配置.md
+├── backend/
+│   ├── .env.example             # 后端环境变量模板
+│   ├── pom.xml / mvnw.cmd       # 依赖与 Maven Wrapper
+│   ├── sql/                    # 增量迁移，非完整基础建库脚本
+│   ├── docker-compose.yml      # 可选 Milvus，未包含 MySQL / Redis / 应用
+│   └── src/
+│       ├── main/java/demo16/backend/
+│       │   ├── controller/     # REST / SSE 入口
+│       │   ├── application/    # 应用服务
+│       │   ├── service/        # 学习业务、RAG 与缓存
+│       │   ├── agent/          # 模型编排与工具
+│       │   ├── ai/             # 模型客户端与上下文
+│       │   └── mapper/         # MyBatis 接口
+│       ├── main/resources/     # YAML、Mapper XML 与资料种子
+│       └── test/               # 后端回归用例
+└── frontend/demo1/
+    ├── .env.example
+    ├── package.json / package-lock.json
+    └── src/                    # 页面、组件、API、状态与 composables
+```
 
-Docker 完整启动入口位于仓库根目录。先启动 Docker Desktop（Linux 容器），然后执行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\start-docker.ps1`；Linux/macOS 执行 `sh start-docker.sh`。脚本生成本机随机密钥并构建、启动应用 + MySQL + Redis，默认访问 `http://localhost:8088`。这是新空库，AI 密钥和内容数据需另行配置；现有本机数据库不会自动迁移。详见 [Docker 部署说明](docs/docker.md)。
+## 安装与运行
 
-下面为直接使用本机 Java/Node 的开发启动方式。
+需要 Git、JDK 17、Node `^22.18.0 || >=24.12.0`、MySQL 8+、Redis 6+。Maven 使用仓库 Wrapper；Docker 仅在使用可选 Milvus 时需要。
 
-在仓库根目录开始，先启动 MySQL、Redis 并注入本机配置：
+```powershell
+git clone --branch submission/local-final https://gitee.com/iwillfevery1/StudyHelper.git
+Set-Location StudyHelper
+```
+
+1. 按[环境配置](环境配置.md)准备数据库、核对增量 SQL、启动 Redis。**当前仓库缺少完整基础建库 SQL，空数据库需先取得兼容的基础表结构；仅执行增量脚本不能完成首次建库。**
+2. 将 `backend/.env.example` 复制为本机 `backend/.env`，填写数据库凭据、至少 32 字节的 JWT 密钥及实际模型密钥。后端不会自动读取 `.env`，须按环境文档注入进程。
+3. 在已注入环境变量的终端启动后端：
 
 ```powershell
 Set-Location backend
 .\mvnw.cmd spring-boot:run
 ```
 
-另一个终端从仓库根目录开始：
+4. 在另一个终端，从仓库根目录启动前端：
 
 ```powershell
 Set-Location frontend/demo1
+# 仅在本机配置不存在时复制
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
 npm run dev
 ```
 
-默认后端 8080，Vite 5173；Vite 代理 `/api` 和 `/audio`。核对 API 基址，避免重复拼接 `/api`。聊天 SSE 入口为 `POST /api/chat/send/stream`，停止入口为本人请求的 `POST /api/chat/requests/{requestId}/cancel`。
+打开 `http://localhost:5173`，后端默认 `http://localhost:8080`。注册并登录后，可依次体验诊断、计划、练习、错题与报告。聊天和 AI 生成需要实际可用的模型服务，听力播放需要对应音频。Vite 代理 `/api` 和 `/audio`，API 基址不要重复添加 `/api`。
 
-没有聊天模型密钥时不能完整演示 AI。旧 GLM 视觉样本的 429 记录保留；新 DeepSeek 视觉验收单独记录，不能据小样本宣称长期稳定或免费。P1 浏览器 GPU 子进程访问被拒，新版桌面/手机实际验收尚未完成。
-
-## 验证
+## 检查与构建
 
 ```powershell
 # backend/
@@ -95,18 +132,23 @@ npm run typecheck
 npm run build
 ```
 
-前端类型检查覆盖 utils/composables 与选定 Vue/JS 页面和关键接口，仍有 `checkJs=false`、`noImplicitAny=false`，不是全站严格检查。后端数据库集成与真实模型测试需显式环境开关；普通单元回归不调用外部收费模型。测试、真实模型、浏览器和学生试用的结果分别报告。
+`typecheck` 包含基础 TypeScript 检查与选定 Vue 文件检查，仍未覆盖全站严格类型检查。数据库集成和真实模型测试有独立条件，跳过的用例不算通过联调。测试、构建、真实模型与完整学习流程验收应分别报告。部署与音频说明见[环境配置](环境配置.md)。
 
-## P2 试用与成本
+## 团队信息
 
-在仓库根目录执行 `python -m http.server 5180 --bind 127.0.0.1 --directory tools/trial`，打开 `http://localhost:5180` 使用 [匿名记录工具](tools/trial/index.html)。先取得用途同意，再记录五项任务、计时、困惑与继续使用意愿；可导出 JSON/CSV、排除重复参与者并汇总。原始记录不提交仓库，可暂存被忽略的 `backend/target/p2-trial-records/`，另在本机受控位置备份。
+| 项目 | 信息 |
+| --- | --- |
+| 团队名称 | 伴学助手 |
+| 团队编号 | 38239 |
+| 所属院校 | 广州软件学院 |
+| 参赛组别 | B组 |
+| 当前人数 | 1 人（剩余队员名额 2 人） |
+| 成员 | 区伟轩 |
+| 分工 | 项目架构师、软件设计师、前后端开发者 |
 
-工具自动检查：`node --test tools/trial/trial-core.test.cjs tools/trial/trial-ui.test.cjs`；DOM 测试复用已安装的前端 jsdom。合成测试记录不会进入真实汇总。
+## 使用说明与限制
 
-本轮四场景各 1 个合成样本，共 7 次出站尝试；5 次聊天提供真实 usage，总 token 10222，Embedding 与视觉用量缺失。成本为公开单价计算区间，不是账户扣费；免费基础练习、AI 额度与进阶报告仅是待验证方案。源码及复算入口见 [P2 验收](docs/p2-acceptance.md)。
-
-## 材料与来源
-
-工作区同级 `传智杯/` 保存介绍、演示脚本、字幕和 P2 手册，位于仓库之外，不会随本仓库提交。旧 PDF/DOCX/视频/DEMO 未随本轮刷新。最新赛事规则、素材授权清单、完整团队信息和公网体验入口仍待核实。
-
-[Gitee 项目页](https://gitee.com/iwillfevery1/StudyHelper) 在 2026-11-10 返回 HTTP 200；这不证明远端包含本次未提交改动或评审克隆权限。题库、词库、音频、字体及模型服务分别遵守其实际授权和条款，不声明全部原创或可公开再分发。
+- 本分支不提供完整应用的一键 Docker 部署；`backend/docker-compose.yml` 仅用于可选 Milvus。
+- 基础数据库结构、题库和授权听力素材需另行准备；不要把演示数据重置脚本当作建库脚本。
+- 模型输出仅供学习参考，不以功能实现或单次数值变化宣称学习效果。
+- 密钥、本机 `.env`、用户上传、数据库快照和构建产物不提交仓库。第三方模型、题库、音频和字体遵守各自授权。

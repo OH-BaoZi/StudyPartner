@@ -1,5 +1,13 @@
 <template>
-  <div class="report-page tasks-page">
+  <LearningGuestPage
+    v-if="!studentStore.isLoggedIn"
+    eyebrow="LEARNING REPORT"
+    title="学习报告"
+    description="从练习记录看清学习情况，找到下一步的重点"
+    login-title="登录后查看您的学习报告"
+    login-description="汇总真实练习记录与学习反馈，了解学习情况与下一步重点"
+  />
+  <div v-else class="report-page tasks-page">
     <div class="page-wrap">
       <div class="page-head animate-fade-up">
         <span class="meeko-eyebrow">LEARNING REPORT</span>
@@ -237,36 +245,6 @@
           </div>
         </section>
 
-        <!-- 按类型统计 -->
-        <section
-          class="type-section animate-fade-up"
-          v-if="stats.types.length"
-        >
-          <span class="meeko-eyebrow">BY TYPE</span>
-          <div class="type-grid">
-            <div
-              v-for="t in stats.types"
-              :key="t.taskType"
-              class="type-card"
-              :style="{ borderLeftColor: typeColor(t.taskType) }"
-            >
-              <div class="type-head">
-                <span class="type-name">{{ t.label }}</span>
-                <span class="type-count">{{ t.count }}次</span>
-              </div>
-              <div class="type-bar-wrap">
-                <div
-                  class="type-bar"
-                  :style="{ width: (t.averageScore ?? 0) + '%', background: typeColor(t.taskType) }"
-                ></div>
-              </div>
-              <div class="type-foot">
-                <span>{{ t.averageScore == null ? '暂无评分' : '练习均分 ' + t.averageScore }}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <!-- 全部历史的每月练习记录 -->
         <section
           class="daily-section animate-fade-up"
@@ -300,12 +278,14 @@
 </template>
 
 <script setup>
+import LearningGuestPage from '@/components/learning/LearningGuestPage.vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useStudentStore } from '@/stores/modules/student'
 import { learningAPI } from '@/api/modules/learning'
 import { lineX, scaleY, pickLabelIndexes } from '@/utils/chartGeometry'
 import AbilityComparisonChart from '@/components/learning/AbilityComparisonChart.vue'
 import LearningReportNarrative from '@/components/learning/LearningReportNarrative.vue'
+import { ABILITY_DIMENSIONS } from '@/utils/abilityProfile'
 
 const studentStore = useStudentStore()
 const report = ref(/** @type {import('@/types/report').LearningReport | null} */ (null))
@@ -324,14 +304,7 @@ const chartType = ref('line')
 const isLineChart = computed(() => chartType.value === 'line')
 const selectedSnapshotIndex = ref(0)
 
-const dimensions = [
-  { key: 'vocabularyScore', label: '词汇', color: '#0e9384' },
-  { key: 'grammarScore', label: '语法', color: '#d90429' },
-  { key: 'readingScore', label: '阅读', color: '#2557e0' },
-  { key: 'listeningScore', label: '听力', color: '#f07a00' },
-  { key: 'writingScore', label: '写作', color: '#8338ec' },
-  { key: 'speakingScore', label: '口语', color: '#db2777' }
-]
+const dimensions = ABILITY_DIMENSIONS
 const selectedDimension = ref(/** @type {string | null} */ (null))
 const activeDimension = computed(() => dimensions.find(d => d.key === selectedDimension.value))
 const chartLabel = computed(() => activeDimension.value ? activeDimension.value.label + '能力变化趋势' : '六维能力变化趋势')
@@ -456,19 +429,6 @@ function formatDuration(minutes) {
   return m > 0 ? h + 'h ' + m + 'min' : h + 'h'
 }
 
-function typeColor(type) {
-  const map = {
-    VOCABULARY: '#0e9384',
-    LISTENING: '#0e9384',
-    SPEAKING: '#d90429',
-    READING: '#2557e0',
-    GRAMMAR: '#d90429',
-    WRITING: '#f07a00',
-    TRANSLATION: '#7c3aed'
-  }
-  return map[type] || '#888'
-}
-
 const loadReport = async () => {
   const version = ++requestVersion
   requestController?.abort()
@@ -507,7 +467,9 @@ const analyzeReport = async () => {
   }
 }
 
-onMounted(loadReport)
+onMounted(() => {
+  if (studentStore.isLoggedIn) loadReport()
+})
 onBeforeUnmount(() => {
   requestVersion++
   requestController?.abort()
@@ -897,62 +859,6 @@ onBeforeUnmount(() => {
   color: var(--text-1);
   min-width: 36px;
   text-align: right;
-}
-
-/* 按类型统计 */
-.type-section {
-  margin-bottom: 32px;
-}
-
-.type-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.type-card {
-  border: 1px solid var(--border-light);
-  border-left: 3px solid;
-  padding: 14px 16px;
-}
-
-.type-head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-
-.type-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-1);
-}
-
-.type-count {
-  font-size: 12px;
-  color: var(--text-3);
-}
-
-.type-bar-wrap {
-  height: 5px;
-  background: #eee;
-  border-radius: 3px;
-  overflow: hidden;
-  margin-bottom: 6px;
-}
-
-.type-bar {
-  height: 100%;
-  border-radius: 3px;
-  transition: width 0.6s ease;
-}
-
-.type-foot {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-3);
 }
 
 /* 最近7天 */

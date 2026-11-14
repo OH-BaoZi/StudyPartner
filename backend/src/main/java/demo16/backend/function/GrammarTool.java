@@ -25,6 +25,8 @@ public class GrammarTool implements LearningTool {
     @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
 
+    @Autowired private demo16.backend.service.learning.ObjectiveContentService objectiveContent;
+
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("AI 生成语法题目: taskId={}", task.getId());
@@ -82,34 +84,8 @@ public class GrammarTool implements LearningTool {
     }
 
     public List<Map<String, Object>> generateQuestions(String topic, StudentProfile profile, String taskName) {
-        String mode = LearningTaskMode.resolve("GRAMMAR", taskName);
-        String prompt = "你是一位专业的英语语法老师。请根据以下主题生成8道语法选择题，严格返回JSON数组格式：\n" +
-                "[{\"questionId\":1,\"stem\":\"题干\",\"options\":[\"A. xx\",\"B. xx\",\"C. xx\",\"D. xx\"],\"answer\":\"A\",\"explanation\":\"解析\",\"knowledgePoint\":\"知识点\"}]\n\n" +
-                "学生水平：" + ExamTypeUtil.displayName(profile != null ? profile.getExamType() : null) + "\n" +
-                "要求：\n" +
-                "1. 题目覆盖不同难度，但总体必须严格匹配学生水平；小学阶段只出基础语法，禁止虚拟语气、复杂从句等四六级考点\n" +
-                "2. 题干中英文均可，以英文题干为主\n" +
-                "3. 每道题的4个选项语法结构一致，有且仅有一个正确答案\n" +
-                "4. 选项标签用 A. B. C. D.\n" +
-                "5. 解析用中文简要说明\n" +
-                "6. 只返回JSON数组，不要任何其他文字\n\n" +
-                "题目主题：" + (topic != null ? topic : "英语语法综合练习") + "\n" +
-                "【任务模式】" + mode + "\n" + LearningTaskMode.instructions("GRAMMAR", mode) + "\n" +
-                "模式是强制约束，不能生成其他知识点的题目。";
-
-        try {
-            Map<String, Object> resp = aiService.callChatAPI(prompt);
-            Object contentObj = resp.get("content");
-            if (contentObj == null) return getFallbackQuestions(mode);
-
-            String content = contentObj.toString()
-                    .replace("```json", "").replace("```", "").trim();
-            List<Map<String, Object>> parsed = JSON.parseArray(content, (Type) Map.class);
-            return parsed == null || parsed.isEmpty() ? getFallbackQuestions(mode) : parsed;
-        } catch (Exception e) {
-            log.error("AI 生成语法题目失败: {}", e.getMessage());
-            return getFallbackQuestions(mode);
-        }
+        var result = objectiveContent.generate("GRAMMAR", taskName == null ? topic : taskName, profile, null);
+        return JSON.<Map<String, Object>>parseArray(result.getJSONArray("questions").toJSONString(), (Type) Map.class);
     }
 
     public Map<String, Object> evaluateAnswers(String studentId, List<Map<String, Object>> questions, List<String> answers) {

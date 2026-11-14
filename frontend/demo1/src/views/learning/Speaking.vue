@@ -8,7 +8,7 @@
           {{
             supportSupported
               ? `${modeLabel} · 浏览器完成语音转写后，AI 根据转写文本给出表达反馈`
-              : '当前浏览器不支持语音转写，可改用文字输入完成表达练习'
+              : '当前浏览器不支持 Web Speech 语音识别，请使用支持的浏览器进行口语练习'
           }}
         </p>
       </div>
@@ -18,9 +18,14 @@
         <section class="topic-section">
           <div class="topic-header">
             <span class="meeko-eyebrow">TOPIC</span>
-            <a class="meeko-link" @click="generateNewTopic" v-if="!isRecording">换一题 →</a>
+            <a class="meeko-link" @click="generateNewTopic" v-if="!isRecording && !route.query.taskId && !submitting && !loading">换一题 →</a>
           </div>
-          <p class="topic-text">{{ topic }}</p>
+          <TaskGenerating v-if="loading" title="AI 正在生成口语题目" compact />
+          <p v-else class="topic-text">{{ topic }}</p>
+          <p v-if="topicNotice" role="status">{{ topicNotice }}</p>
+          <button v-if="!practiceId && !loading" class="meeko-link" @click="generateNewTopic">重新获取题目 →</button>
+          <button v-if="topic" class="meeko-link" @click="toggleSpeak('example', topic)">朗读示例 / 停止</button>
+          <p v-if="voiceWarning" role="status">{{ voiceWarning }}</p>
           <p v-if="topicTranslation" class="topic-translation">{{ topicTranslation }}</p>
         </section>
 
@@ -32,7 +37,7 @@
           <button
             class="meeko-btn record-btn"
             :class="{ 'meeko-btn-recording': isRecording }"
-            :disabled="!supportSupported || submitting"
+            :disabled="!supportSupported || !practiceId || loading || submitting || !!aiFeedback?.recordSaved"
             @click="toggleRecording"
           >
             {{ isRecording ? '停止录音 →' : '开始录音 →' }}
@@ -42,26 +47,15 @@
           </p>
         </section>
 
-        <section v-if="!supportSupported" class="transcript-section">
-          <span class="meeko-eyebrow">TEXT FALLBACK</span>
-          <textarea
-            v-model="finalText"
-            class="text-fallback"
-            rows="6"
-            placeholder="输入你对当前口语题目的英文回答"
-          ></textarea>
-          <button class="meeko-btn" :disabled="!finalText.trim()" @click="useTextFallback">
-            使用文字回答评测 →
-          </button>
-        </section>
-
-        <!-- 实时转写 -->
-        <section v-if="finalText || interimText" class="transcript-section">
-          <span class="meeko-eyebrow">TRANSCRIPT</span>
-          <div class="transcript-box">
+        <!-- 识别文字仅展示，不提供手动编辑入口 -->
+        <section class="transcript-section">
+          <span class="meeko-eyebrow">TRANSCRIPT · 识别文字</span>
+          <p v-if="speechError" role="alert">{{ speechError }}</p>
+          <div class="transcript-box" role="status" aria-live="polite">
             <span class="transcript-final">{{ finalText }}</span>
-            <span v-if="interimText" class="transcript-interim">{{ interimText }}</span>
+            <span v-if="!finalText" class="transcript-placeholder">开始录音后，识别出的文字会显示在这里</span>
           </div>
+          <p class="recording-hint">识别文字仅供查看，如有误请重新录音。</p>
         </section>
 
         <!-- 统计面板 -->
@@ -73,11 +67,11 @@
             </div>
             <div class="stat">
               <span class="stat-label">时长</span>
-              <span class="stat-value">{{ textMode ? '未录音' : formatTime(elapsedSeconds) }}</span>
+              <span class="stat-value">{{ formatTime(elapsedSeconds) }}</span>
             </div>
             <div class="stat">
               <span class="stat-label">语速</span>
-              <span class="stat-value">{{ textMode ? '不适用' : wpm + ' WPM' }}</span>
+              <span class="stat-value">{{ wpm }} WPM</span>
             </div>
           </div>
           <!-- 加载中状态 -->
@@ -117,7 +111,7 @@
 
         <!-- 操作按钮 -->
         <section v-if="recordingComplete && !evaluating && !aiFeedback" class="action-section">
-          <button class="meeko-btn" @click="submitEvaluation" :disabled="submitting">
+          <button class="meeko-btn" @click="submitEvaluation" :disabled="!canEvaluate">
             {{ submitting ? '评测中...' : 'AI 评测 →' }}
           </button>
           <a class="meeko-link retry-link" @click="resetRecording">重新录音</a>
@@ -125,10 +119,10 @@
 
         <section v-if="aiFeedback" class="action-section">
           <button v-if="aiFeedback.recordSaved" class="meeko-btn" @click="finishTask">完成任务 →</button>
-          <button v-else class="meeko-btn" :disabled="submitting" @click="submitEvaluation">
+          <button v-else class="meeko-btn" :disabled="!canEvaluate" @click="submitEvaluation">
             {{ submitting ? '评测中...' : '保留回答，重新评测' }}
           </button>
-          <a class="meeko-link retry-link" @click="resetRecording">再来一次</a>
+          <a v-if="!route.query.taskId" class="meeko-link retry-link" @click="generateNewTopic">再来一次</a>
         </section>
       </div>
 
@@ -140,11 +134,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useStudentStore } from '@/stores/modules/student'
 import { usePlanStore } from '@/stores/modules/plan'
 import { learningAPI } from '@/api/modules/learning'
+import TaskGenerating from '@/components/learning/TaskGenerating.vue'
+import { useSpeech } from '@/composables/useSpeech'
+import { useStudyTimer } from '@/composables/useStudyTimer'
 import { ElMessage } from 'element-plus'
 import { resolveLearningMode, learningModeLabel } from '@/utils/learningTaskMode'
 
@@ -154,34 +151,34 @@ const userStore = useStudentStore()
 const planStore = usePlanStore()
 
 // Web Speech API 支持检测
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-const supportSupported = ref(!!SpeechRecognition)
+const { sttSupported, listening: isRecording, speechError, startListening, stopListening, toggleSpeak, voiceWarning } = useSpeech({ lang: 'en-US', allowTextFallback: false })
+const supportSupported = ref(sttSupported)
+const studyTime = useStudyTimer()
+const practiceId = ref('')
 
 // 状态
 const loading = ref(false)
-const isRecording = ref(false)
 const recordingComplete = ref(false)
 const submitting = ref(false)
-const textMode = ref(false)
 const evaluating = ref(false)
 const aiFeedback = ref(null)
-const topic = ref('Describe your favorite hobby and explain why you enjoy it.')
+const topic = ref('')
 const topicTranslation = ref('')
+const topicNotice = ref('')
 const currentTaskName = ref('')
 const taskMode = computed(() => resolveLearningMode('SPEAKING', currentTaskName.value || route.query.taskName || ''))
 const modeLabel = computed(() => learningModeLabel(taskMode.value))
 
 // 识别文本
 const finalText = ref('')
-const interimText = ref('')
 const elapsedSeconds = ref(0)
+const canEvaluate = computed(() => sttSupported && !!practiceId.value && recordingComplete.value
+  && !!finalText.value.trim() && !isRecording.value && !loading.value && !submitting.value && !aiFeedback.value?.recordSaved)
 
 // 计时器
 let timerInterval = null
 let timerStart = 0
-
-// 识别器实例
-let recognition = null
+let recordingSession = 0
 
 // 计算属性
 const wordCount = computed(() => {
@@ -203,103 +200,31 @@ const formatTime = (seconds) => {
   return `${m}:${s}`
 }
 
-const useTextFallback = () => {
-  if (!finalText.value.trim()) return
-  recordingComplete.value = true
-  textMode.value = true
-  elapsedSeconds.value = 0
-}
-
-// 初始化识别器
-const initRecognition = () => {
-  if (!SpeechRecognition) return
-
-  recognition = new SpeechRecognition()
-  recognition.lang = 'en-US'
-  recognition.continuous = true
-  recognition.interimResults = true
-  recognition.maxAlternatives = 1
-
-  recognition.onstart = () => {
-    isRecording.value = true
+watch(isRecording, (recording) => {
+  if (timerInterval) clearInterval(timerInterval)
+  timerInterval = null
+  if (recording) {
     timerStart = Date.now()
-    timerInterval = setInterval(() => {
-      elapsedSeconds.value = Math.floor((Date.now() - timerStart) / 1000)
-    }, 250)
+    timerInterval = setInterval(() => { elapsedSeconds.value = Math.floor((Date.now() - timerStart) / 1000) }, 250)
+  } else {
+    if (timerStart) elapsedSeconds.value = Math.floor((Date.now() - timerStart) / 1000)
+    if (finalText.value.trim()) recordingComplete.value = true
   }
-
-  recognition.onresult = (event) => {
-    let finalTranscript = ''
-    let interimTranscript = ''
-
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i]
-      const alternative = result?.[0]
-      if (!alternative?.transcript) continue
-      const transcript = alternative.transcript
-      if (event.results[i].isFinal) {
-        finalTranscript += transcript
-      } else {
-        interimTranscript += transcript
-      }
-    }
-
-    if (finalTranscript) {
-      finalText.value += finalTranscript + ' '
-    }
-    interimText.value = interimTranscript
-  }
-
-  recognition.onerror = (event) => {
-    console.error('语音识别错误:', event.error)
-    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-      ElMessage.error('请允许麦克风权限')
-      stopRecording()
-    }
-  }
-
-  recognition.onend = () => {
-    if (isRecording.value) {
-      try {
-        recognition.start()
-      } catch (e) { /* 语音识别状态切换失败可忽略 */ }
-    }
-  }
-}
-
-// 开始录音
+})
 const startRecording = () => {
-  if (!recognition) initRecognition()
-  finalText.value = ''
-  interimText.value = ''
-  elapsedSeconds.value = 0
+  if (!sttSupported || !practiceId.value || loading.value || submitting.value || aiFeedback.value?.recordSaved) return
+  const session = ++recordingSession
   recordingComplete.value = false
   aiFeedback.value = null
-  evaluating.value = false
-
-  try {
-    recognition.start()
-  } catch (e) {
-    console.error('启动识别失败:', e)
-    ElMessage.error('无法启动语音识别')
-  }
+  finalText.value = ''
+  elapsedSeconds.value = 0
+  startListening((text) => {
+    if (session !== recordingSession) return
+    finalText.value = text
+    if (!isRecording.value) recordingComplete.value = true
+  })
 }
-
-// 停止录音
-const stopRecording = () => {
-  isRecording.value = false
-  if (timerInterval) {
-    clearInterval(timerInterval)
-    timerInterval = null
-  }
-  if (recognition) {
-    try {
-      recognition.stop()
-    } catch (e) { /* 语音识别状态切换失败可忽略 */ }
-  }
-  interimText.value = ''
-  recordingComplete.value = true
-}
+const stopRecording = () => { stopListening() }
 
 // 切换录音
 const toggleRecording = () => {
@@ -312,9 +237,10 @@ const toggleRecording = () => {
 
 // 重置录音
 const resetRecording = () => {
-  textMode.value = false
+  recordingSession++
+  stopListening()
   finalText.value = ''
-  interimText.value = ''
+  timerStart = 0
   elapsedSeconds.value = 0
   recordingComplete.value = false
   aiFeedback.value = null
@@ -323,27 +249,24 @@ const resetRecording = () => {
 
 // 生成新话题
 const generateNewTopic = async () => {
+  if (loading.value || submitting.value) return
   loading.value = true
   try {
-    const res = await learningAPI.getSpeakingTopic(
-      userStore.getUserId,
-      currentTaskName.value || null
-    )
+    const taskId = route.query.taskId
+    const issued = taskId ? await learningAPI.startTask({ taskId: Number(taskId) }) : null
+    if (issued?.taskTitle) currentTaskName.value = issued.taskTitle
+    const res = issued ? { ...issued.material, practiceId: issued.practiceId } : await learningAPI.getSpeakingTopic(userStore.getUserId, currentTaskName.value || null)
     if (res?.topic) {
+      resetRecording()
+      practiceId.value = res.practiceId
       topic.value = res.topic
       topicTranslation.value = res.translation || ''
+      topicNotice.value = res.message || ''
     }
   } catch (e) {
     console.error('生成话题失败:', e)
-    const fallbackTopics = {
-      PICTURE_DESCRIPTION: ['Describe the people, objects, and actions in the picture.'],
-      ROLE_PLAY: ['Role-play a conversation with a classmate about making weekend plans.'],
-      RETELLING: ['Retell the main events of a short story in the correct order.'],
-      TOPIC_RESPONSE: ['Describe your favorite hobby and explain why you enjoy it.']
-    }
-    const choices = fallbackTopics[taskMode.value] || fallbackTopics.TOPIC_RESPONSE
-    topic.value = choices[Math.floor(Math.random() * choices.length)]
-    topicTranslation.value = ''
+    topicNotice.value = '题目生成失败，当前内容已保留，请重新获取题目。'
+    ElMessage.error('生成失败，请保留当前内容后重试')
   } finally {
     loading.value = false
   }
@@ -351,19 +274,19 @@ const generateNewTopic = async () => {
 
 // 提交 AI 评测
 const submitEvaluation = async () => {
-  if (!finalText.value.trim()) {
-    ElMessage.warning('没有检测到语音内容，请录音后再评测')
-    return
-  }
+  if (!canEvaluate.value) return
+  recordingSession++
   submitting.value = true
   evaluating.value = true
   try {
     const res = await learningAPI.evaluateSpeaking({
       studentId: userStore.getUserId,
       taskId: route.query.taskId ? Number(route.query.taskId) : null,
+      practiceId: practiceId.value,
       transcript: finalText.value.trim(),
+      duration: studyTime.minutes(),
       wordCount: wordCount.value,
-      durationSeconds: textMode.value ? null : elapsedSeconds.value,
+      durationSeconds: elapsedSeconds.value,
       topic: topic.value
     })
     if (res) {
@@ -402,9 +325,6 @@ const finishTask = () => {
 }
 
 onMounted(async () => {
-  if (supportSupported.value) {
-    initRecognition()
-  }
 
   // 从路由参数获取任务名称（URL 中直接传入）
   if (route.query.taskName) {
@@ -412,44 +332,12 @@ onMounted(async () => {
   }
 
   const taskId = route.query.taskId
-  if (taskId) {
-    loading.value = true
-    try {
-      const result = await learningAPI.startTask({
-        studentId: userStore.getUserId,
-        taskId: Number(taskId)
-      })
-      if (result?.instruction) {
-        topic.value = result.instruction
-        topicTranslation.value = ''
-      }
-      if (result?.material) {
-        topic.value = result.material
-        topicTranslation.value = ''
-      }
-      if (result?.taskTitle) {
-        currentTaskName.value = result.taskTitle
-      }
-    } catch (error) {
-      console.error('加载失败:', error)
-    } finally {
-      loading.value = false
-    }
-  }
-
-  // 页面首次加载时，用学情 + taskName 生成初始话题
-  if (!taskId) {
-    generateNewTopic()
-  }
+  if (taskId || !practiceId.value) generateNewTopic()
 })
 
 onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval)
-  if (recognition) {
-    try {
-      recognition.abort()
-    } catch (e) { /* 语音识别状态切换失败可忽略 */ }
-  }
+  stopListening()
 })
 </script>
 
@@ -563,34 +451,18 @@ onUnmounted(() => {
     margin-bottom: 12px;
   }
 }
-.text-fallback {
-  display: block;
-  width: 100%;
-  margin-bottom: 14px;
-  padding: 12px;
-  resize: vertical;
-  border: 1px solid var(--border-light);
-  background: var(--bg-page);
-  color: var(--text-1);
-  font: inherit;
-  line-height: 1.6;
-
-  &:focus {
-    outline: none;
-    border-color: var(--text-1);
-  }
-}
 .transcript-box {
   font-size: 16px;
   line-height: 1.8;
   color: var(--text-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .transcript-final {
   color: var(--text-1);
 }
-.transcript-interim {
+.transcript-placeholder {
   color: var(--text-3);
-  font-style: italic;
 }
 
 .stats-section {

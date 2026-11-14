@@ -11,6 +11,7 @@ public class SubmitTaskDTO {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String studentId;
     private Long taskId;
+    private String practiceId;
     private Integer duration;                       //实际耗时（分钟）
     private Integer correctCount;
     private Integer totalCount;
