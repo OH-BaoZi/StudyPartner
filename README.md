@@ -68,7 +68,7 @@ StudyHelper/
 ├── backend/
 │   ├── .env.example             # 后端环境变量模板
 │   ├── pom.xml / mvnw.cmd       # 依赖与 Maven Wrapper
-│   ├── sql/                    # 增量迁移，非完整基础建库脚本
+│   ├── sql/                    # 基础建库、听力资料登记与增量迁移
 │   ├── docker-compose.yml      # 可选 Milvus，未包含 MySQL / Redis / 应用
 │   └── src/
 │       ├── main/java/demo16/backend/
@@ -95,7 +95,7 @@ git clone --branch submission/local-final https://gitee.com/iwillfevery1/StudyHe
 Set-Location StudyHelper
 ```
 
-1. 按[环境配置](环境配置.md)准备数据库、核对增量 SQL、启动 Redis。**当前仓库缺少完整基础建库 SQL，空数据库需先取得兼容的基础表结构；仅执行增量脚本不能完成首次建库。**
+1. 按[环境配置](环境配置.md)执行 [`2026-11-16-base-schema.sql`](backend/sql/2026-11-16-base-schema.sql) 创建空库结构，再按需核对增量 SQL、登记听力资料并启动 Redis。该脚本只适用于新空库，不用于升级已有库。
 2. 将 `backend/.env.example` 复制为本机 `backend/.env`，填写数据库凭据、至少 32 字节的 JWT 密钥及实际模型密钥。后端不会自动读取 `.env`，须按环境文档注入进程。
 3. 在已注入环境变量的终端启动后端：
 
@@ -142,13 +142,13 @@ npm run build
 | 团队编号 | 38239 |
 | 所属院校 | 广州软件学院 |
 | 参赛组别 | B组 |
-| 当前人数 | 1 人（剩余队员名额 2 人） |
+| 当前人数 | 1 人 |
 | 成员 | 区伟轩 |
 | 分工 | 项目架构师、软件设计师、前后端开发者 |
 
 ## 使用说明与限制
 
 - 本分支不提供完整应用的一键 Docker 部署；`backend/docker-compose.yml` 仅用于可选 Milvus。
-- 基础数据库结构、题库和授权听力素材需另行准备；不要把演示数据重置脚本当作建库脚本。
+- 题库和授权听力 MP3 需另行准备；[`2026-11-16-listening-audio.sql`](backend/sql/2026-11-16-listening-audio.sql) 只登记音频路径，不包含二进制音频，也不会伪造音频文件。
 - 模型输出仅供学习参考，不以功能实现或单次数值变化宣称学习效果。
 - 密钥、本机 `.env`、用户上传、数据库快照和构建产物不提交仓库。第三方模型、题库、音频和字体遵守各自授权。
