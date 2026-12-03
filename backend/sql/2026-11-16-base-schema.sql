@@ -71,7 +71,7 @@ CREATE TABLE chat_history (
     metadata JSON NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_chat_student_session_time (student_id, session_id, created_at)
+    KEY idx_chat_student_session_time_id (student_id, session_id, created_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE diagnosis_session (
@@ -105,7 +105,7 @@ CREATE TABLE student_diagnosis_history (
     diagnosed_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_diagnosis_history_student_time (student_id, diagnosed_at)
+    KEY idx_diagnosis_history_student_time_id (student_id, diagnosed_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE learning_plan (
@@ -143,8 +143,8 @@ CREATE TABLE plan_task (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_task_plan_type (plan_id, task_type),
-    KEY idx_task_student_day (student_id, week_number, day_number)
+    KEY idx_task_plan_owner_type_day (plan_id, student_id, task_type, week_number, day_number, priority DESC, id ASC),
+    KEY idx_task_student_day_priority (student_id, week_number, day_number, priority DESC, id ASC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE learning_record (
@@ -163,8 +163,9 @@ CREATE TABLE learning_record (
     sentiment_score DECIMAL(8,4) NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_record_student_time (student_id, created_at),
-    KEY idx_record_task_student (task_id, student_id)
+    KEY idx_record_student_time_id (student_id, created_at, id),
+    KEY idx_record_task_student_time (task_id, student_id, created_at, id),
+    KEY idx_record_student_type_time (student_id, task_type, created_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE knowledge_graph (
@@ -184,8 +185,9 @@ CREATE TABLE knowledge_graph (
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_knowledge_id (knowledge_id),
-    KEY idx_knowledge_type (knowledge_type),
-    KEY idx_knowledge_parent (parent_id)
+    KEY idx_knowledge_type_order (knowledge_type, recommended_order, difficulty),
+    KEY idx_knowledge_parent_order (parent_id, recommended_order),
+    KEY idx_knowledge_difficulty_order (difficulty, recommended_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE student_knowledge_mastery (
@@ -199,7 +201,8 @@ CREATE TABLE student_knowledge_mastery (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_mastery_student_knowledge (student_id, knowledge_id)
+    UNIQUE KEY uk_mastery_student_knowledge (student_id, knowledge_id),
+    KEY idx_mastery_student_updated (student_id, updated_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE learning_material (
@@ -222,7 +225,8 @@ CREATE TABLE learning_material (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_material_published_type (is_published, material_type, difficulty)
+    KEY idx_material_published_usage (is_published, usage_count, view_count, id),
+    KEY idx_material_published_type_diff_usage (is_published, material_type, difficulty, usage_count, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE question_bank (
@@ -244,8 +248,8 @@ CREATE TABLE question_bank (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_question_published_difficulty (is_published, difficulty),
-    KEY idx_question_material (material_id),
+    KEY idx_question_material_published_id (material_id, is_published, id),
+    KEY idx_question_published_difficulty_id (is_published, difficulty, id),
     KEY idx_question_knowledge (knowledge_graph_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -289,7 +293,8 @@ CREATE TABLE point_record (
     task_id BIGINT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_point_record_student_time (student_id, created_at)
+    KEY idx_point_record_student_time (student_id, created_at),
+    KEY idx_point_record_student_reason_time (student_id, reason_type, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE study_group (
@@ -362,9 +367,13 @@ CREATE TABLE wrong_question (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_student_status (student_id, status),
-    KEY idx_student_knowledge (student_id, knowledge_id),
-    KEY idx_student_due (student_id, due_at)
+    KEY idx_wrong_student_stem_id (student_id, stem(191), id),
+    KEY idx_wrong_listening_dedup (student_id, practice_type, material_id, stem(191), id),
+    KEY idx_wrong_student_time (student_id, created_at, id),
+    KEY idx_wrong_student_status_time (student_id, status, created_at, id),
+    KEY idx_wrong_knowledge_status_time (student_id, knowledge_id, status, created_at, id),
+    KEY idx_wrong_student_status_due (student_id, status, due_at, id),
+    KEY idx_wrong_practice_status_time (student_id, practice_type, status, updated_at, id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 包含 2026-10-11、2026-11-09、2026-11-10 增量中需要的结构。
@@ -413,7 +422,8 @@ CREATE TABLE operation_request (
     result_json LONGTEXT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (student_id, scope, request_id)
+    PRIMARY KEY (student_id, scope, request_id),
+    KEY idx_operation_student_status_time_scope (student_id, status, created_at, scope)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 SET FOREIGN_KEY_CHECKS=1;

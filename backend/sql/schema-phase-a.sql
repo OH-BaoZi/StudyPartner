@@ -54,7 +54,9 @@ CREATE TABLE IF NOT EXISTS wrong_question (
     created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    KEY idx_student_status (student_id, status),
-    KEY idx_student_knowledge (student_id, knowledge_id),
-    KEY idx_student_due (student_id, due_at)
+    KEY idx_wrong_student_stem_id (student_id, stem(191), id),
+    KEY idx_wrong_student_time (student_id, created_at, id),
+    KEY idx_wrong_student_status_time (student_id, status, created_at, id),
+    KEY idx_wrong_knowledge_status_time (student_id, knowledge_id, status, created_at, id),
+    KEY idx_wrong_student_status_due (student_id, status, due_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '错题本';
