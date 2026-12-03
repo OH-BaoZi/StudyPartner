@@ -74,6 +74,17 @@
         limit #{limit}
     </select>
 
+    <select id="selectRecentUnresolvedGrammar" resultType="demo16.backend.entity.WrongQuestion">
+        select knowledge_id, knowledge_name, wrong_count, updated_at
+        from wrong_question
+        where student_id = #{studentId}
+          and practice_type = 'GRAMMAR'
+          and status = 'UNRESOLVED'
+          and knowledge_id is not null
+        order by updated_at desc, id desc
+        limit #{limit}
+    </select>
+
     <select id="selectUnresolvedByKnowledge" resultType="demo16.backend.entity.WrongQuestion">
         <include refid="reviewSelect"/>
         where w.student_id = #{studentId}

@@ -20,7 +20,9 @@ import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.function.Supplier;
 import demo16.backend.util.JsonArrayNormalizer;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 
 @Slf4j
 @Service
@@ -49,6 +51,12 @@ public class AIService {
     @Value("${ai.deepseek.api-key:}")
     private String apiKey;
 
+    @Value("${ai.deepseek.learning-diagnosis-thinking-enabled:true}")
+    private boolean learningDiagnosisThinkingEnabled = true;
+
+    @Value("${ai.deepseek.question-generation-thinking-enabled:false}")
+    private boolean questionGenerationThinkingEnabled = false;
+
     @Autowired
     private demo16.backend.mapper.LearningPlanMapper learningPlanMapper;
     @Autowired
@@ -62,6 +70,9 @@ public class AIService {
 
     @Autowired
     private demo16.backend.security.CurrentUser currentUser;
+
+    @Autowired(required = false)
+    private AiGenerationMetricsService generationMetrics;
 
     @PostConstruct
     public void logConfigurationStatus() {
@@ -169,8 +180,8 @@ public class AIService {
         try {
             // 该链路的下游是 extractJSON()，说明期望结构化输出，
             // 因此显式开启 JSON 模式，而不是仅靠提示词要求
-            String content = requestCompletion(
-                    "你是一位专业的英语学习诊断专家", prompt, 0.7, true);
+            String content = requestCompletion("你是一位专业的英语学习诊断专家", prompt, 0.7, true,
+                    learningDiagnosisThinkingEnabled);
 
             if (content == null) {
                 return getDefaultResult();
@@ -198,10 +209,25 @@ public class AIService {
      */
     private String requestCompletion(String systemPrompt, String userPrompt,
                                      double temperature, boolean jsonMode) {
-        var response = aiModelClient.chat(List.of(
-                Map.of("role", "system", "content", systemPrompt + "\n" + INTERNAL_REASONING_INSTRUCTION),
-                Map.of("role", "user", "content", userPrompt)), null, "none", temperature, jsonMode);
-        return response.success() ? response.content() : null;
+        return requestCompletion(systemPrompt, userPrompt, temperature, jsonMode, null);
+    }
+
+    private String requestCompletion(String systemPrompt, String userPrompt,
+                                     double temperature, boolean jsonMode, Boolean thinkingEnabled) {
+        return modelCall("model_completion", () -> {
+            List<Map<String, Object>> messages = List.of(
+                    Map.of("role", "system", "content", systemPrompt + "\n" + INTERNAL_REASONING_INSTRUCTION),
+                    Map.of("role", "user", "content", userPrompt));
+            var response = thinkingEnabled == null
+                    ? aiModelClient.chat(messages, null, "none", temperature, jsonMode)
+                    : aiModelClient.chat(messages, null, "none", temperature, jsonMode, thinkingEnabled);
+            return response.success() ? response.content() : null;
+        });
+    }
+
+    private <T> T modelCall(String phase, Supplier<T> operation) {
+        var trace = AiGenerationMetricsService.current();
+        return trace == null ? operation.get() : trace.modelCall(phase, operation);
     }
 
     //解析 JSON 响应
@@ -308,6 +334,14 @@ public class AIService {
         return callChatAPI(resolveCurrentStudentId(), "general", prompt);
     }
 
+    public Map<String, Object> callQuestionGenerationAPI(String prompt) {
+        return callChatAPI(resolveCurrentStudentId(), "objective_question_generation", prompt);
+    }
+
+    public Map<String, Object> callQuestionGenerationAPI(String taskType, String prompt) {
+        return callChatAPI(resolveCurrentStudentId(), taskType, prompt);
+    }
+
     /** 阅读全文生成与核题使用独立超时预算，保留当前学生的学情注入。 */
     public Map<String, Object> callChatAPI(String prompt, java.time.Duration timeout) {
         return callChatAPI(resolveCurrentStudentId(), "reading_generation", prompt, timeout);
@@ -334,6 +368,12 @@ public class AIService {
 
     private Map<String, Object> callChatAPI(String studentId, String taskType, String prompt, java.time.Duration timeout) {
         try {
+            if (isQuestionGenerationTask(taskType)) {
+                String systemPrompt = "你是专业的英语命题与核题助手。严格遵循用户提供的字段、约束及JSON输出格式，"
+                        + "只输出完整的最终JSON对象，不输出思维过程、Markdown代码围栏或额外说明。";
+                return businessAiService.chat(studentId, taskType, systemPrompt, prompt, timeout,
+                        true, questionGenerationThinkingEnabled);
+            }
             String systemPrompt = "你是一个专业的英语学习助手，同时是一名专业的英语学习诊断专家。"
                     + INTERNAL_REASONING_INSTRUCTION;
             return timeout == null
@@ -349,11 +389,31 @@ public class AIService {
             return result;
         }
     }
+
+    private boolean isQuestionGenerationTask(String taskType) {
+        return Set.of("grammar_generation", "reading_generation", "similar_question",
+                "similar_question_review", "objective_question_generation", "generate_questions").contains(taskType);
+    }
     @Autowired
     private demo16.backend.ai.context.PromptContextService promptContextService;
 
     //根据学生学情生成学习计划
     public Map<String, Object> createLearningPlans(StudentProfile profile, GeneratePlanDTO dto) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "plan.ai_generate");
+        try {
+            Map<String, Object> result = trace.phase("build_and_call", () ->
+                    createLearningPlansInternal(profile, dto));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private Map<String, Object> createLearningPlansInternal(StudentProfile profile, GeneratePlanDTO dto) {
         StringBuilder prompt = new StringBuilder();
         //角色定义
         prompt.append("你是一名专业的英语学习规划师，擅长根据学生学情制定个性化学习计划\n");
@@ -433,7 +493,12 @@ public class AIService {
         prompt.append("\n");
 
         prompt.append(dailyPlanAllocator.promptRequirements(profile, java.time.LocalDate.now()));
-        prompt.append(promptContextService.buildSummary(profile.getStudentId(), profile));
+        var trace = AiGenerationMetricsService.current();
+        String contextSummary = trace == null
+                ? promptContextService.buildSummary(profile.getStudentId(), profile)
+                : trace.phase("load_prompt_context", () ->
+                        promptContextService.buildSummary(profile.getStudentId(), profile));
+        prompt.append(contextSummary);
         prompt.append("\n以最新练习事实校正历史薄弱点；一次作答不等于能力或考试成绩提升。\n");
         log.info("调用 AI 生成学习计划，学生ID: {}", profile.getStudentId());
         return callPlanAPI(prompt.toString());
@@ -441,6 +506,21 @@ public class AIService {
 
     //根据当前学情，完成进度，调整计划
     public Map<String, Object> adjustLearningPlans(StudentProfile profile, Map<String, Object> oldPlan, AdjustPlanDTO dto) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "plan.ai_adjust");
+        try {
+            Map<String, Object> result = trace.phase("build_and_call", () ->
+                    adjustLearningPlansInternal(profile, oldPlan, dto));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private Map<String, Object> adjustLearningPlansInternal(StudentProfile profile, Map<String, Object> oldPlan, AdjustPlanDTO dto) {
         StringBuilder prompt = new StringBuilder();
 
         // 角色定义
@@ -528,36 +608,47 @@ public class AIService {
      */
     public Map<String, Object> adjustLearningPlans(Long planId, String studentId,
                                                     demo16.backend.dto.AIAdjustPlanDTO dto) {
-        // 1. 查询旧计划
-        demo16.backend.entity.LearningPlan plan =
-                learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId);
-        if (plan == null) throw new demo16.backend.common.ResourceNotFoundException("学习计划不存在");
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "plan.adjust");
+        try {
+            demo16.backend.entity.LearningPlan plan = trace.phase("load_plan", () ->
+                    learningPlanMapper.selectDetailByIdAndStudentId(planId, studentId));
+            if (plan == null) throw new demo16.backend.common.ResourceNotFoundException("学习计划不存在");
 
-        // 2. 获取学情
-        demo16.backend.entity.StudentProfile profile = studentProfileService.getLatestByStudentId(plan.getStudentId());
-        if (profile == null) throw new RuntimeException("学情不存在：" + plan.getStudentId());
+            demo16.backend.entity.StudentProfile profile = trace.phase("load_profile", () ->
+                    studentProfileService.getLatestByStudentId(plan.getStudentId()));
+            if (profile == null) throw new RuntimeException("学情不存在：" + plan.getStudentId());
 
-        // 3. 解析旧计划
-        Map<String, Object> oldPlanMap;
-        try { oldPlanMap = JSON.parseObject(plan.getPlanJson(), Map.class); }
-        catch (Exception e) { oldPlanMap = new java.util.HashMap<>(); }
-        if (oldPlanMap == null) oldPlanMap = new java.util.HashMap<>();
+            Map<String, Object> oldPlanMap = trace.phase("parse_old_plan", () -> {
+                try {
+                    Map<String, Object> parsed = JSON.parseObject(plan.getPlanJson(), Map.class);
+                    return parsed == null ? new java.util.HashMap<>() : parsed;
+                } catch (Exception e) {
+                    return new java.util.HashMap<>();
+                }
+            });
 
-        // 4. 转换为 AdjustPlanDTO
-        demo16.backend.dto.AdjustPlanDTO adjustDto = new demo16.backend.dto.AdjustPlanDTO();
-        adjustDto.setMode("AI");
-        adjustDto.setReason(dto.getReason());
-        adjustDto.setFeedback(dto.getFeedback());
-        adjustDto.setDifficulties(dto.getDifficulties());
-        adjustDto.setTimeAdjustment(dto.getTimeAdjustment());
+            demo16.backend.dto.AdjustPlanDTO adjustDto = new demo16.backend.dto.AdjustPlanDTO();
+            adjustDto.setMode("AI");
+            adjustDto.setReason(dto.getReason());
+            adjustDto.setFeedback(dto.getFeedback());
+            adjustDto.setDifficulties(dto.getDifficulties());
+            adjustDto.setTimeAdjustment(dto.getTimeAdjustment());
 
-        // 5. 调用 AI 调整
-        Map<String, Object> adjustedPlan = adjustLearningPlans(profile, oldPlanMap, adjustDto);
-        if (adjustedPlan == null) throw new RuntimeException("AI 调整失败");
+            Map<String, Object> adjustedPlan = trace.phase("ai_adjust", () ->
+                    adjustLearningPlans(profile, oldPlanMap, adjustDto));
+            if (adjustedPlan == null) throw new RuntimeException("AI 调整失败");
 
-        // 统一持久化路径重建学情依据，只接受模型的业务字段，保留服务端流程元数据。
-        var saved = planUpdates.revise(planId, studentId, plan.getPlanJson(), adjustedPlan, false);
-        return JSON.parseObject(saved.getPlanJson());
+            var saved = trace.phase("persist_plan", () ->
+                    planUpdates.revise(planId, studentId, plan.getPlanJson(), adjustedPlan, false));
+            Map<String, Object> result = trace.phase("serialize_result", () -> JSON.parseObject(saved.getPlanJson()));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
     }
 
     /**
@@ -693,6 +784,28 @@ public class AIService {
     }
 
     public Map<String, Object> generateWritingTopic(StudentProfile profile, String taskName, String previousDetail) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.writing_topic");
+        try {
+            Map<String, Object> result = trace.phase("generate_topic", () ->
+                    generateWritingTopicInternal(profile, taskName, previousDetail));
+            if ("LOCAL_TEMPLATE".equals(result.get("source"))) {
+                trace.markDegraded();
+            }
+            if (Boolean.FALSE.equals(result.get("success"))) {
+                trace.failure(new IllegalStateException("writing_topic_rejected"));
+            } else {
+                trace.success();
+            }
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private Map<String, Object> generateWritingTopicInternal(StudentProfile profile, String taskName, String previousDetail) {
         if (taskName != null && taskName.length() > 1000) {
             throw new IllegalArgumentException("任务名称不能超过 1000 字符");
         }

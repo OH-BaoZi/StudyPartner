@@ -18,6 +18,7 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+BACKEND_BASE_URL = os.environ.get('BACKEND_BASE_URL', 'http://127.0.0.1:8081').rstrip('/')
 OUT = Path(os.environ['ACCEPTANCE_OUTPUT_DIR'])
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', default='api-flow.json')
@@ -95,7 +96,7 @@ def request(path, body=None, *, image=None, mime='image/png', fields=None, actor
         headers['Content-Type'] = 'application/json'
     else:
         payload = None
-    req = urllib.request.Request('http://127.0.0.1:8080' + path, payload, headers)
+    req = urllib.request.Request(BACKEND_BASE_URL + path, payload, headers)
     start = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=180) as response:
@@ -240,7 +241,7 @@ check('text:rest-and-replay', plain_chat)
 
 def stream_chat():
     body = dict(content='请直接用两句中文说明 were 在虚拟条件句中的用法。', type='text', requestId='ds-sse-' + secrets.token_hex(8))
-    req = urllib.request.Request('http://127.0.0.1:8080/api/chat/send/stream', json.dumps(body).encode(),
+    req = urllib.request.Request(BACKEND_BASE_URL + '/api/chat/send/stream', json.dumps(body).encode(),
                                  {'Authorization': 'Bearer ' + ACTOR['token'], 'Content-Type': 'application/json'})
     events, data, event = [], [], 'message'
     start, first = time.monotonic(), None

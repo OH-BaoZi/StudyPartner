@@ -8,6 +8,7 @@ import demo16.backend.dto.TaskResultDTO;
 import demo16.backend.entity.PlanTask;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -21,9 +22,25 @@ public class SpeakingTool implements LearningTool {
 
     @Autowired
     private AIService aiService;
+    @Autowired(required = false)
+    private AiGenerationMetricsService generationMetrics;
 
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.speaking_material");
+        try {
+            TaskResultDTO result = trace.phase("generate_material", () -> prepareInternal(task, profile));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private TaskResultDTO prepareInternal(PlanTask task, StudentProfile profile) {
         log.info("准备口语任务: {}", task.getId());
 
         TaskResultDTO result = new TaskResultDTO();
@@ -84,6 +101,20 @@ public class SpeakingTool implements LearningTool {
      * 对外暴露的方法：根据话题生成口语题目（供自由模式使用）
      */
     public String generateTopic(String category) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.speaking_topic");
+        try {
+            String result = trace.phase("generate_topic", () -> generateTopicInternal(category));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private String generateTopicInternal(String category) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是一名专业的英语口语考官。请为以下类别生成一个英语口语话题。\n\n");
         prompt.append("【类别】").append(category != null ? category : "CET4").append("\n\n");
@@ -110,6 +141,21 @@ public class SpeakingTool implements LearningTool {
      * 结合学生学情和任务名称，智能生成口语题目
      */
     public Map<String, Object> generateTopicWithProfile(String taskTitle, StudentProfile profile) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.speaking_topic");
+        try {
+            Map<String, Object> result = trace.phase("generate_and_validate", () ->
+                    generateTopicWithProfileInternal(taskTitle, profile));
+            trace.success();
+            return result;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private Map<String, Object> generateTopicWithProfileInternal(String taskTitle, StudentProfile profile) {
         String mode = LearningTaskMode.resolve("SPEAKING", taskTitle);
         if ("READ_ALOUD".equals(mode)) {
             PlanTask task = new PlanTask(); task.setTaskTitle(taskTitle);

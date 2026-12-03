@@ -172,6 +172,8 @@ class ChatDiagnosisRetentionTest {
         ReflectionTestUtils.setField(ai, "model", "test-model");
         ReflectionTestUtils.setField(service, "aiService4Diagnosis", ai);
         service.processDiagnosisStep(request(content));
+        assertEquals("enabled", sent.get().getJSONObject("thinking").getString("type"));
+        assertEquals("json_object", sent.get().getJSONObject("response_format").getString("type"));
     }
 
     private ChatRequestDTO request(String content) {

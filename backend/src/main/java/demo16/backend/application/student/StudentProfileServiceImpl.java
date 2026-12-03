@@ -1,6 +1,7 @@
 package demo16.backend.application.student;
 
 import demo16.backend.entity.StudentProfile;
+import demo16.backend.common.PracticeGenerationException;
 import demo16.backend.mapper.StudentProfileMapper;
 import demo16.backend.service.cache.ProfileCacheService;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,17 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     @Override
     public StudentProfile getLatestByStudentId(String studentId) {
         return profileMapper.selectStudentProfileById(studentId);
+    }
+
+    @Override
+    public StudentProfile getForGeneration(String studentId) {
+        try {
+            return profileCacheService.getProfileForGeneration(studentId);
+        } catch (RuntimeException e) {
+            log.warn("语法出题无法读取当前学生画像，studentId={} type={}",
+                    studentId, e.getClass().getSimpleName());
+            throw new PracticeGenerationException("暂时无法读取最新学情，语法练习未生成，请稍后重试");
+        }
     }
 
     @Override

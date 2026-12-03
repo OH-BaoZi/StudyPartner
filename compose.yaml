@@ -1,0 +1,66 @@
+name: studyagent
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: studyagent:local
+    container_name: studyagent-app
+    init: true
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/StudyHelper?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&transformedBitIsBoolean=true&allowMultiQueries=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+      DB_USERNAME: ${DB_USERNAME:-studyagent}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in StudyAgent/.env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in StudyAgent/.env}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_DATABASE: ${REDIS_DATABASE:-0}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8088,http://127.0.0.1:8088}
+      AVATAR_STORAGE_DIR: /app/uploads/avatars
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      VISION_PROVIDER: ${VISION_PROVIDER:-deepseek}
+      VISION_API_URL: ${VISION_API_URL:-https://api.deepseek.com}
+      VISION_MODEL: ${VISION_MODEL:-deepseek-flash}
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_TIMEOUT_SECONDS: ${VISION_TIMEOUT_SECONDS:-60}
+      VISION_THINKING_ENABLED: ${VISION_THINKING_ENABLED:-false}
+      EMBEDDING_API_URL: ${EMBEDDING_API_URL:-https://api.siliconflow.cn}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}
+      EMBEDDING_PATH: ${EMBEDDING_PATH:-/v1/embeddings}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-384}
+      VECTOR_STORE: ${VECTOR_STORE:-local}
+      MILVUS_HOST: ${MILVUS_HOST:-host.docker.internal}
+      MILVUS_PORT: ${MILVUS_PORT:-19530}
+      MILVUS_DATABASE: ${MILVUS_DATABASE:-default}
+      MILVUS_AUTO_INIT: ${MILVUS_AUTO_INIT:-false}
+      LOGGING_LEVEL_DEMO16_BACKEND: ${APP_LOG_LEVEL:-INFO}
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/app/static/,classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:/app/uploads/public/
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0 -Dfile.encoding=UTF-8
+      TZ: Asia/Shanghai
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8088}:8080"
+    volumes:
+      - app-uploads:/app/uploads
+    networks:
+      - studyagent
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/index.html"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+
+networks:
+  studyagent:
+    external: true
+    name: studyagent_default
+
+volumes:
+  app-uploads:
+    external: true
+    name: studyagent_app-uploads

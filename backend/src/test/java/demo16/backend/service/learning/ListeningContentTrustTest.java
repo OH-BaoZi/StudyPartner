@@ -52,8 +52,8 @@ class ListeningContentTrustTest {
 
     @Test void cet4WithoutTranscriptGeneratesEightQuestionsInTheRequestedMode(){
         var material=material();material.setCategory("CET4");
-        when(ai.callChatAPI(anyString())).thenReturn(Map.of("success",true,
-                "content","```json\n"+JSON.toJSONString(generatedQuestions())+"\n```"));
+        when(ai.callQuestionGenerationAPI(eq("objective_question_generation"), anyString())).thenReturn(Map.of("success",true,
+                "content","```json\n"+JSON.toJSONString(Map.of("questions",generatedQuestions()))+"\n```"));
 
         var result=service.prepare(material,"听力新闻精听");
 
@@ -64,7 +64,7 @@ class ListeningContentTrustTest {
         assertEquals(8,questions.size());
         assertEquals("B",((Map<?,?>)questions.get(0)).get("answer"));
         assertEquals("说话人建议休息。",((Map<?,?>)questions.get(0)).get("analysis"));
-        verify(ai).callChatAPI(argThat(prompt->prompt.contains(material.getTitle())
+        verify(ai).callQuestionGenerationAPI(eq("objective_question_generation"), argThat(prompt->prompt.contains(material.getTitle())
                 &&prompt.contains("CET4")&&prompt.contains("DICTATION")&&prompt.contains("8道")));
         verifyNoInteractions(objective);
     }
@@ -87,15 +87,15 @@ class ListeningContentTrustTest {
         var material=material();material.setCategory("CET4");
         var q=new QuestionBank();q.setIsPublished(true);q.setStem("fixture");q.setOptions("not-json");q.setCorrectAnswer("A");q.setAnalysis("fixture");
         when(bank.selectByMaterial(31L)).thenReturn(List.of(q));
-        when(ai.callChatAPI(anyString())).thenReturn(Map.of("success",true,"content",JSON.toJSONString(generatedQuestions())));
+        when(ai.callQuestionGenerationAPI(eq("objective_question_generation"), anyString())).thenReturn(Map.of("success",true,"content",JSON.toJSONString(Map.of("questions",generatedQuestions()))));
 
         assertEquals(8,((List<?>)service.prepare(material,"听力理解").get("questions")).size());
-        verify(ai).callChatAPI(anyString());
+        verify(ai).callQuestionGenerationAPI(eq("objective_question_generation"), anyString());
     }
 
     @Test void modelFailureDoesNotReturnAnEmptyOrUnrelatedExercise(){
         var material=material();material.setCategory("CET4");
-        when(ai.callChatAPI(anyString())).thenReturn(Map.of("success",false));
+        when(ai.callQuestionGenerationAPI(eq("objective_question_generation"), anyString())).thenReturn(Map.of("success",false));
         assertThrows(PracticeGenerationException.class,()->service.prepare(material,"听力理解"));
     }
 
@@ -104,9 +104,10 @@ class ListeningContentTrustTest {
         var invalidAnswer=generatedQuestions();invalidAnswer.get(0).put("answer","E");
         var duplicateOptions=generatedQuestions();duplicateOptions.get(0).put("options",List.of("A. Same","B. Same","C. Third","D. Fourth"));
         var missingAnalysis=generatedQuestions();missingAnalysis.get(0).remove("analysis");
-        for(String content:List.of("not-json","[]",JSON.toJSONString(generatedQuestions().subList(0,7)),
-                JSON.toJSONString(invalidAnswer),JSON.toJSONString(duplicateOptions),JSON.toJSONString(missingAnalysis))){
-            when(ai.callChatAPI(anyString())).thenReturn(Map.of("success",true,"content",content));
+        for(String content:List.of("not-json","[]",JSON.toJSONString(Map.of("questions",generatedQuestions().subList(0,7))),
+                JSON.toJSONString(Map.of("questions",invalidAnswer)),JSON.toJSONString(Map.of("questions",duplicateOptions)),
+                JSON.toJSONString(Map.of("questions",missingAnalysis)))){
+            when(ai.callQuestionGenerationAPI(eq("objective_question_generation"), anyString())).thenReturn(Map.of("success",true,"content",content));
             assertThrows(PracticeGenerationException.class,()->service.prepare(material,"听力理解"));
         }
     }

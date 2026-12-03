@@ -10,6 +10,7 @@ import urllib.error
 import urllib.request
 
 root = Path(__file__).resolve().parents[1]
+backend_base_url = os.environ.get('BACKEND_BASE_URL', 'http://127.0.0.1:8081').rstrip('/')
 config = json.loads((root / 'target/p0-database.json').read_text(encoding='utf-8-sig'))
 assert re.fullmatch(r'studyhelper_p0_[a-z0-9_]+', config['database'])
 actor = json.loads((root / 'target/p0-session.json').read_text(encoding='utf-8'))['demo']
@@ -33,7 +34,7 @@ def count():
     return int(sql('SELECT COUNT(*) FROM learning_record WHERE student_id=' + sid))
 
 def request(body):
-    req = urllib.request.Request('http://localhost:8080/api/learning/speaking/evaluate',
+    req = urllib.request.Request(backend_base_url + '/api/learning/speaking/evaluate',
         json.dumps(body).encode('utf-8'), {'Authorization': 'Bearer ' + actor['token'], 'Content-Type': 'application/json'})
     start = time.monotonic()
     try:

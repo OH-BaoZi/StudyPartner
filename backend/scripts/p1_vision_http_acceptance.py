@@ -4,6 +4,7 @@ import os
 import argparse
 import json, urllib.request, urllib.error, time, secrets, datetime
 root=Path(__file__).resolve().parents[1]
+backend_base_url=os.environ.get('BACKEND_BASE_URL','http://127.0.0.1:8081').rstrip('/')
 out=Path(os.environ.get('ACCEPTANCE_OUTPUT_DIR', root.parent/'docs/evidence/p1-2026-11-10'))
 actor=json.loads((root/'target/p0-session.json').read_text(encoding='utf-8'))['demo']
 report=dict(startedAt=datetime.datetime.now().astimezone().isoformat(),synthetic=True,
@@ -20,7 +21,7 @@ for name in ['clear','blurred','rotated','no-question']:
     for attempt in range(args.attempts):
         image=(out/'vision-samples'/f'{name}.png').read_bytes();boundary='p1'+secrets.token_hex(8)
         data=(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}.png"\r\nContent-Type: image/png\r\n\r\n').encode()+image+(f'\r\n--{boundary}--\r\n').encode()
-        req=urllib.request.Request('http://localhost:8080/api/wrong-questions/recognize',data,{'Authorization':'Bearer '+actor['token'],'Content-Type':'multipart/form-data; boundary='+boundary})
+        req=urllib.request.Request(backend_base_url+'/api/wrong-questions/recognize',data,{'Authorization':'Bearer '+actor['token'],'Content-Type':'multipart/form-data; boundary='+boundary})
         start=time.monotonic()
         try:
             with urllib.request.urlopen(req,timeout=90) as r: result=json.load(r);status=r.status

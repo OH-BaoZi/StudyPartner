@@ -25,6 +25,9 @@ public class AiService4Diagnosis {
     @Value("${ai.deepseek.model}")
     private String model;
 
+    @Value("${ai.deepseek.learning-diagnosis-thinking-enabled:true}")
+    private boolean learningDiagnosisThinkingEnabled = true;
+
     @Autowired
     private AIService aiService;
 
@@ -179,7 +182,8 @@ public class AiService4Diagnosis {
                     Map.of("role", "user", "content", prompt)
             ));
             requestBody.put("temperature", 0.7);
-            requestBody.put("thinking", Map.of("type", "enabled"));
+            requestBody.put("thinking", Map.of("type", learningDiagnosisThinkingEnabled ? "enabled" : "disabled"));
+            requestBody.put("response_format", Map.of("type", "json_object"));
 
             log.info("调用 DeepSeek API，模型：{}", model);
 

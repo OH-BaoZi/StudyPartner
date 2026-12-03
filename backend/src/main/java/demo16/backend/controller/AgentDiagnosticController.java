@@ -3,6 +3,7 @@ package demo16.backend.controller;
 import demo16.backend.agent.AgentContext;
 import demo16.backend.agent.AgentOrchestrator;
 import demo16.backend.agent.AgentMetricsService;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 import demo16.backend.agent.ToolRegistry;
 import demo16.backend.common.Result;
 import demo16.backend.security.CurrentUser;
@@ -36,6 +37,7 @@ public class AgentDiagnosticController {
     private final ToolRegistry toolRegistry;
     private final CurrentUser currentUser;
     private final AgentMetricsService metricsService;
+    private final AiGenerationMetricsService generationMetricsService;
     private final RequestRateLimiter rateLimiter;
 
     @Value("${agent.diagnostic-tools-enabled:false}")
@@ -46,11 +48,13 @@ public class AgentDiagnosticController {
 
     public AgentDiagnosticController(AgentOrchestrator orchestrator, ToolRegistry toolRegistry,
                                      CurrentUser currentUser, AgentMetricsService metricsService,
+                                     AiGenerationMetricsService generationMetricsService,
                                      RequestRateLimiter rateLimiter) {
         this.orchestrator = orchestrator;
         this.toolRegistry = toolRegistry;
         this.currentUser = currentUser;
         this.metricsService = metricsService;
+        this.generationMetricsService = generationMetricsService;
         this.rateLimiter = rateLimiter;
     }
 
@@ -114,6 +118,13 @@ public class AgentDiagnosticController {
     public Result<Map<String, Object>> metrics() {
         requireDiagnosticAdmin();
         return Result.success(metricsService.snapshot());
+    }
+
+    /** 查看当前进程累计的 AI 生成成功率、失败率和分阶段耗时。 */
+    @GetMapping("/generation-metrics")
+    public Result<Map<String, Object>> generationMetrics() {
+        requireDiagnosticAdmin();
+        return Result.success(generationMetricsService.snapshot());
     }
 
     private String requireDiagnosticAdmin() {

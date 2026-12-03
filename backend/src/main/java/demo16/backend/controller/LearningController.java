@@ -17,6 +17,7 @@ import demo16.backend.application.learning.LearningRecordService;
 import demo16.backend.vo.learning.LearningRecordVO;
 import demo16.backend.application.learning.LearningStatisticsService;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 import demo16.backend.service.DiagnosisService;
 import demo16.backend.service.IncentiveService;
 import demo16.backend.service.LearningService;
@@ -73,12 +74,16 @@ public class LearningController {
 
     @Autowired
     private DiagnosisService diagnosisService;
+    @Autowired
+    private demo16.backend.application.student.StudentProfileService studentProfileService;
 
     @Autowired
     private PlanReflectionService planReflectionService;
 
     @Autowired
     private CurrentUser currentUser;
+    @Autowired(required = false)
+    private AiGenerationMetricsService generationMetrics;
 
     @Autowired
     private demo16.backend.service.learning.FreePracticeService freePractices;
@@ -370,14 +375,29 @@ public class LearningController {
 
     @PostMapping("/grammar/generate-questions")
     public Result generateGrammarQuestions(@RequestBody Map<String, Object> body) {
-        String topic = (String) body.getOrDefault("topic", "英语语法综合练习");
-        String taskName = (String) body.getOrDefault("taskName", topic);
         String studentId = currentUser.requiredStudentId();
-        StudentProfile profile = loadProfile(studentId);
-        String mode = demo16.backend.util.LearningTaskMode.resolve("GRAMMAR", taskName);
-        log.info("AI生成语法题目: topic={}, taskName={}, mode={}, examType={}", topic, taskName, mode, profile != null ? profile.getExamType() : null);
-        var questions = grammarTool.generateQuestions(topic, profile, taskName);
-        return Result.success(freePractices.issue(studentId, "GRAMMAR", questions, Map.of()));
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.grammar_request");
+        try {
+            String topic = (String) body.getOrDefault("topic", "英语语法综合练习");
+            String taskName = (String) body.getOrDefault("taskName", topic);
+            StudentProfile profile = trace.phase("profile_cache_read",
+                    () -> studentProfileService.getForGeneration(studentId));
+            String mode = demo16.backend.util.LearningTaskMode.resolve("GRAMMAR", taskName);
+            log.info("AI生成语法题目: topic={}, taskName={}, mode={}, examType={}", topic, taskName, mode, profile != null ? profile.getExamType() : null);
+            String grammarContext = trace.phase("grammar_context_build",
+                    () -> promptContextService.buildGrammarSummary(studentId, profile));
+            var questions = trace.phase("generate_and_review", () ->
+                    grammarTool.generateQuestions(topic, profile, taskName, studentId, grammarContext));
+            var issued = trace.phase("practice_issue",
+                    () -> freePractices.issue(studentId, "GRAMMAR", questions, Map.of()));
+            trace.success();
+            return Result.success(issued);
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
     }
 
     @PostMapping("/grammar/submit-free")
@@ -419,37 +439,48 @@ public class LearningController {
 
     @PostMapping("/translation/generate-source")
     public Result generateTranslationSource(@RequestBody Map<String, Object> body) {
-        String direction = (String) body.getOrDefault("direction", "en2zh");
-        String studentId = currentUser.requiredStudentId();
-        log.info("AI生成翻译题目: direction={}, studentId={}", direction, studentId);
-
-        String examType = "CET4";
-        if (studentId != null && !studentId.isBlank()) {
-            try {
-                StudentProfile profile = diagnosisService.getStudentProfile(studentId);
-                if (profile != null && profile.getExamType() != null) {
-                    examType = profile.getExamType();
-                }
-            } catch (Exception e) {
-                log.warn("获取学情失败，使用默认考试类型: {}", e.getMessage());
-            }
-        }
-
-        String prompt = direction.equals("en2zh")
-                ? "请生成一段适合" + examType + "水平的英文段落（50-80词），用于英译中翻译练习。内容涉及教育、科技、文化或环保话题。只返回英文原文，不要任何其他文字。"
-                : "请生成一段适合" + examType + "水平的中文段落（50-80字），用于中译英翻译练习。内容涉及教育、科技、文化或环保话题。只返回中文原文，不要任何其他文字。";
-
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.translation");
         try {
-            Map<String, Object> resp = aiService.callChatAPI(prompt);
+            String direction = (String) body.getOrDefault("direction", "en2zh");
+            String studentId = currentUser.requiredStudentId();
+            log.info("AI生成翻译题目: direction={}, requestId={}", direction, trace.requestId());
+
+            String examType = "CET4";
+            if (studentId != null && !studentId.isBlank()) {
+                try {
+                    StudentProfile profile = diagnosisService.getStudentProfile(studentId);
+                    if (profile != null && profile.getExamType() != null) {
+                        examType = profile.getExamType();
+                    }
+                } catch (Exception e) {
+                    log.warn("获取学情失败，使用默认考试类型: {}", e.getMessage());
+                }
+            }
+
+            String prompt = direction.equals("en2zh")
+                    ? "请生成一段适合" + examType + "水平的英文段落（50-80词），用于英译中翻译练习。内容涉及教育、科技、文化或环保话题。只返回英文原文，不要任何其他文字。"
+                    : "请生成一段适合" + examType + "水平的中文段落（50-80字），用于中译英翻译练习。内容涉及教育、科技、文化或环保话题。只返回中文原文，不要任何其他文字。";
+
+            Map<String, Object> resp = trace.phase("ai_generate_source", () ->
+                    aiService.callChatAPI(prompt));
             String sourceText = resp.get("content") != null ? resp.get("content").toString().trim() : "";
             String req = direction.equals("en2zh")
                     ? "将以下英文段落译为中文，保持原意，语言通顺自然。"
                     : "将以下中文段落译为英文，语法正确，表达地道。";
-            if (!Boolean.TRUE.equals(resp.get("success")) || sourceText.isBlank()) throw new IllegalStateException("翻译材料生成失败");
-            return Result.success(expressions.issue(studentId, "TRANSLATION", Map.of("title", "翻译训练", "direction", direction, "sourceText", sourceText, "requirement", req), toLong(body.get("taskId"))));
+            if (!Boolean.TRUE.equals(resp.get("success")) || sourceText.isBlank()) {
+                throw new IllegalStateException("翻译材料生成失败");
+            }
+            Map<String, Object> issued = trace.phase("issue_practice", () -> expressions.issue(studentId, "TRANSLATION",
+                    Map.of("title", "翻译训练", "direction", direction, "sourceText", sourceText, "requirement", req),
+                    toLong(body.get("taskId"))));
+            trace.success();
+            return Result.success(issued);
         } catch (Exception e) {
+            trace.failure(e);
             log.error("AI生成翻译题目失败: {}", e.getMessage());
             return Result.error("翻译材料生成失败，请重试");
+        } finally {
+            trace.close();
         }
     }
 

@@ -42,8 +42,11 @@ public class LocalVectorStore implements VectorStore {
     private final LearningMaterialMapper materialMapper;
 
     /** 启动时最多索引多少条资料，避免把整个题库都灌进内存 */
-    @Value("${vector.local.max-materials:1000}")
+    @Value("${vector.local.max-materials:10000}")
     private int maxMaterials;
+
+    @Value("${vector.local.embedding-batch-size:24}")
+    private int embeddingBatchSize;
 
     /** 是否在启动时自动构建索引 */
     @Value("${vector.local.auto-build:true}")
@@ -114,9 +117,14 @@ public class LocalVectorStore implements VectorStore {
 
             log.info("本地向量库：开始向量化 {} 条学习资料…", texts.size());
             long start = System.currentTimeMillis();
-            List<List<Float>> vectors = embeddingService.batchEmbedStrict(texts);
-
-            Map<Long, float[]> next = validatedEntries(ids, vectors, Map.of());
+            int batchSize = Math.max(1, embeddingBatchSize);
+            Map<Long, float[]> next = new java.util.HashMap<>();
+            for (int startIndex = 0; startIndex < texts.size(); startIndex += batchSize) {
+                int endIndex = Math.min(startIndex + batchSize, texts.size());
+                List<List<Float>> vectors = embeddingService.batchEmbedStrict(
+                        texts.subList(startIndex, endIndex));
+                next = validatedEntries(ids.subList(startIndex, endIndex), vectors, next);
+            }
             index = Map.copyOf(next);
             int written = next.size();
             long cost = System.currentTimeMillis() - start;

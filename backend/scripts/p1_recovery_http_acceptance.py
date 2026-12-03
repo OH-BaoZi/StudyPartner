@@ -10,6 +10,7 @@ import time
 import urllib.request
 
 root = Path(__file__).resolve().parents[1]
+backend_base_url = os.environ.get('BACKEND_BASE_URL', 'http://127.0.0.1:8081').rstrip('/')
 out = Path(os.environ.get('ACCEPTANCE_OUTPUT_DIR', root.parent / 'docs/evidence/p1-2026-11-10'))
 config = json.loads((root / 'target/p0-database.json').read_text(encoding='utf-8-sig'))
 assert re.fullmatch(r'studyhelper_p0_[a-z0-9_]+', config['database'])
@@ -21,7 +22,7 @@ def save():
     (out / 'recovery-http.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
 
 def request(path, body, actor=demo):
-    req = urllib.request.Request('http://localhost:8080' + path, json.dumps(body).encode('utf-8'),
+    req = urllib.request.Request(backend_base_url + path, json.dumps(body).encode('utf-8'),
         {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + actor['token']})
     with urllib.request.urlopen(req, timeout=90) as response:
         result = json.load(response)
@@ -42,7 +43,7 @@ def sql(statement):
     return result.stdout.decode('utf-8').strip()
 
 invalid_body = dict(requestId='p1-invalid-' + secrets.token_hex(6), sessionId='x' * 33, content='explain')
-invalid_request = urllib.request.Request('http://localhost:8080/api/chat/send/stream', json.dumps(invalid_body).encode(),
+invalid_request = urllib.request.Request(backend_base_url + '/api/chat/send/stream', json.dumps(invalid_body).encode(),
     {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + demo['token']})
 with urllib.request.urlopen(invalid_request, timeout=30) as response:
     invalid_wire = response.read().decode('utf-8')
@@ -65,7 +66,7 @@ report['restartReplay'] = dict(historyBefore=before, historyAfter=int(sql(count_
 request_id = 'p1-final-cancel-' + secrets.token_hex(6)
 body = dict(requestId=request_id, sessionId='p1-stop-' + secrets.token_hex(8),
             content='请详细讲解虚拟语气的三个时间类型，每类给出五个例句和引导问题。')
-req = urllib.request.Request('http://localhost:8080/api/chat/send/stream', json.dumps(body).encode('utf-8'),
+req = urllib.request.Request(backend_base_url + '/api/chat/send/stream', json.dumps(body).encode('utf-8'),
     {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + demo['token']})
 events, event, data = [], 'message', []
 cancel_start = None

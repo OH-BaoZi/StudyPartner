@@ -2,6 +2,7 @@
 from pathlib import Path
 import os,json,secrets,subprocess,urllib.request,urllib.error,sys,time,datetime,re
 ROOT=Path(__file__).resolve().parents[1]
+BACKEND_BASE_URL=os.environ.get("BACKEND_BASE_URL","http://127.0.0.1:8081").rstrip("/")
 LOCAL=ROOT/"target/p0-session.json"
 OUT=Path(os.environ.get("ACCEPTANCE_OUTPUT_DIR", ROOT.parent/"docs/evidence/p0-2026-11-09"))/"learning-flow.json"
 CFG=json.loads((ROOT/"target/p0-database.json").read_text(encoding="utf-8-sig"))
@@ -25,7 +26,7 @@ def dump():
 def api(path,body=None,actor=None,method=None,record=True,allow_error=False):
     headers={"Content-Type":"application/json"}
     if actor: headers["Authorization"]="Bearer "+actor["token"]
-    request=urllib.request.Request("http://127.0.0.1:8080"+path,
+    request=urllib.request.Request(BACKEND_BASE_URL+path,
         None if body is None else json.dumps(body,ensure_ascii=False).encode("utf-8"),headers,
         method=method or ("POST" if body is not None else "GET"))
     start=time.monotonic()
@@ -40,7 +41,7 @@ def api(path,body=None,actor=None,method=None,record=True,allow_error=False):
     return result
 def stream(content,actor,session):
     headers={"Authorization":"Bearer "+actor["token"],"Content-Type":"application/json","Accept":"text/event-stream"}
-    request=urllib.request.Request("http://127.0.0.1:8080/api/chat/send/stream",
+    request=urllib.request.Request(BACKEND_BASE_URL+"/api/chat/send/stream",
         json.dumps(dict(sessionId=session,content=content,type="text",studentId="FORGED_OTHER_USER")).encode("utf-8"),headers)
     events=[];event="message";data=[];first=None;start=time.monotonic()
     with urllib.request.urlopen(request,timeout=180) as response:

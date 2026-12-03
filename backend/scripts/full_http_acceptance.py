@@ -11,6 +11,7 @@ import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+BACKEND_BASE_URL = os.environ.get('BACKEND_BASE_URL', 'http://127.0.0.1:8081').rstrip('/')
 OUT = Path(os.environ.get('ACCEPTANCE_OUTPUT_DIR', ROOT.parent / 'docs/evidence/full-test-2026-11-10'))
 config = json.loads((ROOT / 'target/p0-database.json').read_text(encoding='utf-8-sig'))
 assert re.fullmatch(r'studyhelper_p0_[a-z0-9_]+', config['database']), 'Isolated database required'
@@ -29,7 +30,7 @@ def request(path, body=None, token=None):
     headers = {'Content-Type': 'application/json'}
     if token is not None:
         headers['Authorization'] = 'Bearer ' + token
-    req = urllib.request.Request('http://localhost:8080' + path,
+    req = urllib.request.Request(BACKEND_BASE_URL + path,
           None if body is None else json.dumps(body, ensure_ascii=False).encode('utf-8'), headers)
     start = time.monotonic()
     try:

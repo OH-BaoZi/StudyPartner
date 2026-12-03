@@ -30,6 +30,29 @@ public interface AiModelClient {
                                  boolean jsonMode) {
         return chat(messages, tools, toolChoice);
     }
+
+    /** Per-request thinking override for structured business calls. */
+    default AiModelResponse chat(List<Map<String, Object>> messages,
+                                 List<Map<String, Object>> tools,
+                                 String toolChoice,
+                                 double temperature,
+                                 boolean jsonMode,
+                                 boolean thinkingEnabled) {
+        return chat(messages, tools, toolChoice, temperature, jsonMode);
+    }
+
+    default AiModelResponse chat(List<Map<String, Object>> messages,
+                                 List<Map<String, Object>> tools,
+                                 String toolChoice,
+                                 Duration timeout,
+                                 double temperature,
+                                 boolean jsonMode,
+                                 boolean thinkingEnabled) {
+        return timeout == null
+                ? chat(messages, tools, toolChoice, temperature, jsonMode, thinkingEnabled)
+                : chat(messages, tools, toolChoice, timeout);
+    }
+
     default AiModelResponse chatText(String systemPrompt, String userPrompt) {
         return chat(List.of(
                 Map.of("role", "system", "content", systemPrompt),

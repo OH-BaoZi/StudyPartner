@@ -75,8 +75,33 @@ public class DeepSeekAiModelClient implements AiModelClient {
                                 String toolChoice,
                                 double temperature,
                                 boolean jsonMode) {
+        return chat(messages, tools, toolChoice, temperature, jsonMode, thinkingEnabled);
+    }
+
+    @Override
+    public AiModelResponse chat(List<Map<String, Object>> messages,
+                                List<Map<String, Object>> tools,
+                                String toolChoice,
+                                double temperature,
+                                boolean jsonMode,
+                                boolean requestThinkingEnabled) {
+        return chat(messages, tools, toolChoice, Duration.ofSeconds(timeoutSeconds),
+                temperature, jsonMode, requestThinkingEnabled);
+    }
+
+    @Override
+    public AiModelResponse chat(List<Map<String, Object>> messages,
+                                List<Map<String, Object>> tools,
+                                String toolChoice,
+                                Duration timeout,
+                                double temperature,
+                                boolean jsonMode,
+                                boolean requestThinkingEnabled) {
+        if (timeout == null || timeout.isNegative() || timeout.isZero())
+            throw new IllegalArgumentException("模型等待时间必须为正数");
         Map<String, Object> body = baseBody(messages);
         body.put("temperature", temperature);
+        body.put("thinking", Map.of("type", requestThinkingEnabled ? "enabled" : "disabled"));
         if (jsonMode) body.put("response_format", Map.of("type", "json_object"));
         if (tools != null && !tools.isEmpty()) {
             body.put("tools", tools);
@@ -85,7 +110,7 @@ public class DeepSeekAiModelClient implements AiModelClient {
         try {
             String raw = webClient.post().uri("/v1/chat/completions")
                     .bodyValue(body).retrieve().bodyToMono(String.class)
-                    .timeout(Duration.ofSeconds(timeoutSeconds)).transform(this::awaitCancelable).block();
+                    .timeout(timeout).transform(this::awaitCancelable).block();
             return parseResponse(raw);
         } catch (StreamCancelledException e) {
             throw e;

@@ -8,6 +8,7 @@ import demo16.backend.mapper.LearningMaterialMapper;
 import demo16.backend.mapper.QuestionBankMapper;
 import demo16.backend.service.AI.AIService;
 import demo16.backend.util.LearningTaskMode;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.*;
@@ -20,6 +21,8 @@ public class ListeningContentService {
     private final QuestionBankMapper bank;
     private final AIService ai;
     private final ObjectiveContentService objectiveContent;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private AiGenerationMetricsService generationMetrics;
 
     public LearningMaterial choose(String examType) {
         List<LearningMaterial> available = materials.selectByType("LISTENING").stream()
@@ -29,6 +32,10 @@ public class ListeningContentService {
     }
 
     public Map<String, Object> prepare(LearningMaterial material, String taskName) {
+        return prepareInternal(material, taskName);
+    }
+
+    private Map<String, Object> prepareInternal(LearningMaterial material, String taskName) {
         if (material == null || !Boolean.TRUE.equals(material.getIsPublished()) || !"LISTENING".equals(material.getMaterialType()))
             throw new IllegalArgumentException("没有可用听力材料");
         Map<String, Object> result = new LinkedHashMap<>();
@@ -59,6 +66,8 @@ public class ListeningContentService {
             result.put("mode", "AI_GENERATED");
             result.put("message", "本轮为 CET4 AI 听力练习题。");
         } else {
+            var currentTrace = AiGenerationMetricsService.current();
+            if (currentTrace != null) currentTrace.markDegraded();
             result.put("mode", "PLAYBACK_ONLY");
             result.put("message", "本材料缺少可核对的原题或听力原文，当前提供音频播放，暂不计入学情评分。");
         }
@@ -67,6 +76,21 @@ public class ListeningContentService {
     }
 
     private List<Map<String, Object>> generateCet4Questions(LearningMaterial material, String taskName) {
+        var trace = AiGenerationMetricsService.begin(generationMetrics, "practice.listening");
+        try {
+            List<Map<String, Object>> questions = trace.phase("generate_and_validate_questions", () ->
+                    generateCet4QuestionsInternal(material, taskName));
+            trace.success();
+            return questions;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
+    }
+
+    private List<Map<String, Object>> generateCet4QuestionsInternal(LearningMaterial material, String taskName) {
         String title = Objects.toString(material.getTitle(), "英语四级听力练习");
         String task = taskName == null || taskName.isBlank() ? title : taskName;
         String mode = LearningTaskMode.resolve("LISTENING", task);
@@ -77,16 +101,19 @@ public class ListeningContentService {
                 + "任务模式：" + mode + "（强制执行）\n"
                 + LearningTaskMode.instructions("LISTENING", mode) + "\n"
                 + "每题4个不同选项，按A/B/C/D标注，有且仅有一个正确答案。综合理解覆盖主旨、细节、推断、态度题，专项训练则聚焦任务目标。\n"
-                + "严格输出JSON数组，不要额外文字。每题包含questionId、stem、options、answer（单个大写选项字母）、analysis（中文解析）、knowledgePoint、difficulty（1至5）。\n"
-                + "格式：[{\"questionId\":1,\"stem\":\"...\",\"options\":[\"A. ...\",\"B. ...\",\"C. ...\",\"D. ...\"],"
-                + "\"answer\":\"A\",\"analysis\":\"...\",\"knowledgePoint\":\"听力技巧\",\"difficulty\":3}]";
+                + "严格输出JSON对象，不要额外文字；顶层questions字段必须是8题数组。每题包含questionId、stem、options、answer（单个大写选项字母）、analysis（中文解析）、knowledgePoint、difficulty（1至5）。\n"
+                + "格式：顶层对象包含questions数组，每项字段如上。";
         try {
-            Map<String, Object> response = ai.callChatAPI(prompt);
+            var trace = AiGenerationMetricsService.current();
+            Map<String, Object> response = trace == null
+                    ? ai.callQuestionGenerationAPI("objective_question_generation", prompt)
+                    : trace.phase("ai_generate_questions", () -> ai.callQuestionGenerationAPI("objective_question_generation", prompt));
             if (response == null || !Boolean.TRUE.equals(response.get("success")))
                 throw new IllegalArgumentException("模型服务不可用");
             String content = Objects.toString(response.get("content"), "").strip()
                     .replaceFirst("^```(?:json)?\\s*", "").replaceFirst("\\s*```$", "");
-            List<JSONObject> generated = JSON.parseArray(content, JSONObject.class);
+            JSONObject output = JSON.parseObject(content);
+            List<JSONObject> generated = output == null ? null : output.getList("questions", JSONObject.class);
             if (generated == null || generated.size() != 8) throw new IllegalArgumentException("题目数量无效");
             List<Map<String, Object>> questions = new ArrayList<>();
             for (JSONObject q : generated) {

@@ -41,7 +41,7 @@ class DiagnosisFailureSafetyTest {
         for (String content : List.of("failure", "not JSON", "null")) {
             AIService ai = new AIService();
             AiModelClient model = mock(AiModelClient.class);
-            when(model.chat(anyList(), isNull(), anyString(), anyDouble(), eq(true)))
+            when(model.chat(anyList(), isNull(), anyString(), anyDouble(), eq(true), eq(true)))
                     .thenReturn(content.equals("failure") ? AiModelClient.AiModelResponse.failure("offline")
                             : new AiModelClient.AiModelResponse(true, "stop", content, Map.of(), List.of(), false, null));
             ReflectionTestUtils.setField(ai, "aiModelClient", model);

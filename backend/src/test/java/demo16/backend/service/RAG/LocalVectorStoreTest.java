@@ -53,4 +53,32 @@ class LocalVectorStoreTest {
         assertEquals(0, store.rebuild());
         assertEquals(0, store.size());
     }
+
+    @Test
+    void rebuildEmbedsLargeMaterialSetsInConfiguredBatches() {
+        EmbeddingService embedding = mock(EmbeddingService.class);
+        LearningMaterialMapper mapper = mock(LearningMaterialMapper.class);
+        LocalVectorStore store = new LocalVectorStore(embedding, mapper);
+        ReflectionTestUtils.setField(store, "maxMaterials", 5);
+        ReflectionTestUtils.setField(store, "embeddingBatchSize", 2);
+        List<demo16.backend.entity.LearningMaterial> materials =
+                java.util.stream.IntStream.rangeClosed(1, 5)
+                        .mapToObj(id -> {
+                            demo16.backend.entity.LearningMaterial material =
+                                    new demo16.backend.entity.LearningMaterial();
+                            material.setId((long) id);
+                            material.setTitle("资料 " + id);
+                            return material;
+                        }).toList();
+        when(mapper.selectPublishedTop(5)).thenReturn(materials);
+        when(embedding.batchEmbedStrict(anyList())).thenAnswer(invocation ->
+                ((List<String>) invocation.getArgument(0)).stream()
+                        .map(text -> List.of(1f, 0f)).toList());
+
+        assertEquals(5, store.rebuild());
+        assertEquals(5, store.size());
+        verify(embedding, times(3)).batchEmbedStrict(anyList());
+        verify(embedding).batchEmbedStrict(argThat(batch -> batch.size() == 1));
+    }
+
 }

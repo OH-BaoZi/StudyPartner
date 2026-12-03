@@ -178,8 +178,8 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
                 .append("- 题目难度贴合学生水平，不要超出其备考阶段\n\n");
 
         p.append("【输出要求】\n")
-                .append("严格返回 JSON 数组，不要任何解释文字，格式如下：\n")
-                .append("[\n")
+                .append("严格返回 JSON 对象，不要任何解释文字；顶层 questions 字段是题目数组，格式如下：\n")
+                .append("{\"questions\":[\n")
                 .append("  {\n")
                 .append("    \"id\": 1,\n")
                 .append("    \"type\": \"单选\",\n")
@@ -189,7 +189,7 @@ public class GenerateQuestionsTool implements AgentCapabilityTool {
                 .append("    \"explanation\": \"简要解析\",\n")
                 .append("    \"knowledgePoint\": \"考查的知识点名称\"\n")
                 .append("  }\n")
-                .append("]\n");
+                .append("]}\n");
         return p.toString();
     }
 

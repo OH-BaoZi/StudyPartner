@@ -5,7 +5,7 @@
 - **Gitee 仓库**：[StudyHelper](https://gitee.com/iwillfevery1/StudyHelper)
 - **本次交付分支**：`submission/local-final`（克隆时请明确选择此分支）
 - **完整环境说明**：[环境配置.md](环境配置.md)
-- **配置模板**：[后端](backend/.env.example) · [前端](frontend/demo1/.env.example)
+- **配置模板**：[Docker](.env.example) · [后端](backend/.env.example) · [前端](frontend/demo1/.env.example)
 - 文档核对日期：2026-11-14，功能说明以当前分支源码为准。
 
 ## 项目介绍
@@ -65,6 +65,8 @@ flowchart TD
 StudyHelper/
 ├── README.md
 ├── 环境配置.md
+├── Dockerfile / compose.yaml  # 应用镜像；复用既有 MySQL、Redis 与上传卷
+├── .env.example               # Docker Compose 本机配置模板
 ├── backend/
 │   ├── .env.example             # 后端环境变量模板
 │   ├── pom.xml / mvnw.cmd       # 依赖与 Maven Wrapper
@@ -88,14 +90,14 @@ StudyHelper/
 
 ## 安装与运行
 
-需要 Git、JDK 17、Node `^22.18.0 || >=24.12.0`、MySQL 8+、Redis 6+。Maven 使用仓库 Wrapper；Docker 仅在使用可选 Milvus 时需要。
+本机源码运行需要 Git、JDK 17、Node `^22.18.0 || >=24.12.0`、MySQL 8+ 和 Redis 6+。使用应用 Docker 部署或可选 Milvus 需要 Docker Compose；Maven 使用仓库 Wrapper。
 
 ```powershell
 git clone --branch submission/local-final https://gitee.com/iwillfevery1/StudyHelper.git
 Set-Location StudyHelper
 ```
 
-1. 按[环境配置](环境配置.md)执行 [`2026-11-16-base-schema.sql`](backend/sql/2026-11-16-base-schema.sql) 创建空库结构，再按需核对增量 SQL、登记听力资料并启动 Redis。该脚本只适用于新空库，不用于升级已有库。
+1. 按[环境配置](环境配置.md)执行 [`2026-11-16-base-schema.sql`](backend/sql/2026-11-16-base-schema.sql) 创建空库结构，再按需核对增量 SQL、登记听力资料并启动 Redis。该脚本只适用于新空库，不用于升级已有库。已有 Docker 数据库不需要重复执行。
 2. 将 `backend/.env.example` 复制为本机 `backend/.env`，填写数据库凭据、至少 32 字节的 JWT 密钥及实际模型密钥。后端不会自动读取 `.env`，须按环境文档注入进程。
 3. 在已注入环境变量的终端启动后端：
 
@@ -114,7 +116,7 @@ npm ci
 npm run dev
 ```
 
-打开 `http://localhost:5173`，后端默认 `http://localhost:8080`。注册并登录后，可依次体验诊断、计划、练习、错题与报告。聊天和 AI 生成需要实际可用的模型服务，听力播放需要对应音频。Vite 代理 `/api` 和 `/audio`，API 基址不要重复添加 `/api`。
+打开 `http://localhost:5173`，后端默认 `http://localhost:8081`。注册并登录后，可依次体验诊断、计划、练习、错题与报告。聊天和 AI 生成需要实际可用的模型服务，听力播放需要对应音频。Vite 代理 `/api` 和 `/audio`，API 基址不要重复添加 `/api`。
 
 ## 检查与构建
 

@@ -192,8 +192,11 @@ public class LearningServiceImpl implements LearningService {
 
         StudentProfile profile = null;
         try {
-            profile = studentProfileService.getLatestByStudentId(task.getStudentId());
+            profile = "GRAMMAR".equals(task.getTaskType())
+                    ? studentProfileService.getForGeneration(task.getStudentId())
+                    : studentProfileService.getLatestByStudentId(task.getStudentId());
         } catch (Exception e) {
+            if ("GRAMMAR".equals(task.getTaskType())) throw e;
             log.warn("获取学生学情失败，使用通用难度出题: {}", e.getMessage());
         }
         if (java.util.Set.of("SPEAKING", "WRITING").contains(task.getTaskType())) {

@@ -8,6 +8,7 @@ import demo16.backend.entity.LearningPlan;
 import demo16.backend.entity.StudentProfile;
 import demo16.backend.mapper.LearningPlanMapper;
 import demo16.backend.service.AI.AIService;
+import demo16.backend.ai.metrics.AiGenerationMetricsService;
 import demo16.backend.service.PlanService;
 import demo16.backend.service.LearningWorkflowStateService;
 import demo16.backend.service.LearningReflectionValidator;
@@ -46,39 +47,55 @@ public class PlanServiceImpl implements PlanService {
     @Autowired
     private DailyPlanAllocator dailyPlanAllocator;
     @Autowired private demo16.backend.mapper.PlanTaskMapper planTasks;
+    @Autowired(required = false)
+    private AiGenerationMetricsService generationMetrics;
 
     //生成学习计划
     @Override
     @Transactional
     public LearningPlan generatePlan(GeneratePlanDTO dto) {
-        log.info("开始为学生{}生成学习计划,",dto.getStudentId());
+        boolean manual = dto.getSchedule() != null;
+        var trace = AiGenerationMetricsService.begin(manual ? null : generationMetrics, "plan.generate");
+        try {
+            log.info("开始为学生{}生成学习计划, requestId={}", dto.getStudentId(), trace.requestId());
 
-        LearningPlan plan;
-        //手动拖拽编排的 schedule：直接保存，不调用 AI（保证学习中心展示用户最新编排）
-        if (dto.getSchedule() != null) {
-            plan = parsePlanFromSchedule(dto.getStudentId(), dto);
-        } else {
-            // 生成时读取最新持久化画像，和计划页六维的来源保持一致。
-            StudentProfile profile = studentProfileService.getLatestByStudentId(dto.getStudentId());
-            if (profile == null) {
-                log.info("学生画像不存在:{},",dto.getStudentId());
-                throw new RuntimeException("学生画像不存在,请先进行学情诊断");
+            LearningPlan plan;
+            if (manual) {
+                plan = trace.phase("parse_manual_schedule", () -> parsePlanFromSchedule(dto.getStudentId(), dto));
+            } else {
+                // 生成时读取最新持久化画像，和计划页六维的来源保持一致。
+                StudentProfile profile = trace.phase("load_profile", () ->
+                        studentProfileService.getLatestByStudentId(dto.getStudentId()));
+                if (profile == null) {
+                    log.info("学生画像不存在:{}, requestId={}", dto.getStudentId(), trace.requestId());
+                    throw new RuntimeException("学生画像不存在,请先进行学情诊断");
+                }
+
+                Map<String, Object> generatedPlan = trace.phase("ai_generate_plan", () ->
+                        aIService.createLearningPlans(profile, dto));
+                trace.phase("validate_plan", () -> {
+                    if (!reflectionValidator.validatePlan(generatedPlan)) {
+                        throw new IllegalStateException("AI 学习计划未通过结构化反思校验");
+                    }
+                    planValidator.validate(generatedPlan);
+                });
+                Map<String, Object> allocatedPlan = trace.phase("allocate_today", () ->
+                        dailyPlanAllocator.allocateToday(generatedPlan, profile, java.time.LocalDate.now()));
+                plan = trace.phase("parse_ai_result", () ->
+                        parsePlanFromAIResult(dto.getStudentId(), allocatedPlan));
             }
-            //调用ai生成计划
-            Map<String, Object> planResult = aIService.createLearningPlans(profile,dto);
-            if (!reflectionValidator.validatePlan(planResult)) {
-                throw new IllegalStateException("AI 学习计划未通过结构化反思校验");
-            }
 
-            planValidator.validate(planResult);
-            planResult = dailyPlanAllocator.allocateToday(planResult, profile, java.time.LocalDate.now());
-
-            //解析json
-            plan = parsePlanFromAIResult(dto.getStudentId(),planResult);
+            LearningPlan preparedPlan = plan;
+            trace.phase("initialize_workflow", () -> learningWorkflowStateService.initialize(preparedPlan));
+            LearningPlan saved = trace.phase("persist_plan", () -> planUpdates.replaceActive(preparedPlan, manual));
+            trace.success();
+            return saved;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
         }
-        learningWorkflowStateService.initialize(plan);
-
-        return planUpdates.replaceActive(plan, dto.getSchedule() != null);
     }
 
     //获取历史计划
@@ -137,11 +154,20 @@ public class PlanServiceImpl implements PlanService {
     @Override
     @Transactional
     public LearningPlan regeneratePlan(String studentId, GeneratePlanDTO dto) {
-        log.info("重新生成计划，学生ID: {}", studentId);
-
-        // 先完成候选校验，再由 generatePlan 的同一事务切换生效计划。
-        dto.setStudentId(studentId);
-        return generatePlan(dto);
+        var trace = AiGenerationMetricsService.begin(
+                dto.getSchedule() == null ? generationMetrics : null, "plan.regenerate");
+        try {
+            log.info("重新生成计划，学生ID: {}, requestId={}", studentId, trace.requestId());
+            dto.setStudentId(studentId);
+            LearningPlan plan = trace.phase("generate_plan", () -> generatePlan(dto));
+            trace.success();
+            return plan;
+        } catch (RuntimeException e) {
+            trace.failure(e);
+            throw e;
+        } finally {
+            trace.close();
+        }
     }
 
     //删除计划

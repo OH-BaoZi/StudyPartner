@@ -20,6 +20,9 @@ public class WebConfig implements WebMvcConfigurer {
     @Autowired
     private JwtAuthenticationInterceptor jwtInterceptor;
 
+    @Autowired
+    private RequestIdInterceptor requestIdInterceptor;
+
     // 不需要鉴权的路径
     private final List<String> EXCLUDE_PATHS = Arrays.asList(
             "/api/student/login",
@@ -31,11 +34,14 @@ public class WebConfig implements WebMvcConfigurer {
             "/swagger-ui.html"
     );
 
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:8080}")
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:8081}")
     private String allowedOrigins;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(requestIdInterceptor)
+                .addPathPatterns("/api/**")
+                .order(0);
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**")           // 拦截所有 API
                 .excludePathPatterns(EXCLUDE_PATHS);  // 排除不需要鉴权的路径
@@ -54,6 +60,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedOrigins(origins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
+                .exposedHeaders("X-Request-Id")
                 .allowCredentials(true)
                 .maxAge(3600);
     }

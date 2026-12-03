@@ -1,3 +1,6 @@
+server:
+  port: ${SERVER_PORT:8081}
+
 spring:
   application:
     name: baonixuehui
@@ -31,7 +34,7 @@ app:
     storage-dir: ${AVATAR_STORAGE_DIR:./uploads/avatars}
   cors:
     # 逗号分隔的可信前端来源。生产环境必须设置为实际 HTTPS 域名。
-    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:8080}
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:8081}
 
 # ============ 向量检索 ============
 # Milvus 向量数据库
@@ -122,6 +125,9 @@ ai:
     timeout: 30s
     # 开启模型内部思考，前端只接收最终答案，不展示思维链
     thinking-enabled: true
+    # 学情诊断保留推理；客观题生成与独立核题关闭推理以减少等待时间。
+    learning-diagnosis-thinking-enabled: ${DEEPSEEK_LEARNING_DIAGNOSIS_THINKING_ENABLED:true}
+    question-generation-thinking-enabled: ${DEEPSEEK_QUESTION_GENERATION_THINKING_ENABLED:false}
 
   reading:
     # 阅读全文生成和独立核题每次最多等 120 秒；两轮尝试共用 240 秒预算。
@@ -149,6 +155,8 @@ mybatis:
   mapper-locations: classpath*:mapper/**/*.xml
 
 logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
   level:
     demo16.backend: debug
     com.baomidou.mybatisplus: debug

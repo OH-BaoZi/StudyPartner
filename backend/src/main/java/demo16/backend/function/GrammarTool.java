@@ -30,8 +30,9 @@ public class GrammarTool implements LearningTool {
     @Override
     public TaskResultDTO prepare(PlanTask task, StudentProfile profile) {
         log.info("AI 生成语法题目: taskId={}", task.getId());
-
-        List<Map<String, Object>> questions = generateQuestions(task.getTaskTitle(), profile);
+        String studentId = task.getStudentId();
+        String grammarContext = promptContextService.buildGrammarSummary(studentId, profile);
+        List<Map<String, Object>> questions = generateQuestions(task.getTaskTitle(), profile, task.getTaskTitle(), studentId, grammarContext);
         Map<String, Object> material = new HashMap<>();
         material.put("title", task.getTaskTitle());
         material.put("type", "GRAMMAR");
@@ -84,7 +85,13 @@ public class GrammarTool implements LearningTool {
     }
 
     public List<Map<String, Object>> generateQuestions(String topic, StudentProfile profile, String taskName) {
-        var result = objectiveContent.generate("GRAMMAR", taskName == null ? topic : taskName, profile, null);
+        return generateQuestions(topic, profile, taskName, null, "");
+    }
+
+    public List<Map<String, Object>> generateQuestions(String topic, StudentProfile profile, String taskName,
+                                                       String studentId, String grammarContext) {
+        var result = objectiveContent.generateGrammar(taskName == null ? topic : taskName,
+                profile, studentId, grammarContext);
         return JSON.<Map<String, Object>>parseArray(result.getJSONArray("questions").toJSONString(), (Type) Map.class);
     }
 

@@ -3,6 +3,7 @@ from pathlib import Path
 import os, json, secrets, subprocess, urllib.request, urllib.error, time, datetime, re, base64
 
 ROOT = Path(__file__).resolve().parents[1]
+BACKEND_BASE_URL = os.environ.get('BACKEND_BASE_URL', 'http://127.0.0.1:8081').rstrip('/')
 OUT = Path(os.environ.get('ACCEPTANCE_OUTPUT_DIR', ROOT.parent / 'docs/evidence/p1-2026-11-10')) / 'http-flow.json'
 CFG = json.loads((ROOT / 'target/p0-database.json').read_text(encoding='utf-8-sig'))
 assert re.fullmatch(r'studyhelper_p0_[a-z0-9_]+', CFG['database'])
@@ -30,7 +31,7 @@ def request(path, body=None, actor=demo, allow_error=False, upload=None):
         headers['Content-Type'] = 'multipart/form-data; boundary='+boundary
         data = ('--'+boundary+'\r\nContent-Disposition: form-data; name="file"; filename="fixture.png"\r\nContent-Type: image/png\r\n\r\n').encode()+upload+('\r\n--'+boundary+'--\r\n').encode()
     start = time.monotonic()
-    req = urllib.request.Request('http://localhost:8080'+path, data, headers)
+    req = urllib.request.Request(BACKEND_BASE_URL+path, data, headers)
     try:
         with urllib.request.urlopen(req, timeout=180) as response: result=json.load(response); status=response.status
     except urllib.error.HTTPError as e: result=json.loads(e.read()); status=e.code
@@ -44,7 +45,7 @@ def stream(content, actor, request_id=None, cancel=False):
     request_id = request_id or 'p1-'+secrets.token_hex(8)
     session = request_id+'-session'
     body=dict(sessionId=session,requestId=request_id,content=content)
-    req=urllib.request.Request('http://localhost:8080/api/chat/send/stream', json.dumps(body).encode(),
+    req=urllib.request.Request(BACKEND_BASE_URL+'/api/chat/send/stream', json.dumps(body).encode(),
           {'Authorization':'Bearer '+actor['token'],'Content-Type':'application/json'})
     start=time.monotonic(); events=[]; event='message'; data=[]; first=None; cancel_result=None; cancel_start=None
     with urllib.request.urlopen(req,timeout=180) as response:

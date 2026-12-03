@@ -29,6 +29,10 @@ public interface WrongQuestionMapper {
                                         @Param("knowledgeId") String knowledgeId,
                                         @Param("limit") int limit);
 
+    /** 最近的未解决语法错题，只返回知识点与次数摘要供个性化出题使用。 */
+    List<WrongQuestion> selectRecentUnresolvedGrammar(@Param("studentId") String studentId,
+                                                       @Param("limit") int limit);
+
     /** 某知识点下的未解决错题（供 agent 工具 / 图谱节点详情） */
     List<WrongQuestion> selectUnresolvedByKnowledge(@Param("studentId") String studentId,
                                                     @Param("knowledgeId") String knowledgeId,
